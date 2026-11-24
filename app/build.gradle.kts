@@ -15,8 +15,16 @@ android {
         versionCode = 1
         versionName = "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        // The emulator reaches the Mac's relay through 10.0.2.2.
-        buildConfigField("String", "RELAY_URL", "\"http://10.0.2.2:8758\"")
+    }
+
+    buildTypes {
+        debug {
+            // The emulator reaches the Mac's relay through 10.0.2.2; src/debug allows its plain HTTP.
+            buildConfigField("String", "RELAY_URL", "\"http://10.0.2.2:8758\"")
+        }
+        release {
+            buildConfigField("String", "RELAY_URL", "\"https://buccanet.laboetie.io\"")
+        }
     }
 
     buildFeatures {
