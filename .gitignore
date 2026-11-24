@@ -1,0 +1,18 @@
+# Scratch work, at every depth. `rm -rf .tmp` must always be safe.
+.tmp/
+.DS_Store
+*.log
+.env
+.env.*
+!.env.example
+.idea/
+.impeccable/
+
+.gradle/
+build/
+local.properties
+
+# Rebuilt by build-core.sh.
+app/src/main/jniLibs/
+app/src/main/generated/
+app/src/main/res/mipmap-*/

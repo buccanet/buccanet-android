@@ -1,0 +1,154 @@
+package chat.buccanet.android
+
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import uniffi.buccanet_ffi.ChatMessage
+import uniffi.buccanet_ffi.ClientEvent
+import uniffi.buccanet_ffi.BuccanetClient
+import uniffi.buccanet_ffi.BuccanetHost
+import uniffi.buccanet_ffi.DeviceKind
+import uniffi.buccanet_ffi.PendingJoin
+import uniffi.buccanet_ffi.RoomInfo
+import uniffi.buccanet_ffi.defaultRoomPolicy
+
+enum class Status { LOADING, NEEDS_DEVICE, READY, FAILED }
+
+data class SessionState(
+    val status: Status = Status.LOADING,
+    val myName: String = "",
+    val myDeviceId: String = "",
+    val rooms: List<RoomInfo> = emptyList(),
+    val messages: Map<String, List<ChatMessage>> = emptyMap(),
+    val pending: List<PendingJoin> = emptyList(),
+    val live: Boolean = false,
+    val notice: String? = null,
+)
+
+/** One Buccanet device for the app: owns the Rust client and mirrors its state for Compose. */
+class Session(private val store: SecureStore, private val relayUrl: String) {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val mutable = MutableStateFlow(SessionState())
+    val state: StateFlow<SessionState> = mutable
+    private var client: BuccanetClient? = null
+
+    /** Calls into the Rust core always run on the IO pool, so their resumptions never run inline on a Rust thread. */
+    private suspend fun <T> core(block: suspend () -> T): T = withContext(Dispatchers.IO) { block() }
+
+    fun boot() = scope.launch {
+        val stored = store.load()
+        if (stored == null) {
+            mutable.update { it.copy(status = Status.NEEDS_DEVICE) }
+            return@launch
+        }
+        runCatching { start(core { BuccanetClient.restore(stored, Host()) }) }
+            .onFailure { error -> mutable.update { it.copy(status = Status.FAILED, notice = error.message) } }
+    }
+
+    suspend fun createDevice(name: String) {
+        start(core { BuccanetClient.register(relayUrl, name, DeviceKind.HUMAN, Host()) })
+    }
+
+    private suspend fun start(instance: BuccanetClient) {
+        client = instance
+        mutable.update { it.copy(status = Status.READY, myName = instance.name(), myDeviceId = instance.deviceId()) }
+        core { instance.sync() }
+        refreshRooms()
+        for (room in state.value.rooms) {
+            refreshMessages(room.roomId)
+            if (room.admin) {
+                val waiting = runCatching { core { instance.pendingRequests(room.roomId) } }.getOrDefault(emptyList())
+                mutable.update { it.copy(pending = it.pending + waiting) }
+            }
+        }
+        scope.launch(Dispatchers.IO) { instance.run() }
+    }
+
+    suspend fun refreshRooms() {
+        val instance = client ?: return
+        val rooms = core { instance.rooms() }
+        mutable.update { it.copy(rooms = rooms.sortedByDescending { room -> room.lastSeq }) }
+    }
+
+    suspend fun refreshMessages(roomId: String) {
+        val instance = client ?: return
+        val list = core { instance.messages(roomId, 0UL) }
+        mutable.update { it.copy(messages = it.messages + (roomId to list)) }
+    }
+
+    suspend fun send(roomId: String, text: String) {
+        val instance = client ?: return
+        core { instance.sendText(roomId, text) }
+        refreshMessages(roomId)
+    }
+
+    suspend fun createRoom(title: String, approval: Boolean, maxMembers: UInt): RoomInfo? {
+        val policy = core { defaultRoomPolicy() }.copy(approval = approval, maxMembers = maxMembers)
+        val instance = client ?: return null
+        val room = core { instance.createRoom(title.ifBlank { null }, policy) }
+        refreshRooms()
+        return room
+    }
+
+    suspend fun invite(roomId: String): String {
+        val instance = client ?: return ""
+        return core { instance.createInvite(roomId) }
+    }
+
+    suspend fun join(link: String) {
+        val instance = client ?: return
+        core { instance.join(link) }
+        mutable.update { it.copy(notice = "Join requested. The room appears once an admin lets you in.") }
+    }
+
+    suspend fun decide(request: PendingJoin, approve: Boolean) {
+        val instance = client ?: return
+        core { if (approve) instance.approve(request.roomId, request.requestId) else instance.reject(request.roomId, request.requestId) }
+        mutable.update { it.copy(pending = it.pending.filterNot { p -> p.requestId == request.requestId }) }
+        refreshRooms()
+    }
+
+    fun dismissNotice() = mutable.update { it.copy(notice = null) }
+
+    private suspend fun apply(event: ClientEvent) {
+        when (event) {
+            is ClientEvent.Message -> {
+                val message = event.message
+                mutable.update {
+                    val list = it.messages[message.roomId].orEmpty()
+                    if (list.any { m -> m.seq == message.seq }) it
+                    else it.copy(messages = it.messages + (message.roomId to (list + message).sortedBy { m -> m.seq }))
+                }
+                refreshRooms()
+            }
+            is ClientEvent.JoinRequested -> mutable.update {
+                it.copy(pending = it.pending.filterNot { p -> p.requestId == event.request.requestId } + event.request)
+            }
+            is ClientEvent.JoinedRoom, is ClientEvent.RoomUpdated, is ClientEvent.LeftRoom -> refreshRooms()
+            is ClientEvent.HistoryImported -> {
+                refreshMessages(event.roomId)
+                val noun = if (event.count == 1u) "message" else "messages"
+                mutable.update { it.copy(notice = "${event.sharedBy} shared ${event.count} earlier $noun.") }
+            }
+            is ClientEvent.JoinRejected -> mutable.update { it.copy(notice = "Your request to join was declined.") }
+            is ClientEvent.Connection -> mutable.update { it.copy(live = event.live) }
+            is ClientEvent.Error -> android.util.Log.w("buccanet", event.message)
+        }
+    }
+
+    /** SDK callbacks arrive on Rust threads; state changes go back to the main dispatcher. */
+    private inner class Host : BuccanetHost {
+        override fun onEvent(event: ClientEvent) {
+            scope.launch { apply(event) }
+        }
+
+        override fun saveState(state: ByteArray) {
+            store.save(state)
+        }
+    }
+}
