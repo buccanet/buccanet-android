@@ -1,5 +1,6 @@
 package chat.buccanet.android
 
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -39,17 +40,26 @@ class BuccanetUiTest {
         compose.waitUntil(15_000) { compose.onAllNodes(hasText("Hello from Android")).fetchSemanticsNodes().isNotEmpty() }
     }
 
-    /** Joins a room created elsewhere from the `invite` instrumentation argument, then replies. */
+    /**
+     * Joins a room created elsewhere from the `invite` instrumentation argument, waits for the
+     * room whose title contains `room` and for the notice that its history arrived, opens it and
+     * replies. Skipped without an invite. `am instrument` splits arguments on spaces, so `room`
+     * is a single word of the title.
+     */
     @Test
     fun joinByLinkAndReply() {
-        val invite = InstrumentationRegistry.getArguments().getString("invite") ?: return
+        val arguments = InstrumentationRegistry.getArguments()
+        val invite = arguments.getString("invite") ?: return
+        val room = requireNotNull(arguments.getString("room")) { "room is required with invite" }
         onboard("Android")
         compose.onNodeWithTag("join").performClick()
         compose.onNodeWithTag("invite-link").performTextInput(invite)
         compose.onNodeWithTag("ask-join").performClick()
-        compose.waitUntil(30_000) { compose.onAllNodes(hasText("Cross platform")).fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithText("Cross platform").performClick()
-        compose.waitUntil(20_000) { compose.onAllNodes(hasText("Before Android joined")).fetchSemanticsNodes().isNotEmpty() }
+        // A clickable row merges its texts into its own semantics.
+        val row = hasTestTag("room") and hasText(room, substring = true)
+        compose.waitUntil(30_000) { compose.onAllNodes(row).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(20_000) { compose.onAllNodes(hasText("earlier message", substring = true)).fetchSemanticsNodes().isNotEmpty() }
+        compose.onAllNodes(row)[0].performClick()
         compose.onNodeWithTag("composer").performTextInput("Android read your history")
         compose.onNodeWithTag("send").performClick()
         compose.waitUntil(15_000) { compose.onAllNodes(hasText("Android read your history")).fetchSemanticsNodes().isNotEmpty() }

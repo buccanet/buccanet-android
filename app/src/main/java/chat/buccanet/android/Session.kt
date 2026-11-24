@@ -46,12 +46,24 @@ class Session(private val store: SecureStore, private val relayUrl: String) {
             mutable.update { it.copy(status = Status.NEEDS_DEVICE) }
             return@launch
         }
-        runCatching { start(core { BuccanetClient.restore(stored, Host()) }) }
+        runCatching { core { BuccanetClient.restore(stored, Host()) } }
+            .onSuccess { begin(it) }
             .onFailure { error -> mutable.update { it.copy(status = Status.FAILED, notice = error.message) } }
     }
 
+    /** Registers the device; a failure stays with the caller, the onboarding screen. */
     suspend fun createDevice(name: String) {
-        start(core { BuccanetClient.register(relayUrl, name, DeviceKind.HUMAN, Host()) })
+        val instance = core { BuccanetClient.register(relayUrl, name, DeviceKind.HUMAN, Host()) }
+        // The device lives as long as the app, so its startup runs in the session's scope: the
+        // onboarding screen leaves as soon as the device is ready, and its scope ends with it.
+        scope.launch { begin(instance) }
+    }
+
+    private suspend fun begin(instance: BuccanetClient) {
+        runCatching { start(instance) }.onFailure { error ->
+            android.util.Log.w("buccanet", "device startup failed", error)
+            mutable.update { it.copy(status = Status.FAILED, notice = error.message) }
+        }
     }
 
     private suspend fun start(instance: BuccanetClient) {

@@ -58,7 +58,7 @@ fun RoomList(session: Session, onOpen: (String) -> Unit) {
                     val last = state.messages[room.roomId]?.lastOrNull()
                     val agents = room.members.count { it.kind == DeviceKind.AGENT }
                     Row(
-                        Modifier.fillMaxWidth().clickable { onOpen(room.roomId) }.padding(horizontal = 16.dp, vertical = 12.dp),
+                        Modifier.fillMaxWidth().testTag("room").clickable { onOpen(room.roomId) }.padding(horizontal = 16.dp, vertical = 12.dp),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
