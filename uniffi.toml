@@ -1,0 +1,4 @@
+# Bindgen options of this app, merged over the core's uniffi.toml. Android bindings pick the
+# object cleaner by API level at runtime, which keeps them within minSdk.
+[defaults.bindings.kotlin]
+android = true
