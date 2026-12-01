@@ -1,5 +1,6 @@
 package chat.buccanet.android.ui
 
+import android.content.ClipData
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -26,14 +27,15 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.platform.toClipEntry
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import chat.buccanet.android.Session
 import kotlinx.coroutines.launch
 import uniffi.buccanet_ffi.RoomInfo
+import uniffi.buccanet_ffi.inviteMessage
 
 @Composable
 fun NewRoomDialog(session: Session, onDismiss: () -> Unit, onCreated: (String) -> Unit) {
@@ -46,7 +48,10 @@ fun NewRoomDialog(session: Session, onDismiss: () -> Unit, onCreated: (String) -
         title = { Text("New room") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedTextField(title, { title = it }, label = { Text("Name") }, singleLine = true, modifier = Modifier.testTag("room-title"))
+                OutlinedTextField(
+                    title, { title = it }, label = { Text("Name") }, singleLine = true,
+                    modifier = Modifier.testTag("room-title"),
+                )
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("Approve each join", Modifier.weight(1f))
                     Switch(approval, { approval = it })
@@ -77,33 +82,52 @@ fun JoinDialog(session: Session, onDismiss: () -> Unit) {
         title = { Text("Join a room") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(link, { link = it }, label = { Text("Invite link") }, singleLine = true, modifier = Modifier.testTag("invite-link"))
-                Text("An admin of the room lets you in. The room appears as soon as they do.", style = MaterialTheme.typography.bodySmall)
+                OutlinedTextField(
+                    link, { link = it }, label = { Text("Invite link") }, singleLine = true,
+                    modifier = Modifier.testTag("invite-link"),
+                )
+                Text(
+                    "An admin of the room lets you in. The room appears as soon as they do.",
+                    style = MaterialTheme.typography.bodySmall,
+                )
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             }
         },
         confirmButton = {
             Button(onClick = {
-                scope.launch { runCatching { session.join(link.trim()) }.onSuccess { onDismiss() }.onFailure { error = it.message } }
+                // The whole link goes to the core: its `#` fragment holds the admins' request keys.
+                scope.launch {
+                    runCatching { session.join(link.trim()) }.onSuccess { onDismiss() }.onFailure { error = it.message }
+                }
             }, enabled = link.isNotBlank(), modifier = Modifier.testTag("ask-join")) { Text("Ask to join") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )
 }
 
+/** Shows a room's invite link. Its `#` fragment holds the admins' request keys, so it travels whole. */
 @Composable
 fun InviteDialog(link: String, onDismiss: () -> Unit) {
-    val clipboard = LocalClipboardManager.current
+    val clipboard = LocalClipboard.current
+    val scope = rememberCoroutineScope()
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Invite to this room") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Send this link to a person, or paste it to an agent with “join this chat”. Every join waits for your approval.")
+                Text("Send this link to a person. Copy invite also copies the command an AI agent runs to join.")
                 Text(link, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall)
             }
         },
-        confirmButton = { Button(onClick = { clipboard.setText(AnnotatedString(link)); onDismiss() }) { Text("Copy link") } },
+        confirmButton = {
+            Button(onClick = {
+                val message = inviteMessage(link)
+                scope.launch {
+                    clipboard.setClipEntry(ClipData.newPlainText("Buccanet invite", message).toClipEntry())
+                    onDismiss()
+                }
+            }) { Text("Copy invite") }
+        },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Close") } },
     )
 }
@@ -117,7 +141,10 @@ fun MembersSheet(session: Session, room: RoomInfo, onDismiss: () -> Unit) {
     ModalBottomSheet(onDismissRequest = onDismiss) {
         LazyColumn(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             items(pending, key = { it.requestId }) { request ->
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
                     Avatar(request.name, request.kind, 28.dp)
                     Text("${request.name} asks to join", Modifier.weight(1f))
                     Button(onClick = { scope.launch { session.decide(request, true) } }) { Text("Let in") }
@@ -126,7 +153,10 @@ fun MembersSheet(session: Session, room: RoomInfo, onDismiss: () -> Unit) {
             }
             item { Text("${room.members.size} members", style = MaterialTheme.typography.titleSmall) }
             items(room.members, key = { it.deviceId }) { member ->
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
                     Avatar(member.name, member.kind, 28.dp)
                     Text(member.name + if (member.deviceId == state.myDeviceId) " (you)" else "", Modifier.weight(1f))
                     if (member.admin) Text("admin", style = MaterialTheme.typography.labelSmall)
@@ -134,7 +164,8 @@ fun MembersSheet(session: Session, room: RoomInfo, onDismiss: () -> Unit) {
             }
             item {
                 Text(
-                    "Messages are end to end encrypted with MLS. The relay only moves sealed messages and deletes them after 30 days.",
+                    "Messages and names are end to end encrypted with MLS. " +
+                        "The relay stores sealed messages for 30 days and knows no member list.",
                     style = MaterialTheme.typography.bodySmall,
                 )
             }

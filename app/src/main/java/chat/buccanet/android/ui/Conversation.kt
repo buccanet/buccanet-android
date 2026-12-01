@@ -34,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import chat.buccanet.android.Session
@@ -47,7 +48,6 @@ fun Conversation(session: Session, roomId: String, onBack: () -> Unit) {
     val state by session.state.collectAsState()
     val room = state.rooms.firstOrNull { it.roomId == roomId } ?: return
     val messages = state.messages[roomId].orEmpty()
-    var draft by remember { mutableStateOf("") }
     var people by remember { mutableStateOf(false) }
     var invite by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
@@ -67,23 +67,17 @@ fun Conversation(session: Session, roomId: String, onBack: () -> Unit) {
         },
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize().imePadding()) {
-            LazyColumn(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 12.dp), state = list, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            LazyColumn(
+                Modifier.weight(1f).fillMaxWidth().padding(horizontal = 12.dp),
+                state = list,
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
                 itemsIndexed(messages, key = { _, message -> message.seq.toLong() }) { index, message ->
-                    Bubble(message, showAuthor = index == 0 || messages[index - 1].senderDeviceId != message.senderDeviceId)
+                    val showAuthor = index == 0 || messages[index - 1].senderDeviceId != message.senderDeviceId
+                    Bubble(message, showAuthor)
                 }
             }
-            Row(Modifier.fillMaxWidth().padding(10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
-                OutlinedTextField(draft, { draft = it }, placeholder = { Text("Message the room") }, modifier = Modifier.weight(1f).testTag("composer"), maxLines = 6)
-                Button(
-                    onClick = {
-                        val text = draft.trim()
-                        draft = ""
-                        scope.launch { runCatching { session.send(roomId, text) }.onFailure { draft = text } }
-                    },
-                    enabled = draft.isNotBlank(),
-                    modifier = Modifier.testTag("send"),
-                ) { Text("Send") }
-            }
+            Composer(session, roomId)
         }
     }
     if (people) MembersSheet(session, room, onDismiss = { people = false })
@@ -91,13 +85,37 @@ fun Conversation(session: Session, roomId: String, onBack: () -> Unit) {
 }
 
 @Composable
+private fun Composer(session: Session, roomId: String) {
+    var draft by remember { mutableStateOf("") }
+    val scope = rememberCoroutineScope()
+    Row(
+        Modifier.fillMaxWidth().padding(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.Bottom,
+    ) {
+        OutlinedTextField(
+            draft, { draft = it }, placeholder = { Text("Message the room") },
+            modifier = Modifier.weight(1f).testTag("composer"), maxLines = 6,
+        )
+        Button(
+            onClick = {
+                val text = draft.trim()
+                draft = ""
+                scope.launch { runCatching { session.send(roomId, text) }.onFailure { draft = text } }
+            },
+            enabled = draft.isNotBlank(),
+            modifier = Modifier.testTag("send"),
+        ) { Text("Send") }
+    }
+}
+
+@Composable
 private fun Bubble(message: ChatMessage, showAuthor: Boolean) {
     val agent = message.authorKind == DeviceKind.AGENT
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         if (message.own) Spacer(Modifier.weight(1f))
-        if (!message.own) {
-            if (showAuthor) Avatar(message.authorName, message.authorKind, 30.dp) else Spacer(Modifier.widthIn(min = 30.dp))
-        }
+        if (!message.own && showAuthor) Avatar(message.authorName, message.authorKind, 30.dp)
+        if (!message.own && !showAuthor) Spacer(Modifier.widthIn(min = 30.dp))
         Column(
             Modifier.widthIn(max = 300.dp)
                 .background(
@@ -107,10 +125,29 @@ private fun Bubble(message: ChatMessage, showAuthor: Boolean) {
                 .padding(horizontal = 12.dp, vertical = 8.dp),
         ) {
             if (showAuthor && !message.own) {
-                Text(message.authorName, color = if (agent) AgentBlue else Signal, fontWeight = FontWeight.SemiBold, fontFamily = if (agent) FontFamily.Monospace else FontFamily.Default)
+                Text(
+                    message.authorName,
+                    color = if (agent) AgentBlue else Signal,
+                    fontWeight = FontWeight.SemiBold,
+                    fontFamily = if (agent) FontFamily.Monospace else FontFamily.Default,
+                )
             }
-            Text(message.text)
-            Text(if (message.shared) "shared" else message.at.substring(11, 16), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            MessageText(message)
+            Text(
+                if (message.shared) "shared" else message.at.substring(11, 16),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
+    }
+}
+
+/** The core words a message this device could not decrypt in its text, which reads as a notice. */
+@Composable
+private fun MessageText(message: ChatMessage) {
+    if (message.unreadable) {
+        Text(message.text, fontStyle = FontStyle.Italic, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    } else {
+        Text(message.text)
     }
 }

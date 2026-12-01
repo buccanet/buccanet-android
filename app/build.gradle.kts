@@ -20,7 +20,9 @@ android {
     buildTypes {
         debug {
             // The emulator reaches the Mac's relay through 10.0.2.2; src/debug allows its plain HTTP.
-            buildConfigField("String", "RELAY_URL", "\"http://10.0.2.2:8758\"")
+            // `-Pbuccanet.relay=http://10.0.2.2:<port>` points a debug build at another local relay.
+            val relay = providers.gradleProperty("buccanet.relay").getOrElse("http://10.0.2.2:8758")
+            buildConfigField("String", "RELAY_URL", "\"$relay\"")
         }
         release {
             buildConfigField("String", "RELAY_URL", "\"https://buccanet.laboetie.io\"")
@@ -46,7 +48,7 @@ dependencies {
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.activity:activity-compose:1.13.0")
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
     implementation("net.java.dev.jna:jna:5.19.1@aar")
 
     androidTestImplementation(composeBom)
