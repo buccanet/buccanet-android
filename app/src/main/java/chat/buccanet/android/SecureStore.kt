@@ -4,6 +4,7 @@ import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import java.io.File
+import java.io.FileOutputStream
 import java.security.KeyStore
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
@@ -31,8 +32,13 @@ class SecureStore(context: Context) {
     fun save(state: ByteArray) {
         val cipher = Cipher.getInstance(TRANSFORMATION).apply { init(Cipher.ENCRYPT_MODE, key()) }
         val sealed = cipher.iv + cipher.doFinal(state)
+        // The blob reaches the disk before it replaces the old one, so a sudden stop leaves
+        // either the old blob or the new one, never an empty file.
         val tmp = File(file.parentFile, "device.bin.tmp")
-        tmp.writeBytes(sealed)
+        FileOutputStream(tmp).use { out ->
+            out.write(sealed)
+            out.fd.sync()
+        }
         tmp.renameTo(file)
     }
 

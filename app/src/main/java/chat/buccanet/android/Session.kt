@@ -83,7 +83,8 @@ class Session(private val store: SecureStore, private val relayUrl: String) {
 
     suspend fun refreshRooms() {
         val instance = client ?: return
-        val rooms = core { instance.rooms() }
+        // The person's devices room is no conversation, so it stays out of the list.
+        val rooms = core { instance.rooms() }.filterNot { room -> room.devices }
         mutable.update { it.copy(rooms = rooms.sortedByDescending { room -> room.lastSeq }) }
     }
 
@@ -149,6 +150,8 @@ class Session(private val store: SecureStore, private val relayUrl: String) {
             }
             is ClientEvent.JoinRejected -> mutable.update { it.copy(notice = "Your request to join was declined.") }
             is ClientEvent.Connection -> mutable.update { it.copy(live = event.live) }
+            // Presence, contacts, invitations and devices have no screen in this app yet.
+            is ClientEvent.Activity, is ClientEvent.ContactsUpdated, is ClientEvent.Invited, is ClientEvent.DevicesUpdated -> Unit
             is ClientEvent.Error -> android.util.Log.w("buccanet", event.message)
         }
     }

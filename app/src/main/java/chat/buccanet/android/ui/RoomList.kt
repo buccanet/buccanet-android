@@ -62,10 +62,10 @@ fun RoomList(session: Session, onOpen: (String) -> Unit) {
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Avatar(room.title ?: "Room", DeviceKind.HUMAN, 42.dp)
+                        Avatar(room.displayName() ?: "Room", DeviceKind.HUMAN, 42.dp)
                         Column(Modifier.weight(1f)) {
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text(room.title ?: "Untitled room", style = MaterialTheme.typography.titleMedium, maxLines = 1)
+                                Text(room.displayName() ?: "Untitled room", style = MaterialTheme.typography.titleMedium, maxLines = 1)
                                 if (agents > 0) Text("$agents ai", color = AgentBlue, fontFamily = FontFamily.Monospace)
                             }
                             Text(

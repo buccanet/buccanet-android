@@ -57,7 +57,7 @@ fun Conversation(session: Session, roomId: String, onBack: () -> Unit) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(room.title ?: "Untitled room", maxLines = 1) },
+                title = { Text(room.displayName() ?: "Untitled room", maxLines = 1) },
                 navigationIcon = { TextButton(onClick = onBack) { Text("‹") } },
                 actions = {
                     TextButton(onClick = { people = true }) { Text("People") }
