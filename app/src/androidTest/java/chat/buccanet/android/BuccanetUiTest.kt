@@ -43,7 +43,7 @@ class BuccanetUiTest {
         compose.onNodeWithTag("new-room").performClick()
         compose.onNodeWithTag("room-title").performTextInput("Android room")
         compose.onNodeWithTag("create-room").performClick()
-        compose.waitUntil(15_000) { shows(hasText("Send")) }
+        compose.waitUntil(15_000) { shows(hasTestTag("composer")) }
         compose.onNodeWithTag("composer").performTextInput("Hello from Android")
         compose.onNodeWithTag("send").performClick()
         compose.waitUntil(15_000) { shows(hasText("Hello from Android")) }

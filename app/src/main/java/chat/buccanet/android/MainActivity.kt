@@ -8,7 +8,8 @@ import androidx.activity.enableEdgeToEdge
 import chat.buccanet.android.ui.BuccanetApp
 
 class MainActivity : ComponentActivity() {
-    private val session get() = (application as BuccanetApplication).session
+    private val app get() = application as BuccanetApplication
+    private val session get() = app.session
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -18,7 +19,7 @@ class MainActivity : ComponentActivity() {
             openLink(intent)
             openRoom(intent)
         }
-        setContent { BuccanetApp(session) }
+        setContent { BuccanetApp(session, app.appearance) }
     }
 
     override fun onNewIntent(intent: Intent) {

@@ -3,7 +3,6 @@ package chat.buccanet.android.ui.contacts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -18,6 +17,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import chat.buccanet.android.Session
+import chat.buccanet.android.failureText
+import chat.buccanet.android.ui.theme.ActionButton
 import kotlinx.coroutines.launch
 
 /** Adds the person a contact link names. The person's card travels in the link's `#` fragment. */
@@ -35,14 +36,18 @@ fun AddContactDialog(session: Session, initial: String, onDismiss: () -> Unit) {
                     link, { link = it }, label = { Text("Contact link") }, singleLine = true,
                     modifier = Modifier.testTag("contact-link"),
                 )
-                Text("A contact can message you, and their invitations open on their own.", style = MaterialTheme.typography.bodySmall)
+                Text(
+                    "A contact can message you, and their invitations open without asking you first.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             }
         },
         confirmButton = {
-            Button(onClick = {
+            ActionButton(onClick = {
                 scope.launch {
-                    runCatching { session.people.addContactLink(link.trim()) }.onSuccess { onDismiss() }.onFailure { error = it.message }
+                    runCatching { session.people.addContactLink(link.trim()) }.onSuccess { onDismiss() }.onFailure { error = failureText(it) }
                 }
             }, enabled = link.isNotBlank(), modifier = Modifier.testTag("add-contact")) { Text("Add") }
         },

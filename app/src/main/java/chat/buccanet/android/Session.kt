@@ -11,8 +11,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import uniffi.buccanet_ffi.Activity
 import uniffi.buccanet_ffi.BuccanetClient
-import uniffi.buccanet_ffi.BuccanetException
 import uniffi.buccanet_ffi.BuccanetHost
 import uniffi.buccanet_ffi.ChatMessage
 import uniffi.buccanet_ffi.ClientEvent
@@ -32,15 +32,21 @@ const val FORGOTTEN = "The relay no longer knows this device. Its keys are set a
 private const val DEVICE_UNKNOWN = "device_unknown"
 
 /** Only the relay's device_unknown means the device is gone; any other failure keeps it. */
-private fun Throwable.isDeviceUnknown() = (this as? BuccanetException.Failed)?.code == DEVICE_UNKNOWN
+private fun Throwable.isDeviceUnknown() = failureCode() == DEVICE_UNKNOWN
 
 data class SessionState(
     val status: Status = Status.LOADING,
     val myName: String = "",
     val myDeviceId: String = "",
+    /** The id of this device's profile photo, if it has one. */
+    val ownPhoto: String? = null,
     val rooms: List<RoomInfo> = emptyList(),
     val messages: Map<String, List<ChatMessage>> = emptyMap(),
+    /** Presence, typing and read positions of each room's members, by room. */
+    val activity: Map<String, List<Activity>> = emptyMap(),
     val pending: List<PendingJoin> = emptyList(),
+    /** Join requests whose card the person closed; they stay hidden until the app restarts. */
+    val dismissedJoins: Set<String> = emptySet(),
     val contacts: List<Contact> = emptyList(),
     val invitations: List<Invitation> = emptyList(),
     /** This person's devices. */
@@ -54,6 +60,10 @@ data class SessionState(
     /** True when a notification about a waiting device asked for the Devices tab. */
     val requestedDevices: Boolean = false,
 )
+
+/** A member's newest activity replaces the one it had in its room. */
+private fun Map<String, List<Activity>>.with(roomId: String, activity: Activity): Map<String, List<Activity>> =
+    this + (roomId to (this[roomId].orEmpty().filterNot { it.deviceId == activity.deviceId } + activity))
 
 /** A notification about a device waiting in the person's devices room asks for the Devices tab. */
 private fun SessionState.resolved(): SessionState {
@@ -75,6 +85,7 @@ class Session(private val store: SecureStore, private val relayUrl: String, inte
     /** The host of the current device; a forgotten device's host saves nothing more. */
     private var host: Host? = null
     val people = People(this)
+    val photos = Photos(this)
     /** True while the app is in front; a message for the room on screen then needs no notification. */
     @Volatile
     var foreground = false
@@ -93,7 +104,7 @@ class Session(private val store: SecureStore, private val relayUrl: String, inte
         }
         runCatching { core { BuccanetClient.restore(stored, newHost()) } }
             .onSuccess { begin(it) }
-            .onFailure { error -> mutable.update { it.copy(status = Status.FAILED, notice = error.message) } }
+            .onFailure { error -> failed(error) }
     }
 
     /** Registers the device; a failure stays with the caller, the onboarding screen. */
@@ -108,10 +119,12 @@ class Session(private val store: SecureStore, private val relayUrl: String, inte
     private suspend fun begin(instance: BuccanetClient) {
         runCatching { start(instance) }.onFailure { error ->
             android.util.Log.w("buccanet", "device startup failed", error)
-            if (error.isDeviceUnknown()) forgetDevice()
-            else mutable.update { it.copy(status = Status.FAILED, notice = error.message) }
+            if (error.isDeviceUnknown()) forgetDevice() else failed(error)
         }
     }
+
+    /** The device could not start; the failed screen words the reason from its code. */
+    private fun failed(error: Throwable) = mutable.update { it.copy(status = Status.FAILED, notice = failureText(error)) }
 
     private fun newHost() = Host().also { host = it }
 
@@ -130,6 +143,7 @@ class Session(private val store: SecureStore, private val relayUrl: String, inte
         refreshRooms()
         loadAll(instance)
         people.refresh()
+        photos.refreshOwn()
         scope.launch(Dispatchers.IO) { instance.run() }
     }
 
@@ -142,9 +156,10 @@ class Session(private val store: SecureStore, private val relayUrl: String, inte
         val adminRooms = core { instance.rooms() }.filter { it.admin }.map { it.roomId }
         val history = roomIds.map { id -> async { id to runCatching { core { instance.messages(id, 0UL) } }.getOrDefault(emptyList()) } }
         val requests = adminRooms.map { id -> async { runCatching { core { instance.pendingRequests(id) } }.getOrDefault(emptyList()) } }
+        val activity = roomIds.associateWith { id -> core { instance.activity(id) } }
         val loaded = history.awaitAll().toMap()
         val waiting = requests.awaitAll().flatten()
-        mutable.update { it.copy(messages = it.messages + loaded, pending = waiting).resolved() }
+        mutable.update { it.copy(messages = it.messages + loaded, activity = activity, pending = waiting).resolved() }
     }
 
     suspend fun refreshRooms() {
@@ -164,6 +179,18 @@ class Session(private val store: SecureStore, private val relayUrl: String, inte
         val instance = client ?: return
         core { instance.sendText(roomId, text) }
         refreshMessages(roomId)
+    }
+
+    /** Marks the room read up to its newest message while it is on screen; a failure only costs the unread count. */
+    suspend fun markRead(roomId: String) {
+        val instance = client ?: return
+        val current = state.value
+        val room = current.rooms.firstOrNull { it.roomId == roomId } ?: return
+        val newest = current.messages[roomId]?.lastOrNull()?.seq ?: return
+        if (room.unread == 0u && room.readSeq >= newest) return
+        runCatching { core { instance.markRead(roomId, newest) } }
+            .onSuccess { read -> mutable.update { it.copy(rooms = it.rooms.map { r -> if (r.roomId == roomId) read else r }) } }
+            .onFailure { android.util.Log.w("buccanet", "marking read failed", it) }
     }
 
     suspend fun createRoom(title: String, approval: Boolean, maxMembers: UInt): RoomInfo? {
@@ -195,7 +222,16 @@ class Session(private val store: SecureStore, private val relayUrl: String, inte
 
     fun dismissNotice() = mutable.update { it.copy(notice = null) }
 
+    /** Hides a join request's card; the members sheet keeps listing it. */
+    fun dismissJoin(requestId: String) = mutable.update { it.copy(dismissedJoins = it.dismissedJoins + requestId) }
+
     fun notify(notice: String) = mutable.update { it.copy(notice = notice) }
+
+    /** Tells the person an action failed, in words chosen from the failure's code. */
+    fun fail(error: Throwable) {
+        android.util.Log.w("buccanet", "action failed", error)
+        notify(failureText(error))
+    }
 
     /** Keeps a link the app was opened with until the screen that takes it shows. */
     fun open(link: String) = mutable.update { it.copy(openedLink = link) }
@@ -222,10 +258,12 @@ class Session(private val store: SecureStore, private val relayUrl: String, inte
             is ClientEvent.JoinRequested -> mutable.update {
                 it.copy(pending = it.pending.filterNot { p -> p.requestId == event.request.requestId } + event.request)
             }
-            // A room update also brings profiles, which name the person's devices.
+            // A room update also brings profiles and photos. Profiles name the person's devices, and
+            // a photo set on another of them becomes this device's photo.
             is ClientEvent.JoinedRoom, is ClientEvent.RoomUpdated, is ClientEvent.LeftRoom -> {
                 refreshRooms()
                 people.refreshDevices()
+                photos.refreshOwn()
             }
             is ClientEvent.HistoryImported -> {
                 refreshMessages(event.roomId)
@@ -237,8 +275,8 @@ class Session(private val store: SecureStore, private val relayUrl: String, inte
             is ClientEvent.ContactsUpdated -> mutable.update { it.copy(contacts = event.contacts) }
             is ClientEvent.Invited -> people.refreshInvitations()
             is ClientEvent.DevicesUpdated -> people.devicesChanged(event.devices)
-            // Presence and typing have no screen in this app yet.
-            is ClientEvent.Activity -> Unit
+            is ClientEvent.Activity -> mutable.update { it.copy(activity = it.activity.with(event.roomId, event.activity)) }
+            // The run loop reconnects by itself. The live state shows the drop without a notice.
             is ClientEvent.Error -> android.util.Log.w("buccanet", event.message)
             is ClientEvent.DeviceUnknown -> forgetDevice()
         }
