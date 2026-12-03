@@ -29,7 +29,7 @@ class ForgottenUiTest {
     val compose = createAndroidComposeRule<MainActivity>()
 
     @get:Rule
-    val rules: RuleChain = RuleChain.outerRule(compose).around(object : TestWatcher() {
+    val rules: RuleChain = RuleChain.outerRule(notificationsAllowed()).around(compose).around(object : TestWatcher() {
         override fun failed(e: Throwable?, description: Description?) {
             runCatching { compose.onRoot(useUnmergedTree = true).printToLog("buccanet-test") }
         }

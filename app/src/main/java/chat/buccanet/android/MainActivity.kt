@@ -16,6 +16,7 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) {
             session.boot()
             openLink(intent)
+            openRoom(intent)
         }
         setContent { BuccanetApp(session) }
     }
@@ -23,6 +24,22 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         openLink(intent)
+        openRoom(intent)
+    }
+
+    override fun onStart() {
+        super.onStart()
+        session.foreground = true
+    }
+
+    override fun onStop() {
+        session.foreground = false
+        super.onStop()
+    }
+
+    /** A notification names the room it is about. */
+    private fun openRoom(intent: Intent?) {
+        intent?.getStringExtra(Alerts.ROOM)?.let(session::show)
     }
 
     /** A contact, device or invite link opened from elsewhere; the whole link keeps its `#` fragment. */

@@ -32,7 +32,7 @@ import uniffi.buccanet_ffi.RoomInfo
 fun RoomsPane(session: Session, onOpen: (String) -> Unit, onDevices: () -> Unit) {
     val state by session.state.collectAsState()
     val waitingDevices = state.pending.filter { it.code != null }
-    if (state.rooms.isEmpty() && state.invitations.isEmpty() && waitingDevices.isEmpty()) {
+    if (state.rooms.isEmpty() && state.invitations.isEmpty() && state.pending.isEmpty()) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("No room yet. Create one, or join with an invite link.") }
         return
     }
@@ -44,6 +44,7 @@ fun RoomsPane(session: Session, onOpen: (String) -> Unit, onDevices: () -> Unit)
                 color = MaterialTheme.colorScheme.primary,
             )
         }
+        joinRequestItems(session, state)
         invitationItems(session, state.invitations)
         items(state.rooms, key = { it.roomId }) { room -> RoomRow(state, room, onOpen) }
     }

@@ -3,6 +3,9 @@ package chat.buccanet.android
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -46,13 +49,24 @@ data class SessionState(
     val openedLink: String? = null,
     val live: Boolean = false,
     val notice: String? = null,
+    /** A room a notification asked to show, waiting for the chats screen. */
+    val requestedRoom: String? = null,
+    /** True when a notification about a waiting device asked for the Devices tab. */
+    val requestedDevices: Boolean = false,
 )
+
+/** A notification about a device waiting in the person's devices room asks for the Devices tab. */
+private fun SessionState.resolved(): SessionState {
+    val wanted = requestedRoom ?: return this
+    val device = rooms.none { it.roomId == wanted } && pending.any { it.roomId == wanted && it.code != null }
+    return if (device) copy(requestedRoom = null, requestedDevices = true) else this
+}
 
 /**
  * One Buccanet device for the app: owns the Rust client and mirrors its state for Compose. Rooms
  * and messages live here; the person's contacts, invitations and devices in [People].
  */
-class Session(private val store: SecureStore, private val relayUrl: String) {
+class Session(private val store: SecureStore, private val relayUrl: String, internal val alerts: Alerts) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     internal val mutable = MutableStateFlow(SessionState())
     val state: StateFlow<SessionState> = mutable
@@ -61,11 +75,17 @@ class Session(private val store: SecureStore, private val relayUrl: String) {
     /** The host of the current device; a forgotten device's host saves nothing more. */
     private var host: Host? = null
     val people = People(this)
+    /** True while the app is in front; a message for the room on screen then needs no notification. */
+    @Volatile
+    var foreground = false
+    /** The conversation on screen, if any. */
+    var onScreen: String? = null
 
     /** Calls into the Rust core always run on the IO pool, so their resumptions never run inline on a Rust thread. */
     internal suspend fun <T> core(block: suspend () -> T): T = withContext(Dispatchers.IO) { block() }
 
     fun boot() = scope.launch {
+        mutable.update { it.copy(status = Status.LOADING) }
         val stored = store.load()
         if (stored == null) {
             mutable.update { it.copy(status = Status.NEEDS_DEVICE) }
@@ -108,18 +128,23 @@ class Session(private val store: SecureStore, private val relayUrl: String) {
         mutable.update { it.copy(status = Status.READY, myName = instance.name(), myDeviceId = instance.deviceId()) }
         core { instance.sync() }
         refreshRooms()
-        state.value.rooms.forEach { room -> refreshMessages(room.roomId) }
-        loadPending(instance)
+        loadAll(instance)
         people.refresh()
         scope.launch(Dispatchers.IO) { instance.run() }
     }
 
-    /** Join requests in every room this device administers, the person's devices room included. */
-    private suspend fun loadPending(instance: BuccanetClient) {
-        for (room in core { instance.rooms() }.filter { it.admin }) {
-            val waiting = runCatching { core { instance.pendingRequests(room.roomId) } }.getOrDefault(emptyList())
-            mutable.update { it.copy(pending = it.pending.filterNot { p -> p.roomId == room.roomId } + waiting) }
-        }
+    /**
+     * Reads every room's messages and the join requests of every room this device administers,
+     * the person's devices room included, all at once: a slow network costs one round trip.
+     */
+    private suspend fun loadAll(instance: BuccanetClient) = coroutineScope {
+        val roomIds = state.value.rooms.map { it.roomId }
+        val adminRooms = core { instance.rooms() }.filter { it.admin }.map { it.roomId }
+        val history = roomIds.map { id -> async { id to runCatching { core { instance.messages(id, 0UL) } }.getOrDefault(emptyList()) } }
+        val requests = adminRooms.map { id -> async { runCatching { core { instance.pendingRequests(id) } }.getOrDefault(emptyList()) } }
+        val loaded = history.awaitAll().toMap()
+        val waiting = requests.awaitAll().flatten()
+        mutable.update { it.copy(messages = it.messages + loaded, pending = waiting).resolved() }
     }
 
     suspend fun refreshRooms() {
@@ -164,6 +189,7 @@ class Session(private val store: SecureStore, private val relayUrl: String) {
         val instance = client ?: return
         core { if (approve) instance.approve(request.roomId, request.requestId) else instance.reject(request.roomId, request.requestId) }
         mutable.update { it.copy(pending = it.pending.filterNot { p -> p.requestId == request.requestId }) }
+        alerts.clear(request.requestId)
         refreshRooms()
     }
 
@@ -176,7 +202,13 @@ class Session(private val store: SecureStore, private val relayUrl: String) {
 
     fun linkTaken() = mutable.update { it.copy(openedLink = null) }
 
+    /** Shows the room a notification named, once the rooms are loaded when the app starts from it. */
+    fun show(roomId: String) = mutable.update { it.copy(requestedRoom = roomId).resolved() }
+
+    fun requestTaken() = mutable.update { it.copy(requestedRoom = null, requestedDevices = false) }
+
     private suspend fun apply(event: ClientEvent) {
+        announce(event)
         when (event) {
             is ClientEvent.Message -> {
                 val message = event.message

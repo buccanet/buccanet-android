@@ -57,6 +57,11 @@ fun Home(session: Session, onOpen: (String) -> Unit) {
         tab = when (kind) { LinkKind.CONTACT -> HomeTab.CONTACTS; LinkKind.DEVICE -> HomeTab.DEVICES; LinkKind.ROOM -> HomeTab.CHATS }
         dialog = kind to link
     }
+    LaunchedEffect(state.requestedDevices) {
+        if (!state.requestedDevices) return@LaunchedEffect
+        tab = HomeTab.DEVICES
+        session.requestTaken()
+    }
     Scaffold(
         topBar = {
             TopAppBar(
