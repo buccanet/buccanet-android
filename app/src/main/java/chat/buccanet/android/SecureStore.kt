@@ -42,6 +42,18 @@ class SecureStore(context: Context) {
         tmp.renameTo(file)
     }
 
+    /** Sets aside the blob of a device the relay forgot, keeping the newest archives only. */
+    @Synchronized
+    fun archive() {
+        val folder = file.parentFile ?: return
+        if (!file.exists()) return
+        file.renameTo(File(folder, "$ARCHIVE_PREFIX${System.currentTimeMillis()}.bin"))
+        folder.listFiles { candidate -> candidate.name.startsWith(ARCHIVE_PREFIX) }
+            ?.sortedByDescending { it.name }
+            ?.drop(ARCHIVES_KEPT)
+            ?.forEach { it.delete() }
+    }
+
     @Synchronized
     fun load(): ByteArray? {
         if (!file.exists()) return null
@@ -56,5 +68,7 @@ class SecureStore(context: Context) {
         const val ALIAS = "buccanet-device"
         const val TRANSFORMATION = "AES/GCM/NoPadding"
         const val IV_BYTES = 12
+        const val ARCHIVE_PREFIX = "device-forgotten-"
+        const val ARCHIVES_KEPT = 3
     }
 }

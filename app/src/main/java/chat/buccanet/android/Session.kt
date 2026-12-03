@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import uniffi.buccanet_ffi.BuccanetClient
+import uniffi.buccanet_ffi.BuccanetException
 import uniffi.buccanet_ffi.BuccanetHost
 import uniffi.buccanet_ffi.ChatMessage
 import uniffi.buccanet_ffi.ClientEvent
@@ -21,6 +22,14 @@ import uniffi.buccanet_ffi.RoomInfo
 import uniffi.buccanet_ffi.defaultRoomPolicy
 
 enum class Status { LOADING, NEEDS_DEVICE, READY, FAILED }
+
+/** What onboarding says after the relay forgot this phone's device, as after a relay reset. */
+const val FORGOTTEN = "The relay no longer knows this device. Its keys are set aside on this phone, and you can create a new device."
+
+private const val DEVICE_UNKNOWN = "device_unknown"
+
+/** Only the relay's device_unknown means the device is gone; any other failure keeps it. */
+private fun Throwable.isDeviceUnknown() = (this as? BuccanetException.Failed)?.code == DEVICE_UNKNOWN
 
 data class SessionState(
     val status: Status = Status.LOADING,
@@ -49,6 +58,8 @@ class Session(private val store: SecureStore, private val relayUrl: String) {
     val state: StateFlow<SessionState> = mutable
     internal var client: BuccanetClient? = null
         private set
+    /** The host of the current device; a forgotten device's host saves nothing more. */
+    private var host: Host? = null
     val people = People(this)
 
     /** Calls into the Rust core always run on the IO pool, so their resumptions never run inline on a Rust thread. */
@@ -60,14 +71,15 @@ class Session(private val store: SecureStore, private val relayUrl: String) {
             mutable.update { it.copy(status = Status.NEEDS_DEVICE) }
             return@launch
         }
-        runCatching { core { BuccanetClient.restore(stored, Host()) } }
+        runCatching { core { BuccanetClient.restore(stored, newHost()) } }
             .onSuccess { begin(it) }
             .onFailure { error -> mutable.update { it.copy(status = Status.FAILED, notice = error.message) } }
     }
 
     /** Registers the device; a failure stays with the caller, the onboarding screen. */
     suspend fun createDevice(name: String) {
-        val instance = core { BuccanetClient.register(relayUrl, name, DeviceKind.HUMAN, Host()) }
+        val instance = core { BuccanetClient.register(relayUrl, name, DeviceKind.HUMAN, newHost()) }
+        mutable.update { it.copy(notice = null) }
         // The device lives as long as the app, so its startup runs in the session's scope: the
         // onboarding screen leaves as soon as the device is ready, and its scope ends with it.
         scope.launch { begin(instance) }
@@ -76,8 +88,19 @@ class Session(private val store: SecureStore, private val relayUrl: String) {
     private suspend fun begin(instance: BuccanetClient) {
         runCatching { start(instance) }.onFailure { error ->
             android.util.Log.w("buccanet", "device startup failed", error)
-            mutable.update { it.copy(status = Status.FAILED, notice = error.message) }
+            if (error.isDeviceUnknown()) forgetDevice()
+            else mutable.update { it.copy(status = Status.FAILED, notice = error.message) }
         }
+    }
+
+    private fun newHost() = Host().also { host = it }
+
+    /** Sets aside a device the relay no longer knows, at start or while it runs, and offers a new one. */
+    private suspend fun forgetDevice() {
+        host?.retired = true
+        client = null
+        core { store.archive() }
+        mutable.value = SessionState(status = Status.NEEDS_DEVICE, notice = FORGOTTEN)
     }
 
     private suspend fun start(instance: BuccanetClient) {
@@ -185,17 +208,21 @@ class Session(private val store: SecureStore, private val relayUrl: String) {
             // Presence and typing have no screen in this app yet.
             is ClientEvent.Activity -> Unit
             is ClientEvent.Error -> android.util.Log.w("buccanet", event.message)
+            is ClientEvent.DeviceUnknown -> forgetDevice()
         }
     }
 
     /** SDK callbacks arrive on Rust threads; state changes go back to the main dispatcher. */
     private inner class Host : BuccanetHost {
+        @Volatile
+        var retired = false
+
         override fun onEvent(event: ClientEvent) {
-            scope.launch { apply(event) }
+            if (!retired) scope.launch { apply(event) }
         }
 
         override fun saveState(state: ByteArray) {
-            store.save(state)
+            if (!retired) store.save(state)
         }
     }
 }

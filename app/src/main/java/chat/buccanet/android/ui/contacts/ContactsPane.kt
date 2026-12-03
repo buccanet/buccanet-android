@@ -49,9 +49,8 @@ fun ContactsPane(session: Session, onOpen: (String) -> Unit) {
                         session.notify("Contact link copied. Whoever opens it can add you and message you.")
                     }.onFailure { session.notify(it.message.orEmpty()) }
                 }
-            }, enabled = state.live, modifier = Modifier.weight(1f).testTag("copy-contact-link")) {
-                // The link names this person's mailbox, which exists once the device is connected.
-                Text(if (state.live) "Copy my contact link" else "Connecting…")
+            }, modifier = Modifier.weight(1f).testTag("copy-contact-link")) {
+                Text("Copy my contact link")
             }
             OutlinedButton(onClick = { adding = true }, modifier = Modifier.testTag("add-contact-link")) { Text("Add from a link") }
         }

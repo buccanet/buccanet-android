@@ -37,7 +37,7 @@ fun BuccanetApp(session: Session) {
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             when (state.status) {
                 Status.LOADING -> Box(contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-                Status.NEEDS_DEVICE -> Onboarding(session)
+                Status.NEEDS_DEVICE -> Onboarding(session, state.notice)
                 Status.FAILED -> Box(contentAlignment = Alignment.Center) { Text("This device could not be opened. ${state.notice.orEmpty()}") }
                 Status.READY -> Chats(session)
             }
@@ -58,7 +58,7 @@ private fun Chats(session: Session) {
 }
 
 @Composable
-private fun Onboarding(session: Session) {
+private fun Onboarding(session: Session, notice: String?) {
     var name by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -73,6 +73,7 @@ private fun Onboarding(session: Session) {
             "Every message is end to end encrypted with MLS. Your keys are created on this phone and sealed by the Android Keystore.",
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        notice?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("onboarding-notice")) }
         OutlinedTextField(name, { name = it }, label = { Text("Your name") }, singleLine = true, modifier = Modifier.fillMaxWidth().testTag("name"))
         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         Button(
