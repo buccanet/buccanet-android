@@ -34,6 +34,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import chat.buccanet.android.Session
 import kotlinx.coroutines.launch
+import uniffi.buccanet_ffi.MemberInfo
 import uniffi.buccanet_ffi.RoomInfo
 import uniffi.buccanet_ffi.inviteMessage
 
@@ -73,8 +74,8 @@ fun NewRoomDialog(session: Session, onDismiss: () -> Unit, onCreated: (String) -
 }
 
 @Composable
-fun JoinDialog(session: Session, onDismiss: () -> Unit) {
-    var link by remember { mutableStateOf("") }
+fun JoinDialog(session: Session, initial: String, onDismiss: () -> Unit) {
+    var link by remember { mutableStateOf(initial) }
     var error by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     AlertDialog(
@@ -160,6 +161,7 @@ fun MembersSheet(session: Session, room: RoomInfo, onDismiss: () -> Unit) {
                     Avatar(member.name, member.kind, 28.dp)
                     Text(member.name + if (member.deviceId == state.myDeviceId) " (you)" else "", Modifier.weight(1f))
                     if (member.admin) Text("admin", style = MaterialTheme.typography.labelSmall)
+                    MemberActions(session, member, own = room.members.firstOrNull { it.deviceId == state.myDeviceId }?.personId, onDismiss)
                 }
             }
             item {
@@ -170,5 +172,27 @@ fun MembersSheet(session: Session, room: RoomInfo, onDismiss: () -> Unit) {
                 )
             }
         }
+    }
+}
+
+/** Add contact, or Message once the member's person is a contact; nothing for this person's own devices. */
+@Composable
+private fun MemberActions(session: Session, member: MemberInfo, own: String?, onDismiss: () -> Unit) {
+    val state by session.state.collectAsState()
+    val scope = rememberCoroutineScope()
+    val person = member.personId ?: return
+    if (person == own) return
+    if (state.contacts.none { it.personId == person }) {
+        TextButton(onClick = {
+            scope.launch { runCatching { session.people.addContact(person) }.onFailure { session.notify(it.message.orEmpty()) } }
+        }, modifier = Modifier.testTag("member-add-contact")) { Text("Add contact") }
+    } else {
+        TextButton(onClick = {
+            scope.launch {
+                runCatching { session.people.openDirect(person) }
+                    .onSuccess { room -> room?.let { session.notify("Direct chat with ${member.name} is in your chats.") }; onDismiss() }
+                    .onFailure { session.notify(it.message.orEmpty()) }
+            }
+        }, modifier = Modifier.testTag("member-message")) { Text("Message") }
     }
 }

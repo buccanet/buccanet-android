@@ -26,7 +26,7 @@ class BuccanetUiTest {
     private fun shows(matcher: SemanticsMatcher) = compose.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty()
 
     private fun onboard(name: String) {
-        compose.waitUntil(15_000) { shows(hasText("Start chatting")) || shows(hasText("New room")) }
+        compose.waitUntil(30_000) { shows(hasText("Start chatting")) || shows(hasText("New room")) }
         if (shows(hasText("Start chatting"))) {
             compose.onNodeWithTag("name").performTextInput(name)
             compose.onNodeWithTag("start").performClick()

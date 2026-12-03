@@ -8,11 +8,14 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import uniffi.buccanet_ffi.ChatMessage
-import uniffi.buccanet_ffi.ClientEvent
 import uniffi.buccanet_ffi.BuccanetClient
 import uniffi.buccanet_ffi.BuccanetHost
+import uniffi.buccanet_ffi.ChatMessage
+import uniffi.buccanet_ffi.ClientEvent
+import uniffi.buccanet_ffi.Contact
+import uniffi.buccanet_ffi.DeviceInfo
 import uniffi.buccanet_ffi.DeviceKind
+import uniffi.buccanet_ffi.Invitation
 import uniffi.buccanet_ffi.PendingJoin
 import uniffi.buccanet_ffi.RoomInfo
 import uniffi.buccanet_ffi.defaultRoomPolicy
@@ -26,19 +29,30 @@ data class SessionState(
     val rooms: List<RoomInfo> = emptyList(),
     val messages: Map<String, List<ChatMessage>> = emptyMap(),
     val pending: List<PendingJoin> = emptyList(),
+    val contacts: List<Contact> = emptyList(),
+    val invitations: List<Invitation> = emptyList(),
+    /** This person's devices. */
+    val devices: List<DeviceInfo> = emptyList(),
+    /** A contact, device or invite link the app was opened with, waiting for the screen that takes it. */
+    val openedLink: String? = null,
     val live: Boolean = false,
     val notice: String? = null,
 )
 
-/** One Buccanet device for the app: owns the Rust client and mirrors its state for Compose. */
+/**
+ * One Buccanet device for the app: owns the Rust client and mirrors its state for Compose. Rooms
+ * and messages live here; the person's contacts, invitations and devices in [People].
+ */
 class Session(private val store: SecureStore, private val relayUrl: String) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-    private val mutable = MutableStateFlow(SessionState())
+    internal val mutable = MutableStateFlow(SessionState())
     val state: StateFlow<SessionState> = mutable
-    private var client: BuccanetClient? = null
+    internal var client: BuccanetClient? = null
+        private set
+    val people = People(this)
 
     /** Calls into the Rust core always run on the IO pool, so their resumptions never run inline on a Rust thread. */
-    private suspend fun <T> core(block: suspend () -> T): T = withContext(Dispatchers.IO) { block() }
+    internal suspend fun <T> core(block: suspend () -> T): T = withContext(Dispatchers.IO) { block() }
 
     fun boot() = scope.launch {
         val stored = store.load()
@@ -71,14 +85,18 @@ class Session(private val store: SecureStore, private val relayUrl: String) {
         mutable.update { it.copy(status = Status.READY, myName = instance.name(), myDeviceId = instance.deviceId()) }
         core { instance.sync() }
         refreshRooms()
-        for (room in state.value.rooms) {
-            refreshMessages(room.roomId)
-            if (room.admin) {
-                val waiting = runCatching { core { instance.pendingRequests(room.roomId) } }.getOrDefault(emptyList())
-                mutable.update { it.copy(pending = it.pending + waiting) }
-            }
-        }
+        state.value.rooms.forEach { room -> refreshMessages(room.roomId) }
+        loadPending(instance)
+        people.refresh()
         scope.launch(Dispatchers.IO) { instance.run() }
+    }
+
+    /** Join requests in every room this device administers, the person's devices room included. */
+    private suspend fun loadPending(instance: BuccanetClient) {
+        for (room in core { instance.rooms() }.filter { it.admin }) {
+            val waiting = runCatching { core { instance.pendingRequests(room.roomId) } }.getOrDefault(emptyList())
+            mutable.update { it.copy(pending = it.pending.filterNot { p -> p.roomId == room.roomId } + waiting) }
+        }
     }
 
     suspend fun refreshRooms() {
@@ -128,6 +146,13 @@ class Session(private val store: SecureStore, private val relayUrl: String) {
 
     fun dismissNotice() = mutable.update { it.copy(notice = null) }
 
+    fun notify(notice: String) = mutable.update { it.copy(notice = notice) }
+
+    /** Keeps a link the app was opened with until the screen that takes it shows. */
+    fun open(link: String) = mutable.update { it.copy(openedLink = link) }
+
+    fun linkTaken() = mutable.update { it.copy(openedLink = null) }
+
     private suspend fun apply(event: ClientEvent) {
         when (event) {
             is ClientEvent.Message -> {
@@ -142,7 +167,11 @@ class Session(private val store: SecureStore, private val relayUrl: String) {
             is ClientEvent.JoinRequested -> mutable.update {
                 it.copy(pending = it.pending.filterNot { p -> p.requestId == event.request.requestId } + event.request)
             }
-            is ClientEvent.JoinedRoom, is ClientEvent.RoomUpdated, is ClientEvent.LeftRoom -> refreshRooms()
+            // A room update also brings profiles, which name the person's devices.
+            is ClientEvent.JoinedRoom, is ClientEvent.RoomUpdated, is ClientEvent.LeftRoom -> {
+                refreshRooms()
+                people.refreshDevices()
+            }
             is ClientEvent.HistoryImported -> {
                 refreshMessages(event.roomId)
                 val noun = if (event.count == 1u) "message" else "messages"
@@ -150,8 +179,11 @@ class Session(private val store: SecureStore, private val relayUrl: String) {
             }
             is ClientEvent.JoinRejected -> mutable.update { it.copy(notice = "Your request to join was declined.") }
             is ClientEvent.Connection -> mutable.update { it.copy(live = event.live) }
-            // Presence, contacts, invitations and devices have no screen in this app yet.
-            is ClientEvent.Activity, is ClientEvent.ContactsUpdated, is ClientEvent.Invited, is ClientEvent.DevicesUpdated -> Unit
+            is ClientEvent.ContactsUpdated -> mutable.update { it.copy(contacts = event.contacts) }
+            is ClientEvent.Invited -> people.refreshInvitations()
+            is ClientEvent.DevicesUpdated -> people.devicesChanged(event.devices)
+            // Presence and typing have no screen in this app yet.
+            is ClientEvent.Activity -> Unit
             is ClientEvent.Error -> android.util.Log.w("buccanet", event.message)
         }
     }

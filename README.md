@@ -37,6 +37,22 @@ adb shell "am instrument -w -e class 'chat.buccanet.android.BuccanetUiTest#joinB
 
 While the test waits for the room, `bucca tail` shows the join request and `bucca approve -p admin $room <request id>` lets the app in. Once the tail shows the app's reply, `bucca send -p admin $room "Ahoy from the CLI"` is the answer the test waits for.
 
+### Contacts, direct chats and devices
+
+The home screen has three tabs. Chats lists the rooms, the invitations from people who aren't contacts yet, and a notice when a device asks to join the person. Contacts copies the person's contact link, adds someone from theirs, and opens a direct chat with Message. Devices lists the person's devices, links a new one, joins another person's devices from a device link with a six digit code to compare, and unlinks. The app opens `https://app.buccanet.com` links to `/contact`, `/link/` and `/join/`.
+
+`PeopleUiTest` covers them, one test per flow, each played against `bucca` on the Mac and given its links as instrumentation arguments. A test without its arguments returns at once. What the other side needs, such as the app's contact link, its device link or the code it shows, the test logs under the tag `buccanet-test` (`adb logcat -d -s buccanet-test`).
+
+| Test | Arguments | What `bucca` does |
+|---|---|---|
+| `publishContactLink` | `name` | reads `CONTACT_LINK` and adds it with `bucca contact add` |
+| `contactAndDirect` | `contact`, `peer`, `answer` | gives its `bucca contact link`, then answers in the direct chat the app opens |
+| `acceptInvitation` | `from`, `answer` | `bucca dm` to the app, then answers once the app accepted and wrote |
+| `linkDevice` | `device` | `bucca device join` with `DEVICE_LINK`; its code must equal `WAITING_CODE` |
+| `joinAsDevice` | `link`, `peer`, `contact` | `bucca device link`, then `bucca device approve` with `DEVICE_CODE` |
+
+One process owns a `bucca` profile at a time, so a profile that follows its rooms with `bucca tail` stops it before any other command.
+
 ## License
 
 Proprietary. Copyright 2026 Ilan Ohayon. All rights reserved.

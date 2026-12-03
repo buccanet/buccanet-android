@@ -50,7 +50,7 @@ private fun Chats(session: Session) {
     var selected by rememberSaveable { mutableStateOf<String?>(null) }
     val room = selected
     if (room == null) {
-        RoomList(session, onOpen = { selected = it })
+        Home(session, onOpen = { selected = it })
     } else {
         BackHandler { selected = null }
         Conversation(session, room, onBack = { selected = null })
