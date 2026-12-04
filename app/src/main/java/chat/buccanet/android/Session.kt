@@ -27,7 +27,8 @@ import uniffi.buccanet_ffi.defaultRoomPolicy
 enum class Status { LOADING, NEEDS_DEVICE, READY, FAILED }
 
 /** What onboarding says after the relay forgot this phone's device, as after a relay reset. */
-const val FORGOTTEN = "The relay no longer knows this device. Its keys are set aside on this phone, and you can create a new device."
+const val FORGOTTEN =
+    "The relay no longer knows this device. Its keys are set aside on this phone, and you can create a new device."
 
 private const val DEVICE_UNKNOWN = "device_unknown"
 
@@ -48,6 +49,8 @@ data class SessionState(
     /** Join requests whose card the person closed; they stay hidden until the app restarts. */
     val dismissedJoins: Set<String> = emptySet(),
     val contacts: List<Contact> = emptyList(),
+    /** The persons blocked, contacts before or not; `contacts` leaves them out. */
+    val blocked: List<Contact> = emptyList(),
     val invitations: List<Invitation> = emptyList(),
     /** This person's devices. */
     val devices: List<DeviceInfo> = emptyList(),
@@ -124,7 +127,8 @@ class Session(private val store: SecureStore, private val relayUrl: String, inte
     }
 
     /** The device could not start; the failed screen words the reason from its code. */
-    private fun failed(error: Throwable) = mutable.update { it.copy(status = Status.FAILED, notice = failureText(error)) }
+    private fun failed(error: Throwable) =
+        mutable.update { it.copy(status = Status.FAILED, notice = failureText(error)) }
 
     private fun newHost() = Host().also { host = it }
 
@@ -154,8 +158,12 @@ class Session(private val store: SecureStore, private val relayUrl: String, inte
     private suspend fun loadAll(instance: BuccanetClient) = coroutineScope {
         val roomIds = state.value.rooms.map { it.roomId }
         val adminRooms = core { instance.rooms() }.filter { it.admin }.map { it.roomId }
-        val history = roomIds.map { id -> async { id to runCatching { core { instance.messages(id, 0UL) } }.getOrDefault(emptyList()) } }
-        val requests = adminRooms.map { id -> async { runCatching { core { instance.pendingRequests(id) } }.getOrDefault(emptyList()) } }
+        val history = roomIds.map { id ->
+            async { id to runCatching { core { instance.messages(id, 0UL) } }.getOrDefault(emptyList()) }
+        }
+        val requests = adminRooms.map { id ->
+            async { runCatching { core { instance.pendingRequests(id) } }.getOrDefault(emptyList()) }
+        }
         val activity = roomIds.associateWith { id -> core { instance.activity(id) } }
         val loaded = history.awaitAll().toMap()
         val waiting = requests.awaitAll().flatten()
@@ -189,7 +197,9 @@ class Session(private val store: SecureStore, private val relayUrl: String, inte
         val newest = current.messages[roomId]?.lastOrNull()?.seq ?: return
         if (room.unread == 0u && room.readSeq >= newest) return
         runCatching { core { instance.markRead(roomId, newest) } }
-            .onSuccess { read -> mutable.update { it.copy(rooms = it.rooms.map { r -> if (r.roomId == roomId) read else r }) } }
+            .onSuccess { read ->
+                mutable.update { it.copy(rooms = it.rooms.map { r -> if (r.roomId == roomId) read else r }) }
+            }
             .onFailure { android.util.Log.w("buccanet", "marking read failed", it) }
     }
 
@@ -214,7 +224,13 @@ class Session(private val store: SecureStore, private val relayUrl: String, inte
 
     suspend fun decide(request: PendingJoin, approve: Boolean) {
         val instance = client ?: return
-        core { if (approve) instance.approve(request.roomId, request.requestId) else instance.reject(request.roomId, request.requestId) }
+        core {
+            if (approve) {
+                instance.approve(request.roomId, request.requestId)
+            } else {
+                instance.reject(request.roomId, request.requestId)
+            }
+        }
         mutable.update { it.copy(pending = it.pending.filterNot { p -> p.requestId == request.requestId }) }
         alerts.clear(request.requestId)
         refreshRooms()
@@ -246,15 +262,7 @@ class Session(private val store: SecureStore, private val relayUrl: String, inte
     private suspend fun apply(event: ClientEvent) {
         announce(event)
         when (event) {
-            is ClientEvent.Message -> {
-                val message = event.message
-                mutable.update {
-                    val list = it.messages[message.roomId].orEmpty()
-                    if (list.any { m -> m.seq == message.seq }) it
-                    else it.copy(messages = it.messages + (message.roomId to (list + message).sortedBy { m -> m.seq }))
-                }
-                refreshRooms()
-            }
+            is ClientEvent.Message -> took(event.message)
             is ClientEvent.JoinRequested -> mutable.update {
                 it.copy(pending = it.pending.filterNot { p -> p.requestId == event.request.requestId } + event.request)
             }
@@ -272,14 +280,29 @@ class Session(private val store: SecureStore, private val relayUrl: String, inte
             }
             is ClientEvent.JoinRejected -> mutable.update { it.copy(notice = "Your request to join was declined.") }
             is ClientEvent.Connection -> mutable.update { it.copy(live = event.live) }
-            is ClientEvent.ContactsUpdated -> mutable.update { it.copy(contacts = event.contacts) }
+            // The event carries the contacts alone; a block or unblock on another device changes the blocked too.
+            is ClientEvent.ContactsUpdated -> {
+                mutable.update { it.copy(contacts = event.contacts) }
+                people.refreshBlocked()
+            }
             is ClientEvent.Invited -> people.refreshInvitations()
             is ClientEvent.DevicesUpdated -> people.devicesChanged(event.devices)
-            is ClientEvent.Activity -> mutable.update { it.copy(activity = it.activity.with(event.roomId, event.activity)) }
+            is ClientEvent.Activity ->
+                mutable.update { it.copy(activity = it.activity.with(event.roomId, event.activity)) }
             // The run loop reconnects by itself. The live state shows the drop without a notice.
             is ClientEvent.Error -> android.util.Log.w("buccanet", event.message)
             is ClientEvent.DeviceUnknown -> forgetDevice()
         }
+    }
+
+    /** A message joins its room's list once, in seq order, and the room list follows it. */
+    private suspend fun took(message: ChatMessage) {
+        mutable.update {
+            val list = it.messages[message.roomId].orEmpty()
+            if (list.any { m -> m.seq == message.seq }) it
+            else it.copy(messages = it.messages + (message.roomId to (list + message).sortedBy { m -> m.seq }))
+        }
+        refreshRooms()
     }
 
     /** SDK callbacks arrive on Rust threads; state changes go back to the main dispatcher. */

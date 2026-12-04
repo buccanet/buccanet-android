@@ -34,6 +34,7 @@ import androidx.core.content.ContextCompat
 import chat.buccanet.android.Session
 import chat.buccanet.android.Status
 import chat.buccanet.android.ui.conversation.Conversation
+import chat.buccanet.android.ui.friends.AddFriendScreen
 import chat.buccanet.android.ui.profile.ProfileScreen
 import chat.buccanet.android.ui.theme.ActionButton
 import chat.buccanet.android.ui.theme.AppearanceStore
@@ -83,7 +84,11 @@ private fun Failed(reason: String?, onRetry: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Wordmark()
-        Text("This device could not be opened", style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
+        Text(
+            "This device could not be opened",
+            style = MaterialTheme.typography.titleLarge,
+            textAlign = TextAlign.Center,
+        )
         reason?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center) }
         ActionButton(onClick = onRetry, modifier = Modifier.testTag("retry")) { Text("Try again") }
     }
@@ -97,17 +102,25 @@ private fun AskForNotifications() {
     var asked by rememberSaveable { mutableStateOf(false) }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { asked = true }
     LaunchedEffect(Unit) {
-        val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+        val permission = ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS)
+        val granted = permission == PackageManager.PERMISSION_GRANTED
         if (!granted && !asked) launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
     }
 }
 
-/** The room list, one room, or the profile; back returns to the room list. */
+/** The screens over the room list, each left with back. */
+private enum class Over { PROFILE, ADD_FRIEND }
+
+/**
+ * The room list, one room, the profile or Add a friend; back returns to the room list, on the tab
+ * it showed, which lives here since Home leaves the screen while another one shows.
+ */
 @Composable
 private fun Chats(session: Session) {
     val state by session.state.collectAsState()
     var selected by rememberSaveable { mutableStateOf<String?>(null) }
-    var profile by rememberSaveable { mutableStateOf(false) }
+    var over by rememberSaveable { mutableStateOf<Over?>(null) }
+    var tab by rememberSaveable { mutableStateOf(HomeTab.CHATS) }
     LaunchedEffect(state.requestedRoom, state.rooms) {
         val wanted = state.requestedRoom ?: return@LaunchedEffect
         if (state.rooms.any { it.roomId == wanted }) {
@@ -120,15 +133,23 @@ private fun Chats(session: Session) {
         session.onScreen = room
         onDispose { session.onScreen = null }
     }
+    val open: (String) -> Unit = { roomId -> over = null; selected = roomId }
     when {
         room != null -> {
             BackHandler { selected = null }
             Conversation(session, room, onBack = { selected = null })
         }
-        profile -> {
-            BackHandler { profile = false }
-            ProfileScreen(session, onBack = { profile = false })
+        over != null -> {
+            BackHandler { over = null }
+            when (over) {
+                Over.PROFILE -> ProfileScreen(session, onBack = { over = null })
+                Over.ADD_FRIEND -> AddFriendScreen(session, onBack = { over = null }, onOpen = open)
+                null -> Unit
+            }
         }
-        else -> Home(session, onOpen = { selected = it }, onProfile = { profile = true })
+        else -> {
+            val routes = HomeRoutes(open, onProfile = { over = Over.PROFILE }, onAddFriend = { over = Over.ADD_FRIEND })
+            Home(session, routes, tab, onTab = { tab = it })
+        }
     }
 }

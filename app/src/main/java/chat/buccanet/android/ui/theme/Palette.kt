@@ -27,6 +27,8 @@ data class Accents(
     val tints: List<Tint>,
     /** agentHue0 to agentHue7: the face of each agent, at the index of its mark in AgentMarks. */
     val agentHues: List<Tint>,
+    /** A QR code: dark modules on a light tile in every preset, the polarity camera scanners read. */
+    val code: Tint,
 )
 
 /** One preset's colours: the Material roles and the accents. */
@@ -120,6 +122,7 @@ val EverydayLight = Palette(
             Tint(Color(0xFFEDE5D8), Color(0xFF5A4527)),
         ),
         agentHues = EverydayLightAgentHues,
+        code = Tint(Color(0xFFFFFFFF), Color(0xFF1D1D1B)),
     ),
 )
 
@@ -173,6 +176,7 @@ val EverydayDark = Palette(
             Tint(Color(0xFF3D3428), Color(0xFFE1CFB2)),
         ),
         agentHues = EverydayDarkAgentHues,
+        code = Tint(Color(0xFFF3EFEE), Color(0xFF1A1716)),
     ),
 )
 
@@ -226,5 +230,6 @@ val Terminal = Palette(
         joinCard = Color(0xFF10170A),
         tints = listOf(Tint(Color(0xFF131713), Ink)),
         agentHues = TerminalAgentHues,
+        code = Tint(Ink, Ground),
     ),
 )

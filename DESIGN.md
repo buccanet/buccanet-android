@@ -55,6 +55,8 @@ colors:
   light-agent-hue-6-ink: "#087DA3"
   light-agent-hue-7-fill: "#E2E5FF"
   light-agent-hue-7-ink: "#4655CC"
+  light-code-fill: "#FFFFFF"
+  light-code-ink: "#1D1D1B"
   dark-primary: "#8DC21F"
   dark-on-primary: "#172100"
   dark-primary-container: "#3A5200"
@@ -109,6 +111,8 @@ colors:
   dark-agent-hue-6-ink: "#74D3F2"
   dark-agent-hue-7-fill: "#262B4D"
   dark-agent-hue-7-ink: "#A9B3FF"
+  dark-code-fill: "#F3EFEE"
+  dark-code-ink: "#1A1716"
   terminal-primary: "#9BD20F"
   terminal-on-primary: "#0A0C0A"
   terminal-primary-container: "#1D2A06"
@@ -144,6 +148,8 @@ colors:
   terminal-agent-hue-6-ink: "#5ED3E6"
   terminal-agent-hue-7-fill: "#14172A"
   terminal-agent-hue-7-ink: "#9AA5FF"
+  terminal-code-fill: "#E2E7DA"
+  terminal-code-ink: "#0A0C0A"
 typography:
   everyday-title-large:
     fontFamily: "Roboto, sans-serif"
@@ -315,10 +321,11 @@ Each preset has a neutral ground, one green for the person and the action, and a
 2. **Ink** (`onSurface`) and **Muted Stone** (`onSurfaceVariant`): text and secondary lines, other people's bubble times.
 3. **Their Bubble Grey** (`Accents.theirBubble`): other people's bubbles. In Terminal it equals the ground since lines have no bubble.
 4. **Quiet fills** (`surfaceContainerHigh` for the composer field and invite button, `surfaceContainerHighest` for the secondary button).
-5. **Join Card Tint** (`Accents.joinCard`): the ground of a pinned join request.
+5. **Join Card Tint** (`Accents.joinCard`): the ground of a pinned join request and of the card that names a friend just added.
 6. **Outline** and **Outline Variant**: dim outlines of quiet Terminal controls, hairlines, the time column rule.
 7. **Error** (`error`): error text next to what failed.
 8. **Inverse surface** (`inverseSurface`, `inverseOnSurface`): the Everyday notice.
+9. **Code tile** (`code-fill` and `code-ink`; `Accents.code`): the QR code of the contact link, dark modules on a light tile in every preset, Terminal included, since camera scanners read that polarity.
 
 ### Named Rules
 
@@ -348,7 +355,7 @@ Terminal also overrides headlineMedium to 26/34 sp, and sets titleMedium, titleS
 
 ### Named Rules
 
-**The One Face Per Preset Rule.** Everyday sets all prose in Roboto; Terminal sets everything in JetBrains Mono. Everyday uses JetBrains Mono for machine strings alone: invite links at bodySmall and the device linking code at headlineMedium.
+**The One Face Per Preset Rule.** Everyday sets all prose in Roboto; Terminal sets everything in JetBrains Mono. Everyday uses JetBrains Mono for machine strings alone: invite links at bodySmall, and the device linking code and the friend name (`@funnyMonkey`) at headlineMedium.
 
 **The Lowercase Wordmark Rule.** The wordmark is the word `buccanet` in lowercase, titleLarge bold, in `primary`, in the preset's face.
 
@@ -408,7 +415,7 @@ Terminal is square: `shapes.small` (4 dp) on buttons, icon buttons, the composer
 1. **Mine (Everyday):** `ownBubble` with `onOwnBubble` text, time and a 15 dp delivery icon in `ownMeta` at the end. Sending, sent (one tick) and read (two ticks).
 2. **Theirs (Everyday):** `theirBubble` or, for agents, `agentBubble`, with `onSurface` text and an `onSurfaceVariant` time. Padding 8 dp top, 6 dp bottom, 14 dp start, 12 dp end. The author line shows the name in titleSmall and, for agents, the AI chip (labelMedium on `agentBubble`, 7 dp by 1 dp padding).
 3. **Terminal lines:** the time in the column, then the bold handle on the first line of a run (`[ai]` after agents, `sent` or `read` muted after mine), then the text. Mine in Phosphor, agents in cyan, everyone else in `onSurface`.
-4. **Working line:** Everyday shows a capsule with a 12 dp spinner and the status in labelLarge, in agent blue or muted. Terminal shows `▶ working on it…` or `▶ typing…` with a solid block cursor in the writer's colour.
+4. **Working line** (`live-line`): Everyday shows a capsule with a 12 dp spinner and the status in labelLarge on one line, in agent blue or muted: `Claude · Drafting release notes` once the agent names its step (`Activity.step`), else `Claude is working on it` or `Ada is typing`. Terminal shows the step as a running command, `▶ drafting release notes…█`, its first letter lowered unless it opens an acronym, else `▶ working on it…` or `▶ typing…`, with a solid block cursor in the writer's colour. The members sheet shows the step in place of Working on it.
 
 ### Join request card
 
@@ -417,6 +424,22 @@ Everyday: a `Surface` in `joinCard`, `shapes.large`, 3 dp shadow elevation, 14 d
 ### Composer
 
 Everyday: a `FilledTonalIconButton` invite button (48 dp, `surfaceContainerHigh`), a `TextField` with a 26 dp shape in `surfaceContainerHigh` without indicator lines and the placeholder "Message Room name", and a `FilledIconButton` send button in `action` with `onAction`. Terminal: square outlined icon buttons with a 1 dp `primary` border (send turns to `outlineVariant` while the draft is empty) and a prompt field with the `me@room ›` prompt in Phosphor.
+
+### Add a friend
+
+A screen over the room list, opened by Add a friend, the main action of the Contacts tab (Copy my link sits beside it as a secondary button). Three sections under `SectionTitle`s:
+
+1. **Your one time name:** Share my name (a secondary button) calls `createHandle()`. The name shows in JetBrains Mono headlineMedium in `primary`, a countdown (`Expires in 9:41`, titleSmall) ticks each second, and a muted note says it works once, for 10 minutes. Copy and Share (the system share sheet) follow. Once expired the name turns `onSurfaceVariant` and New name makes another.
+2. **My code:** the contact link as a QR code drawn on the phone by ZXing (error correction L, 4 module quiet zone, one bitmap pixel per module scaled without smoothing), in a tile at most 280 dp wide with 16 dp corners in Everyday and a 1 dp `primary` outline on `shapes.small` in Terminal. A note says the code and the link are the most private way, then Copy my link.
+3. **Add by name:** one field takes a friend name (`@funnyMonkey`, any case, with or without `@`) or a contact link, then Add (the main action) and Scan a code. Scan a code opens Google's code scanner from Play services, which needs no camera permission. The friend added shows in a card on `joinCard` (Terminal: the ground with a 50 % `primary` outline) with Message, which opens the direct chat.
+
+### Blocking
+
+Block sits behind the more button of a contact row and of a member row in the members sheet. An `AlertDialog` asks `Block Ada?` and says what the core does: the person leaves the contacts until unblocked, invitations from them are deleted on arrival, and shared rooms stay as they are. The confirm button is a `TextButton` in `error`. `blocked()` lists the persons blocked apart from `contacts()`: Contacts shows them in a Blocked section under the contacts, each with Unblock, and the members sheet shows Blocked in `error` in place of a blocked member's actions, with Unblock behind its more button. Unblocking restores a person who was a contact.
+
+### Add people
+
+Add people, in a group conversation's more menu, opens a sheet on `surfaceContainerLow`: a search field over the contacts not blocked and not in the room, rows that toggle whole with a checkbox at the end, and Invite (or `Invite 3 people`) as the main action. It calls `inviteContacts` and the notice names everyone invited.
 
 ### Notice
 
@@ -428,12 +451,14 @@ A Material `Snackbar` in a `SnackbarHost`, with a close action. Everyday: `inver
 
 ### Error wording
 
-`failureText(error)` in `Failures.kt` words every failure from the stable code the core sends; the core's developer `reason` never reaches the screen. The sentences match the iPhone app's `ErrorWording`.
+`failureText(error)` in `Failures.kt` words every failure from the stable code the core sends; the core's developer `reason` never reaches the screen. The first three sentences and the last one match the iPhone app's `ErrorWording`; the friend name codes came with core d2bb8e4.
 
 1. `NETWORK` (`network`): "Buccanet can't reach the relay right now. It keeps trying and catches up when you're back online."
 2. `RELAY_UNAVAILABLE` (`relay_unavailable`): "The relay isn't answering right now. Try again in a moment."
 3. `ROOM_FULL` (`room_full`): "This room is full."
-4. Any other code: "That didn't work. Try again."
+4. `RATE_LIMITED` (`rate_limited`): "Too many tries for now. Try again in a while."
+5. `HANDLE_UNKNOWN` (`handle_unknown`): "That name was used, expired or mistyped. Ask your friend for a new one: a name works once, for 10 minutes."
+6. Any other code: "That didn't work. Try again."
 
 ## Do's and Don'ts
 
@@ -444,8 +469,8 @@ A Material `Snackbar` in a `SnackbarHost`, with a close action. Everyday: `inver
 3. **Do** label every agent: the AI badge on its avatar from 32 dp, the AI chip after its name, `[ai]` after its handle in Terminal, its name in the agent blue or cyan.
 4. **Do** give each agent the mark and hue at `agentMarkIndex(deviceId)`, and keep `AgentMarks` in the iPhone app's order.
 5. **Do** keep 48 dp touch targets.
-6. **Do** write Terminal controls as bracketed lowercase commands and Terminal section titles as `#` comments.
-7. **Do** word failures through `failureText` with the four sentences above.
+6. **Do** write Terminal controls as bracketed lowercase commands through `commandLabel` and Terminal section titles as `#` comments.
+7. **Do** word failures through `failureText` with the sentences above.
 
 ### Don't:
 

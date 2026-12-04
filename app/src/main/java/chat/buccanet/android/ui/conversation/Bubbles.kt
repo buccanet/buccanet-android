@@ -23,7 +23,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import chat.buccanet.android.R
@@ -73,8 +75,9 @@ fun EverydayMessage(row: MessageRow, author: Face, readUpTo: ULong, cap: Dp) {
                 shape = bubbleShape(own = false, lastInRun = row.lastInRun),
                 cap = cap,
             ) {
-                BubbleText(message.text, MaterialTheme.colorScheme.onSurface, message.unreadable, Modifier.align(Alignment.Start))
-                Text(time, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                val colors = MaterialTheme.colorScheme
+                BubbleText(message.text, colors.onSurface, message.unreadable, Modifier.align(Alignment.Start))
+                Text(time, style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
             }
         }
     }
@@ -97,8 +100,11 @@ fun OwnBubble(text: String, meta: BubbleMeta, lastInRun: Boolean, cap: Dp, modif
         Bubble(accents.ownBubble, bubbleShape(own = true, lastInRun = lastInRun), cap) {
             BubbleText(text, accents.onOwnBubble, unreadable = false, Modifier.align(Alignment.Start))
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                if (meta.time.isNotEmpty()) Text(meta.time, style = MaterialTheme.typography.labelSmall, color = accents.ownMeta)
-                Icon(painterResource(meta.delivery.icon), meta.delivery.label, Modifier.size(15.dp), tint = accents.ownMeta)
+                if (meta.time.isNotEmpty()) {
+                    Text(meta.time, style = MaterialTheme.typography.labelSmall, color = accents.ownMeta)
+                }
+                val delivery = meta.delivery
+                Icon(painterResource(delivery.icon), delivery.label, Modifier.size(15.dp), tint = accents.ownMeta)
             }
         }
     }
@@ -107,7 +113,8 @@ fun OwnBubble(text: String, meta: BubbleMeta, lastInRun: Boolean, cap: Dp, modif
 @Composable
 private fun Bubble(color: Color, shape: RoundedCornerShape, cap: Dp, content: @Composable ColumnScope.() -> Unit) {
     Column(
-        Modifier.widthIn(max = cap).background(color, shape).padding(start = 14.dp, end = 12.dp, top = 8.dp, bottom = 6.dp),
+        Modifier.widthIn(max = cap).background(color, shape)
+            .padding(start = 14.dp, end = 12.dp, top = 8.dp, bottom = 6.dp),
         horizontalAlignment = Alignment.End,
         verticalArrangement = Arrangement.spacedBy(2.dp),
         content = content,
@@ -138,7 +145,7 @@ private fun AuthorLine(name: String, agent: Boolean) {
     }
 }
 
-/** An agent at work or someone typing, at the foot of the conversation. */
+/** An agent at work or someone typing, at the foot of the conversation, with the step an agent names. */
 @Composable
 fun EverydayLiveLine(member: LiveMember) {
     val accents = Buccanet.accents
@@ -148,12 +155,20 @@ fun EverydayLiveLine(member: LiveMember) {
         Avatar(member.face(), 28.dp)
         Spacer(Modifier.width(AvatarSize - 28.dp + AvatarGap))
         Row(
-            Modifier.background(if (agent) accents.agentBubble else accents.theirBubble, CircleShape).padding(horizontal = 12.dp, vertical = 7.dp),
+            Modifier.weight(1f, fill = false)
+                .background(if (agent) accents.agentBubble else accents.theirBubble, CircleShape)
+                .padding(horizontal = 12.dp, vertical = 7.dp).testTag("live-line"),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             CircularProgressIndicator(Modifier.size(12.dp), color = ink, strokeWidth = 1.5.dp)
-            Text(member.status(), style = MaterialTheme.typography.labelLarge, color = ink)
+            Text(
+                member.status(),
+                style = MaterialTheme.typography.labelLarge,
+                color = ink,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }

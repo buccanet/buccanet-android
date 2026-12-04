@@ -36,9 +36,10 @@ import chat.buccanet.android.ui.appearance.AppearanceDialog
 import chat.buccanet.android.ui.displayName
 import chat.buccanet.android.ui.joinCards
 import chat.buccanet.android.ui.theme.Buccanet
+import uniffi.buccanet_ffi.RoomInfo
 
 /** The sheets and dialogs a conversation opens over itself. */
-private enum class Overlay { MEMBERS, APPEARANCE }
+private enum class Overlay { MEMBERS, ADD_PEOPLE, APPEARANCE }
 
 /**
  * One room: the header, the people asking to join, the conversation and the composer. The room
@@ -60,6 +61,7 @@ fun Conversation(session: Session, roomId: String, onBack: () -> Unit) {
         onBack = onBack,
         onMembers = { overlay = Overlay.MEMBERS },
         onInvite = invites::start,
+        onAddPeople = if (room.peer == null) ({ overlay = Overlay.ADD_PEOPLE }) else null,
         onAppearance = { overlay = Overlay.APPEARANCE },
     )
     // The composer is the bottom bar, so a notice shows above it and the keyboard lifts both.
@@ -67,23 +69,33 @@ fun Conversation(session: Session, roomId: String, onBack: () -> Unit) {
         topBar = { ConversationHeader(room, title, memberNames(room, mine, terminal), actions) },
         bottomBar = {
             val prompt = if (terminal) prompt(state.myName, title) else title
-            Composer(outbox, invites, prompt, Modifier.windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime)))
+            val insets = WindowInsets.navigationBars.union(WindowInsets.ime)
+            Composer(outbox, invites, prompt, Modifier.windowInsetsPadding(insets))
         },
         snackbarHost = { NoticeHost(session) },
         containerColor = MaterialTheme.colorScheme.background,
     ) { padding ->
         ConversationBody(
             Modifier.padding(padding).consumeWindowInsets(padding).fillMaxSize(),
-            cards = { JoinRequestCards(session, state.joinCards().filter { it.roomId == roomId }, onMore = { overlay = Overlay.MEMBERS }) },
+            cards = {
+                val cards = state.joinCards().filter { it.roomId == roomId }
+                JoinRequestCards(session, cards, onMore = { overlay = Overlay.MEMBERS })
+            },
             list = { top -> MessageList(state, room, outbox.outgoing, Modifier.fillMaxSize(), top) },
         )
     }
+    Overlays(session, room, title, overlay, onDismiss = { overlay = null })
+    invites.link?.let { link -> InviteDialog(link, onDismiss = { invites.link = null }) }
+}
+
+@Composable
+private fun Overlays(session: Session, room: RoomInfo, title: String, overlay: Overlay?, onDismiss: () -> Unit) {
     when (overlay) {
-        Overlay.MEMBERS -> MembersSheet(session, room, title, onDismiss = { overlay = null })
-        Overlay.APPEARANCE -> AppearanceDialog(onDismiss = { overlay = null })
+        Overlay.MEMBERS -> MembersSheet(session, room, title, onDismiss)
+        Overlay.ADD_PEOPLE -> AddPeopleSheet(session, room, title, onDismiss)
+        Overlay.APPEARANCE -> AppearanceDialog(onDismiss)
         null -> Unit
     }
-    invites.link?.let { link -> InviteDialog(link, onDismiss = { invites.link = null }) }
 }
 
 /**
@@ -102,7 +114,8 @@ private fun ConversationBody(modifier: Modifier, cards: @Composable () -> Unit, 
         Column(Modifier.fillMaxWidth()) {
             Box(Modifier.fillMaxWidth().background(ground).onSizeChanged { cardsHeight = it.height }) { cards() }
             if (cardsHeight > 0) {
-                Box(Modifier.fillMaxWidth().height(CardFade).background(Brush.verticalGradient(listOf(ground, ground.copy(alpha = 0f)))))
+                val fade = Brush.verticalGradient(listOf(ground, ground.copy(alpha = 0f)))
+                Box(Modifier.fillMaxWidth().height(CardFade).background(fade))
             }
         }
     }

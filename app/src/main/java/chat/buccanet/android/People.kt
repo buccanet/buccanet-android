@@ -1,7 +1,9 @@
 package chat.buccanet.android
 
 import kotlinx.coroutines.flow.update
+import uniffi.buccanet_ffi.Contact
 import uniffi.buccanet_ffi.DeviceInfo
+import uniffi.buccanet_ffi.Handle
 import uniffi.buccanet_ffi.Invitation
 import uniffi.buccanet_ffi.PendingJoin
 import uniffi.buccanet_ffi.RoomInfo
@@ -13,9 +15,16 @@ class People internal constructor(private val session: Session) {
     suspend fun refresh() {
         val instance = session.client ?: return
         val contacts = session.core { instance.contacts() }
+        val blocked = session.core { instance.blocked() }
         val invitations = session.core { instance.invitations() }
         val devices = session.core { instance.devices() }
-        state.update { it.copy(contacts = contacts, invitations = invitations, devices = devices) }
+        state.update { it.copy(contacts = contacts, blocked = blocked, invitations = invitations, devices = devices) }
+    }
+
+    suspend fun refreshBlocked() {
+        val instance = session.client ?: return
+        val blocked = session.core { instance.blocked() }
+        state.update { it.copy(blocked = blocked) }
     }
 
     suspend fun refreshDevices() {
@@ -42,11 +51,61 @@ class People internal constructor(private val session: Session) {
         state.update { it.copy(contacts = contacts) }
     }
 
-    /** Adds the person a contact link names; the whole link goes to the core, the card is in its fragment. */
-    suspend fun addContactLink(link: String) {
-        val instance = session.client ?: return
-        val contacts = session.core { instance.addContactLink(link) }
+    /**
+     * Adds the person a contact link names; the whole link goes to the core, the card is in its
+     * fragment. Returns the new contact, or null when the person was one already.
+     */
+    suspend fun addContactLink(link: String): Contact? {
+        val instance = session.client ?: return null
+        return adopt { session.core { instance.addContactLink(link) } }
+    }
+
+    /**
+     * Adds the person who left a card under a friend name such as `@funnyMonkey`, typed in any
+     * case, with or without `@`. Returns the new contact, or null when the person was one already.
+     */
+    suspend fun claimHandle(name: String): Contact? {
+        val instance = session.client ?: return null
+        return adopt { session.core { instance.claimHandle(name) } }
+    }
+
+    /** Leaves this person's card on the relay under a one time friend name, for its first claim within 10 minutes. */
+    suspend fun createHandle(): Handle? {
+        val instance = session.client ?: return null
+        return session.core { instance.createHandle() }
+    }
+
+    /**
+     * Takes the contacts a call returns and names the person it added. The list is read before the
+     * call, since the core's contactsUpdated event may reach the state before the call returns.
+     */
+    private suspend fun adopt(call: suspend () -> List<Contact>): Contact? {
+        val before = state.value.contacts.map { it.personId }.toSet()
+        val contacts = call()
         state.update { it.copy(contacts = contacts) }
+        return contacts.firstOrNull { it.personId !in before }
+    }
+
+    /** Blocks a person: it leaves the contacts until unblocked, and its invitations are deleted on arrival. */
+    suspend fun block(personId: String) {
+        val instance = session.client ?: return
+        val contacts = session.core { instance.block(personId) }
+        state.update { it.copy(contacts = contacts) }
+        refreshBlocked()
+    }
+
+    /** Lifts a block on every device of the person; a person that was a contact is one again. */
+    suspend fun unblock(personId: String) {
+        val instance = session.client ?: return
+        val contacts = session.core { instance.unblock(personId) }
+        state.update { it.copy(contacts = contacts) }
+        refreshBlocked()
+    }
+
+    /** Invites contacts into a room; each invitation waits in the person's sealed mailbox. */
+    suspend fun inviteContacts(roomId: String, personIds: List<String>) {
+        val instance = session.client ?: return
+        session.core { instance.inviteContacts(roomId, personIds) }
     }
 
     suspend fun removeContact(personId: String) {

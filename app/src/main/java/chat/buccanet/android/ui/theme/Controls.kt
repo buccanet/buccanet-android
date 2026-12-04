@@ -13,6 +13,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -31,9 +32,7 @@ fun ActionButton(
     busy: Boolean = false,
     content: @Composable RowScope.() -> Unit,
 ) {
-    val inner: @Composable RowScope.() -> Unit = {
-        if (busy) CircularProgressIndicator(Modifier.size(18.dp), color = LocalContentColor.current, strokeWidth = 2.dp) else content()
-    }
+    val inner = busyContent(busy, content)
     if (Buccanet.terminal) {
         val colors = MaterialTheme.colorScheme
         OutlinedButton(
@@ -57,26 +56,49 @@ fun ActionButton(
     }
 }
 
-/** A quieter companion to [ActionButton]: a grey tonal button in Everyday, a dim outline in Terminal. */
+/**
+ * A quieter companion to [ActionButton]: a grey tonal button in Everyday, a dim outline in
+ * Terminal. While [busy] it shows a spinner and takes no tap.
+ */
 @Composable
-fun SecondaryButton(onClick: () -> Unit, modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
+fun SecondaryButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    busy: Boolean = false,
+    content: @Composable RowScope.() -> Unit,
+) {
     val colors = MaterialTheme.colorScheme
+    val inner = busyContent(busy, content)
     if (Buccanet.terminal) {
         OutlinedButton(
             onClick = onClick,
             modifier = modifier,
+            enabled = !busy,
             shape = MaterialTheme.shapes.small,
             border = BorderStroke(1.dp, colors.outline),
             colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.onSurface),
-            content = content,
+            content = inner,
         )
     } else {
         FilledTonalButton(
             onClick = onClick,
             modifier = modifier,
-            colors = ButtonDefaults.filledTonalButtonColors(containerColor = colors.surfaceContainerHighest, contentColor = colors.onSurface),
-            content = content,
+            enabled = !busy,
+            colors = ButtonDefaults.filledTonalButtonColors(
+                containerColor = colors.surfaceContainerHighest,
+                contentColor = colors.onSurface,
+            ),
+            content = inner,
         )
+    }
+}
+
+/** A button's content, or an 18 dp spinner in its content colour while [busy]. */
+private fun busyContent(busy: Boolean, content: @Composable RowScope.() -> Unit): @Composable RowScope.() -> Unit = {
+    if (busy) {
+        CircularProgressIndicator(Modifier.size(18.dp), color = LocalContentColor.current, strokeWidth = 2.dp)
+    } else {
+        content()
     }
 }
 
@@ -91,6 +113,11 @@ fun Wordmark(modifier: Modifier = Modifier) {
         color = MaterialTheme.colorScheme.primary,
     )
 }
+
+/** A control's label as written in Everyday; Terminal writes it as a bracketed lowercase command: `[ let in ]`. */
+@Composable
+@ReadOnlyComposable
+fun commandLabel(label: String): String = if (Buccanet.terminal) "[ ${label.lowercase()} ]" else label
 
 /** A list section's title, read as a heading by TalkBack. */
 @Composable

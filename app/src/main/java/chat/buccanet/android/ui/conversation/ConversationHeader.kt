@@ -24,6 +24,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -40,8 +41,14 @@ import uniffi.buccanet_ffi.RoomInfo
 /** The width kept free on each side of the title: the two actions on the right, mirrored on the left. */
 private val SideSlot = 96.dp
 
-/** What the header's controls open. */
-class HeaderActions(val onBack: () -> Unit, val onMembers: () -> Unit, val onInvite: () -> Unit, val onAppearance: () -> Unit)
+/** What the header's controls open. [onAddPeople] is null in a direct chat, which stays between two people. */
+class HeaderActions(
+    val onBack: () -> Unit,
+    val onMembers: () -> Unit,
+    val onInvite: () -> Unit,
+    val onAddPeople: (() -> Unit)?,
+    val onAppearance: () -> Unit,
+)
 
 /**
  * The room at a glance: back, a small stack of member faces above the centred room name and a
@@ -76,7 +83,11 @@ fun ConversationHeader(room: RoomInfo, title: String, names: String, actions: He
 @Composable
 private fun RoomTitle(room: RoomInfo, title: String, names: String, modifier: Modifier) {
     val terminal = Buccanet.terminal
-    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    Column(
+        modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
         if (!terminal) FaceStack(room.members.distinctBy { it.personId ?: it.deviceId }.map { it.face() })
         Text(
             title,
@@ -100,11 +111,13 @@ private fun RoomTitle(room: RoomInfo, title: String, names: String, modifier: Mo
 @Composable
 private fun MembersButton(room: RoomInfo, terminal: Boolean, onMembers: () -> Unit) {
     if (!terminal) {
-        IconButton(onClick = onMembers) { Icon(painterResource(R.drawable.ic_info), "Members and room details") }
+        IconButton(onClick = onMembers, modifier = Modifier.testTag("members")) {
+            Icon(painterResource(R.drawable.ic_info), "Members and room details")
+        }
         return
     }
     val count = room.members.distinctBy { it.personId ?: it.deviceId }.size
-    IconButton(onClick = onMembers) {
+    IconButton(onClick = onMembers, modifier = Modifier.testTag("members")) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(painterResource(R.drawable.ic_group), "$count members", tint = MaterialTheme.colorScheme.primary)
             Text("$count", style = MaterialTheme.typography.labelMedium)
@@ -116,9 +129,18 @@ private fun MembersButton(room: RoomInfo, terminal: Boolean, onMembers: () -> Un
 private fun MoreMenu(actions: HeaderActions) {
     var open by remember { mutableStateOf(false) }
     Box {
-        IconButton(onClick = { open = true }) { Icon(painterResource(R.drawable.ic_more), "More options") }
+        IconButton(onClick = { open = true }, modifier = Modifier.testTag("conversation-menu")) {
+            Icon(painterResource(R.drawable.ic_more), "More options")
+        }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             DropdownMenuItem(text = { Text("Members") }, onClick = { open = false; actions.onMembers() })
+            actions.onAddPeople?.let { onAddPeople ->
+                DropdownMenuItem(
+                    text = { Text("Add people") },
+                    onClick = { open = false; onAddPeople() },
+                    modifier = Modifier.testTag("add-people"),
+                )
+            }
             DropdownMenuItem(text = { Text("Invite people") }, onClick = { open = false; actions.onInvite() })
             DropdownMenuItem(text = { Text("Appearance") }, onClick = { open = false; actions.onAppearance() })
         }

@@ -16,6 +16,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontStyle
@@ -70,14 +71,17 @@ fun TerminalSending(text: String, myName: String) {
     }
 }
 
-/** An agent at work or someone typing, as a running command: the step after ▶, then a block cursor. */
+/**
+ * An agent at work or someone typing, as a running command: the step after ▶, then a block
+ * cursor, as in `▶ drafting release notes…█`.
+ */
 @Composable
 fun TerminalLiveLine(member: LiveMember) {
     val ink = inkOf(own = false, kind = member.kind)
-    TimedLine("", Modifier.padding(top = 14.dp)) {
+    TimedLine("", Modifier.padding(top = 14.dp).testTag("live-line")) {
         HandleLine(member.name, member.kind, ink, status = null)
         Text(
-            "▶ " + (if (member.working) "working on it…" else "typing…") + CURSOR,
+            "▶ " + member.command() + "…" + CURSOR,
             style = MaterialTheme.typography.bodyLarge,
             color = ink,
         )
@@ -91,7 +95,8 @@ private const val CURSOR = "█"
 private fun TimedLine(time: String, modifier: Modifier, content: @Composable () -> Unit) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     Row(modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
-        Text(time, Modifier.width(TimeColumn).padding(top = 2.dp), style = MaterialTheme.typography.labelMedium, color = muted)
+        val column = Modifier.width(TimeColumn).padding(top = 2.dp)
+        Text(time, column, style = MaterialTheme.typography.labelMedium, color = muted)
         Box(Modifier.width(1.dp).fillMaxHeight().background(MaterialTheme.colorScheme.outlineVariant))
         Column(Modifier.padding(start = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) { content() }
     }

@@ -1,9 +1,12 @@
 package chat.buccanet.android
 
 import androidx.compose.ui.test.SemanticsMatcher
+import android.view.KeyEvent
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -47,6 +50,25 @@ class BuccanetUiTest {
         compose.onNodeWithTag("composer").performTextInput("Hello from Android")
         compose.onNodeWithTag("send").performClick()
         compose.waitUntil(15_000) { shows(hasText("Hello from Android")) }
+    }
+
+    /**
+     * Opens Add a friend from the Contacts tab and leaves it twice, by its top bar's back arrow and
+     * by the system Back key: each time the Contacts tab is the one selected.
+     */
+    @Test
+    fun backFromAddFriendReturnsToContacts() {
+        onboard("Android Tester")
+        val contacts = hasTestTag("tab-contacts") and isSelected()
+        compose.onNodeWithTag("tab-contacts").performClick()
+        compose.onNodeWithTag("add-friend").performClick()
+        compose.waitUntil(10_000) { shows(hasTestTag("friend-input")) }
+        compose.onNodeWithContentDescription("Back to contacts").performClick()
+        compose.waitUntil(10_000) { shows(contacts) && shows(hasTestTag("add-friend")) }
+        compose.onNodeWithTag("add-friend").performClick()
+        compose.waitUntil(10_000) { shows(hasTestTag("friend-input")) }
+        InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
+        compose.waitUntil(10_000) { shows(contacts) && shows(hasTestTag("add-friend")) }
     }
 
     /**

@@ -27,7 +27,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -37,6 +36,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import chat.buccanet.android.R
 import chat.buccanet.android.Session
+import chat.buccanet.android.SessionState
 import chat.buccanet.android.ui.appearance.AppearanceDialog
 import chat.buccanet.android.ui.contacts.AddContactDialog
 import chat.buccanet.android.ui.contacts.ContactsPane
@@ -51,8 +51,8 @@ enum class HomeTab(val label: String, @param:DrawableRes val icon: Int) {
     DEVICES("Devices", R.drawable.ic_devices),
 }
 
-/** What a link the app was opened with asks for. */
-enum class LinkKind { CONTACT, DEVICE, ROOM }
+/** What a link the app was opened with asks for, and the tab that takes it. */
+enum class LinkKind(val tab: HomeTab) { CONTACT(HomeTab.CONTACTS), DEVICE(HomeTab.DEVICES), ROOM(HomeTab.CHATS) }
 
 fun linkKind(link: String): LinkKind? = when {
     "/contact#" in link -> LinkKind.CONTACT
@@ -61,46 +61,68 @@ fun linkKind(link: String): LinkKind? = when {
     else -> null
 }
 
-/** The rooms, the person's contacts and its devices, one destination each in the navigation bar. */
+/** Where the room list leads: a room, the profile, and Add a friend. */
+class HomeRoutes(val onOpen: (String) -> Unit, val onProfile: () -> Unit, val onAddFriend: () -> Unit)
+
+/**
+ * The rooms, the person's contacts and its devices, one destination each in the navigation bar.
+ * [tab] lives with the screen that shows Home, so a screen opened over it returns to the same tab.
+ */
 @Composable
-fun Home(session: Session, onOpen: (String) -> Unit, onProfile: () -> Unit) {
+fun Home(session: Session, routes: HomeRoutes, tab: HomeTab, onTab: (HomeTab) -> Unit) {
     val state by session.state.collectAsState()
-    var tab by rememberSaveable { mutableStateOf(HomeTab.CHATS) }
     var dialog by remember { mutableStateOf<Pair<LinkKind, String>?>(null) }
     var creating by remember { mutableStateOf(false) }
     var appearance by remember { mutableStateOf(false) }
-    LaunchedEffect(state.openedLink) {
-        val link = state.openedLink ?: return@LaunchedEffect
-        session.linkTaken()
-        val kind = linkKind(link) ?: return@LaunchedEffect
-        tab = when (kind) { LinkKind.CONTACT -> HomeTab.CONTACTS; LinkKind.DEVICE -> HomeTab.DEVICES; LinkKind.ROOM -> HomeTab.CHATS }
-        dialog = kind to link
-    }
-    LaunchedEffect(state.requestedDevices) {
-        if (!state.requestedDevices) return@LaunchedEffect
-        tab = HomeTab.DEVICES
-        session.requestTaken()
-    }
+    TakeRequests(session, state, onTab = onTab, onLink = { dialog = it })
     Scaffold(
         topBar = {
-            val actions = HomeActions(onJoin = { dialog = LinkKind.ROOM to "" }, onAppearance = { appearance = true }, onProfile = onProfile)
+            val actions = HomeActions(
+                onJoin = { dialog = LinkKind.ROOM to "" },
+                onAppearance = { appearance = true },
+                onProfile = routes.onProfile,
+            )
             HomeBar(tab, state.ownFace(), actions)
         },
-        bottomBar = { HomeNavigation(tab, onSelect = { tab = it }) },
+        bottomBar = { HomeNavigation(tab, onSelect = onTab) },
         floatingActionButton = { if (tab == HomeTab.CHATS) NewRoomButton(onClick = { creating = true }) },
         snackbarHost = { NoticeHost(session) },
     ) { padding ->
         Box(Modifier.padding(padding).consumeWindowInsets(padding).fillMaxSize()) {
             when (tab) {
-                HomeTab.CHATS -> RoomsPane(session, onOpen, onDevices = { tab = HomeTab.DEVICES })
-                HomeTab.CONTACTS -> ContactsPane(session, onOpen)
+                HomeTab.CHATS -> RoomsPane(session, routes.onOpen, onDevices = { onTab(HomeTab.DEVICES) })
+                HomeTab.CONTACTS -> ContactsPane(session, routes.onOpen, routes.onAddFriend)
                 HomeTab.DEVICES -> DevicesPane(session)
             }
         }
     }
     LinkDialog(session, dialog, onDismiss = { dialog = null })
-    if (creating) NewRoomDialog(session, onDismiss = { creating = false }, onCreated = { creating = false; onOpen(it) })
+    if (creating) {
+        NewRoomDialog(session, onDismiss = { creating = false }, onCreated = { creating = false; routes.onOpen(it) })
+    }
     if (appearance) AppearanceDialog(onDismiss = { appearance = false })
+}
+
+/** Takes a link the app was opened with, and a notification's request for the Devices tab. */
+@Composable
+private fun TakeRequests(
+    session: Session,
+    state: SessionState,
+    onTab: (HomeTab) -> Unit,
+    onLink: (Pair<LinkKind, String>) -> Unit,
+) {
+    LaunchedEffect(state.openedLink) {
+        val link = state.openedLink ?: return@LaunchedEffect
+        session.linkTaken()
+        val kind = linkKind(link) ?: return@LaunchedEffect
+        onTab(kind.tab)
+        onLink(kind to link)
+    }
+    LaunchedEffect(state.requestedDevices) {
+        if (!state.requestedDevices) return@LaunchedEffect
+        onTab(HomeTab.DEVICES)
+        session.requestTaken()
+    }
 }
 
 /** What the room list's top bar opens. */
@@ -113,7 +135,9 @@ private fun HomeBar(tab: HomeTab, own: Face, actions: HomeActions) {
         title = { Wordmark() },
         colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
         actions = {
-            if (tab == HomeTab.CHATS) TextButton(onClick = actions.onJoin, modifier = Modifier.testTag("join")) { Text("Join") }
+            if (tab == HomeTab.CHATS) {
+                TextButton(onClick = actions.onJoin, modifier = Modifier.testTag("join")) { Text("Join") }
+            }
             HomeMenu(actions.onAppearance)
             IconButton(
                 onClick = actions.onProfile,

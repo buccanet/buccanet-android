@@ -8,8 +8,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -25,63 +30,82 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.toClipEntry
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import chat.buccanet.android.R
 import chat.buccanet.android.Session
 import chat.buccanet.android.ui.AiLabel
 import chat.buccanet.android.ui.Avatar
 import chat.buccanet.android.ui.face
 import chat.buccanet.android.ui.theme.ActionButton
+import chat.buccanet.android.ui.theme.Buccanet
 import chat.buccanet.android.ui.theme.SecondaryButton
+import chat.buccanet.android.ui.theme.commandLabel
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import uniffi.buccanet_ffi.Contact
 import uniffi.buccanet_ffi.DeviceKind
 
-/** The person's contacts, its contact link, and adding someone from theirs. */
+/** The person's contacts and the persons blocked, with Add a friend as the main action and the contact link to copy. */
 @Composable
-fun ContactsPane(session: Session, onOpen: (String) -> Unit) {
+fun ContactsPane(session: Session, onOpen: (String) -> Unit, onAddFriend: () -> Unit) {
     val state by session.state.collectAsState()
-    var adding by remember { mutableStateOf(false) }
-    val clipboard = LocalClipboard.current
+    // Removing, blocking or unblocking outlives its row, which leaves its list as the lists change.
     val scope = rememberCoroutineScope()
     Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ActionButton(onClick = {
-                scope.launch {
-                    runCatching { session.people.contactLink() }.onSuccess { link ->
-                        clipboard.setClipEntry(ClipData.newPlainText("Buccanet contact link", link).toClipEntry())
-                        session.notify("Contact link copied. Whoever opens it can add you and message you.")
-                    }.onFailure { session.fail(it) }
-                }
-            }, modifier = Modifier.weight(1f).testTag("copy-contact-link")) {
-                Text("Copy my contact link")
-            }
-            SecondaryButton(onClick = { adding = true }, modifier = Modifier.testTag("add-contact-link")) { Text("Add from a link") }
-        }
-        if (state.contacts.isEmpty()) {
-            Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
-                Text(
-                    "No contact yet. Add someone from a room's member list, or from their contact link.",
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                )
-            }
+        ContactsActions(session, onAddFriend)
+        if (state.contacts.isEmpty() && state.blocked.isEmpty()) {
+            NoContacts()
             return@Column
         }
         LazyColumn {
-            items(state.contacts, key = { it.personId }) { contact -> ContactRow(session, contact, onOpen) }
+            items(state.contacts, key = { it.personId }) { contact -> ContactRow(session, contact, scope, onOpen) }
+            blockedItems(session, state.blocked, scope)
         }
     }
-    if (adding) AddContactDialog(session, "", onDismiss = { adding = false })
 }
 
 @Composable
-private fun ContactRow(session: Session, contact: Contact, onOpen: (String) -> Unit) {
+private fun ContactsActions(session: Session, onAddFriend: () -> Unit) {
+    val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
-    val devices = contact.devices.size
+    Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        ActionButton(onClick = onAddFriend, modifier = Modifier.weight(1f).testTag("add-friend")) {
+            if (!Buccanet.terminal) {
+                Icon(painterResource(R.drawable.ic_person_add), null, Modifier.padding(end = 8.dp).size(18.dp))
+            }
+            Text(commandLabel("Add a friend"))
+        }
+        SecondaryButton(onClick = {
+            scope.launch {
+                runCatching { session.people.contactLink() }.onSuccess { link ->
+                    clipboard.setClipEntry(ClipData.newPlainText("Buccanet contact link", link).toClipEntry())
+                    session.notify("Contact link copied. Whoever opens it can add you and message you.")
+                }.onFailure { session.fail(it) }
+            }
+        }, modifier = Modifier.testTag("copy-contact-link")) {
+            Text(commandLabel("Copy my link"))
+        }
+    }
+}
+
+@Composable
+private fun NoContacts() {
+    Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
+        Text(
+            "No contacts yet. Add a friend here, or add someone from a room's member list.",
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+@Composable
+private fun ContactRow(session: Session, contact: Contact, scope: CoroutineScope, onOpen: (String) -> Unit) {
     Row(
-        Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp).testTag("contact"),
+        Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 8.dp).testTag("contact"),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -92,8 +116,9 @@ private fun ContactRow(session: Session, contact: Contact, onOpen: (String) -> U
                 if (contact.kind == DeviceKind.AGENT) AiLabel()
             }
             Text(
-                if (devices == 1) "1 device" else "$devices devices",
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                if (contact.devices.size == 1) "1 device" else "${contact.devices.size} devices",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
         TextButton(onClick = {
@@ -102,9 +127,37 @@ private fun ContactRow(session: Session, contact: Contact, onOpen: (String) -> U
                     .onSuccess { room -> room?.let { onOpen(it.roomId) } }
                     .onFailure { session.fail(it) }
             }
-        }, modifier = Modifier.testTag("message-contact")) { Text("Message") }
-        TextButton(onClick = {
-            scope.launch { runCatching { session.people.removeContact(contact.personId) }.onFailure { session.fail(it) } }
-        }) { Text("Remove") }
+        }, modifier = Modifier.testTag("message-contact")) { Text(commandLabel("Message")) }
+        ContactMenu(session, contact, scope)
+    }
+}
+
+/** Remove and Block, behind the row's more button; Block asks first. */
+@Composable
+private fun ContactMenu(session: Session, contact: Contact, scope: CoroutineScope) {
+    var open by remember { mutableStateOf(false) }
+    var blocking by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { open = true }, modifier = Modifier.testTag("contact-more")) {
+            Icon(painterResource(R.drawable.ic_more), "More for ${contact.name}")
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            DropdownMenuItem(text = { Text("Remove") }, modifier = Modifier.testTag("contact-remove"), onClick = {
+                open = false
+                scope.launch {
+                    runCatching { session.people.removeContact(contact.personId) }.onFailure { session.fail(it) }
+                }
+            })
+            DropdownMenuItem(text = { Text("Block") }, modifier = Modifier.testTag("contact-block"), onClick = {
+                open = false
+                blocking = true
+            })
+        }
+    }
+    if (blocking) {
+        BlockDialog(contact.name, onDismiss = { blocking = false }, onBlock = {
+            blocking = false
+            scope.launch { session.blockPerson(contact.personId, contact.name) }
+        })
     }
 }

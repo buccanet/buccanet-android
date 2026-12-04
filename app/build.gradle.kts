@@ -51,6 +51,10 @@ dependencies {
     implementation("androidx.core:core:1.19.1")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
     implementation("net.java.dev.jna:jna:5.19.1@aar")
+    // Draws the contact link's QR code on the phone.
+    implementation("com.google.zxing:core:3.5.4")
+    // Scans a contact code through Play services, which needs no camera permission in the app.
+    implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
 
     testImplementation("junit:junit:4.13.2")
 
