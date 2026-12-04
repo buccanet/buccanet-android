@@ -43,6 +43,7 @@ import chat.buccanet.android.ui.contacts.ContactsPane
 import chat.buccanet.android.ui.devices.DevicesPane
 import chat.buccanet.android.ui.devices.JoinAsDeviceDialog
 import chat.buccanet.android.ui.theme.Buccanet
+import chat.buccanet.android.ui.theme.presetCase
 import chat.buccanet.android.ui.theme.Wordmark
 
 enum class HomeTab(val label: String, @param:DrawableRes val icon: Int) {
@@ -172,7 +173,7 @@ private fun HomeNavigation(tab: HomeTab, onSelect: (HomeTab) -> Unit) {
                 selected = tab == entry,
                 onClick = { onSelect(entry) },
                 icon = { Icon(painterResource(entry.icon), null) },
-                label = { Text(if (Buccanet.terminal) entry.label.lowercase() else entry.label) },
+                label = { Text(presetCase(entry.label)) },
                 modifier = Modifier.testTag("tab-${entry.name.lowercase()}"),
             )
         }

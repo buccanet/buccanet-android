@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import chat.buccanet.android.SessionState
 import chat.buccanet.android.ui.dayLabel
 import chat.buccanet.android.ui.theme.Buccanet
+import chat.buccanet.android.ui.theme.presetCase
 import java.time.LocalDate
 import java.time.ZoneId
 import uniffi.buccanet_ffi.RoomInfo
@@ -83,7 +84,7 @@ private fun DaySeparator(label: String) {
     Row(Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
         HorizontalDivider(Modifier.weight(1f), color = MaterialTheme.colorScheme.outlineVariant)
         Text(
-            if (Buccanet.terminal) label.lowercase() else label,
+            presetCase(label),
             Modifier.padding(horizontal = 14.dp).semantics { heading() },
             style = MaterialTheme.typography.labelLarge,
             color = muted,

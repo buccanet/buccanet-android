@@ -114,6 +114,11 @@ fun Wordmark(modifier: Modifier = Modifier) {
     )
 }
 
+/** A short line as written in Everyday; Terminal writes every word of its interface in lowercase. */
+@Composable
+@ReadOnlyComposable
+fun presetCase(text: String): String = if (Buccanet.terminal) text.lowercase() else text
+
 /** A control's label as written in Everyday; Terminal writes it as a bracketed lowercase command: `[ let in ]`. */
 @Composable
 @ReadOnlyComposable

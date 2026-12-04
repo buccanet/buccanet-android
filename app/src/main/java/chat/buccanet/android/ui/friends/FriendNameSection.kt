@@ -30,6 +30,7 @@ import chat.buccanet.android.ui.theme.JetBrainsMono
 import chat.buccanet.android.ui.theme.SecondaryButton
 import chat.buccanet.android.ui.theme.SectionTitle
 import chat.buccanet.android.ui.theme.commandLabel
+import chat.buccanet.android.ui.theme.presetCase
 import java.time.Instant
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
@@ -105,7 +106,7 @@ private fun LiveName(handle: Handle, name: FriendName) {
         return
     }
     Text(
-        "Expires in $left",
+        presetCase("Expires in $left"),
         Modifier.testTag("friend-name-countdown"),
         style = MaterialTheme.typography.titleSmall,
     )
