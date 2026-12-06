@@ -21,8 +21,10 @@ class Alerts(private val context: Context) {
     init {
         manager.createNotificationChannelsCompat(
             listOf(
-                NotificationChannelCompat.Builder(JOINS, NotificationManagerCompat.IMPORTANCE_HIGH).setName("Join requests").build(),
-                NotificationChannelCompat.Builder(MESSAGES, NotificationManagerCompat.IMPORTANCE_HIGH).setName("Messages").build(),
+                NotificationChannelCompat.Builder(JOINS, NotificationManagerCompat.IMPORTANCE_HIGH)
+                    .setName("Join requests").build(),
+                NotificationChannelCompat.Builder(MESSAGES, NotificationManagerCompat.IMPORTANCE_HIGH)
+                    .setName("Messages").build(),
             ),
         )
     }
@@ -33,10 +35,14 @@ class Alerts(private val context: Context) {
 
     fun clear(tag: String) = manager.cancel(tag, ID)
 
+    /** Takes down every notification, once the device they were about is gone. */
+    fun clearAll() = manager.cancelAll()
+
     private fun post(channel: String, title: String, body: String, roomId: String, tag: String) {
         // Android 13 and later ask the person first; earlier versions allow until they turn it off.
         val granted = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
-            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
+            PackageManager.PERMISSION_GRANTED
         if (!granted || !manager.areNotificationsEnabled()) return
         val notification = NotificationCompat.Builder(context, channel)
             .setSmallIcon(R.drawable.ic_notification)
@@ -54,7 +60,8 @@ class Alerts(private val context: Context) {
         val intent = Intent(context, MainActivity::class.java)
             .putExtra(ROOM, roomId)
             .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-        return PendingIntent.getActivity(context, roomId.hashCode(), intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        val flags = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        return PendingIntent.getActivity(context, roomId.hashCode(), intent, flags)
     }
 
     companion object {

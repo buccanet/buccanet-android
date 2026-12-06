@@ -2,6 +2,7 @@ package chat.buccanet.android
 
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -87,6 +88,8 @@ class Session(private val store: SecureStore, private val relayUrl: String, inte
         private set
     /** The host of the current device; a forgotten device's host saves nothing more. */
     private var host: Host? = null
+    /** The current device's run loop, which follows its rooms until the device is deleted. */
+    private var runLoop: Job? = null
     val people = People(this)
     val photos = Photos(this)
     /** True while the app is in front; a message for the room on screen then needs no notification. */
@@ -148,7 +151,22 @@ class Session(private val store: SecureStore, private val relayUrl: String, inte
         loadAll(instance)
         people.refresh()
         photos.refreshOwn()
-        scope.launch(Dispatchers.IO) { instance.run() }
+        runLoop = scope.launch(Dispatchers.IO) { instance.run() }
+    }
+
+    /**
+     * Deletes this device: the core leaves every room and has the relay delete what it holds for the device. Once
+     * it returns, the run loop stops, the phone erases the device's state and key, and onboarding shows.
+     */
+    suspend fun deleteThisDevice() {
+        val instance = client ?: return
+        core { instance.deleteThisDevice() }
+        host?.retired = true
+        runLoop?.cancel()
+        client = null
+        core { store.erase() }
+        alerts.clearAll()
+        mutable.value = SessionState(status = Status.NEEDS_DEVICE)
     }
 
     /**

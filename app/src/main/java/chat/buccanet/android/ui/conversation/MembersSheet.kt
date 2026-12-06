@@ -40,6 +40,8 @@ import chat.buccanet.android.ui.Avatar
 import chat.buccanet.android.ui.face
 import chat.buccanet.android.ui.JoinRequestRow
 import chat.buccanet.android.ui.contacts.BlockDialog
+import chat.buccanet.android.ui.report.ReportSheet
+import chat.buccanet.android.ui.report.reportTarget
 import chat.buccanet.android.ui.contacts.blockPerson
 import chat.buccanet.android.ui.contacts.unblockPerson
 import chat.buccanet.android.ui.theme.SectionTitle
@@ -62,6 +64,7 @@ fun MembersSheet(session: Session, room: RoomInfo, title: String, onDismiss: () 
     val state by session.state.collectAsState()
     val pending = state.pending.filter { it.roomId == room.roomId }
     val seen = Seen(
+        roomId = room.roomId,
         myDeviceId = state.myDeviceId,
         myPerson = room.members.firstOrNull { it.deviceId == state.myDeviceId }?.personId,
         activity = state.activity[room.roomId].orEmpty(),
@@ -91,7 +94,7 @@ fun MembersSheet(session: Session, room: RoomInfo, title: String, onDismiss: () 
 }
 
 /** What the sheet knows about the person using this phone and what each member is doing. */
-private class Seen(val myDeviceId: String, val myPerson: String?, val activity: List<Activity>)
+private class Seen(val roomId: String, val myDeviceId: String, val myPerson: String?, val activity: List<Activity>)
 
 /** A member's line under the name: admin, and what the activity of its device says, an agent's step included. */
 private fun MemberInfo.status(activity: List<Activity>): String? {
@@ -125,7 +128,7 @@ private fun MemberRow(session: Session, member: MemberInfo, seen: Seen, onDismis
                 Text(it, style = MaterialTheme.typography.bodyMedium, color = muted)
             }
         }
-        MemberActions(session, member, seen.myPerson, onDismiss)
+        MemberActions(session, member, seen, onDismiss)
     }
 }
 
@@ -134,12 +137,12 @@ private fun MemberRow(session: Session, member: MemberInfo, seen: Seen, onDismis
  * button; Blocked, with Unblock behind the button, for a person blocked. Nothing for this person's own devices.
  */
 @Composable
-private fun MemberActions(session: Session, member: MemberInfo, myPerson: String?, onDismiss: () -> Unit) {
+private fun MemberActions(session: Session, member: MemberInfo, seen: Seen, onDismiss: () -> Unit) {
     val state by session.state.collectAsState()
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
     val person = member.personId ?: return
-    if (person == myPerson) return
+    if (person == seen.myPerson) return
     val contact = state.contacts.firstOrNull { it.personId == person }
     val blocked = state.blocked.any { it.personId == person }
     fun run(action: suspend () -> Unit) {
@@ -172,18 +175,25 @@ private fun MemberActions(session: Session, member: MemberInfo, myPerson: String
     if (busy) return
     val onBlock = { run { session.blockPerson(person, member.name) } }
     val onUnblock = { run { session.unblockPerson(person, member.name) } }
-    MemberMenu(member, BlockActions(blocked, onBlock, onUnblock))
+    var reporting by remember { mutableStateOf(false) }
+    MemberMenu(member, MenuActions(blocked, onBlock, onUnblock, onReport = { reporting = true }))
+    if (reporting) ReportSheet(session, member.reportTarget(seen.roomId), onDismiss = { reporting = false })
 }
 
-/** Whether a member's person is blocked, and how to change it. */
-private class BlockActions(val blocked: Boolean, val onBlock: () -> Unit, val onUnblock: () -> Unit)
+/** Whether a member's person is blocked, how to change it, and how to report the member. */
+private class MenuActions(
+    val blocked: Boolean,
+    val onBlock: () -> Unit,
+    val onUnblock: () -> Unit,
+    val onReport: () -> Unit,
+)
 
 /**
- * Block behind a member's more button, confirmed by the dialog that says what blocking does, or
+ * Report and Block behind a member's more button, Block confirmed by the dialog that says what blocking does, or
  * Unblock for a person blocked.
  */
 @Composable
-private fun MemberMenu(member: MemberInfo, block: BlockActions) {
+private fun MemberMenu(member: MemberInfo, block: MenuActions) {
     var open by remember { mutableStateOf(false) }
     var blocking by remember { mutableStateOf(false) }
     Box {
@@ -191,6 +201,10 @@ private fun MemberMenu(member: MemberInfo, block: BlockActions) {
             Icon(painterResource(R.drawable.ic_more), "More for ${member.name}")
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            DropdownMenuItem(text = { Text("Report…") }, modifier = Modifier.testTag("member-report"), onClick = {
+                open = false
+                block.onReport()
+            })
             if (block.blocked) {
                 DropdownMenuItem(text = { Text("Unblock") }, modifier = Modifier.testTag("member-unblock"), onClick = {
                     open = false

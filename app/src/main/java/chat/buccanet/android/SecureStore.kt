@@ -54,6 +54,14 @@ class SecureStore(context: Context) {
             ?.forEach { it.delete() }
     }
 
+    /** Erases the device: its blob, the archives of forgotten devices, and the Keystore key that sealed them. */
+    @Synchronized
+    fun erase() {
+        val folder = file.parentFile ?: return
+        folder.listFiles { candidate -> candidate.name.startsWith("device") }?.forEach { it.delete() }
+        KeyStore.getInstance(KEYSTORE).apply { load(null) }.deleteEntry(ALIAS)
+    }
+
     @Synchronized
     fun load(): ByteArray? {
         if (!file.exists()) return null

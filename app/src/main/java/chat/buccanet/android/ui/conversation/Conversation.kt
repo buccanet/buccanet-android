@@ -35,6 +35,9 @@ import chat.buccanet.android.ui.NoticeHost
 import chat.buccanet.android.ui.appearance.AppearanceDialog
 import chat.buccanet.android.ui.displayName
 import chat.buccanet.android.ui.joinCards
+import chat.buccanet.android.ui.report.ReportSheet
+import chat.buccanet.android.ui.report.ReportTarget
+import chat.buccanet.android.ui.report.reportTarget
 import chat.buccanet.android.ui.theme.Buccanet
 import uniffi.buccanet_ffi.RoomInfo
 
@@ -52,6 +55,7 @@ fun Conversation(session: Session, roomId: String, onBack: () -> Unit) {
     val outbox = rememberOutbox(session, roomId)
     val invites = rememberInvites(session, roomId)
     var overlay by remember { mutableStateOf<Overlay?>(null) }
+    var reporting by remember { mutableStateOf<ReportTarget?>(null) }
     LaunchedEffect(roomId) { session.refreshMessages(roomId) }
     LaunchedEffect(roomId, state.messages[roomId]?.lastOrNull()?.seq) { session.markRead(roomId) }
     val terminal = Buccanet.terminal
@@ -81,11 +85,15 @@ fun Conversation(session: Session, roomId: String, onBack: () -> Unit) {
                 val cards = state.joinCards().filter { it.roomId == roomId }
                 JoinRequestCards(session, cards, onMore = { overlay = Overlay.MEMBERS })
             },
-            list = { top -> MessageList(state, room, outbox.outgoing, Modifier.fillMaxSize(), top) },
+            list = { top ->
+                val extras = ListExtras(outbox.outgoing, onReport = { reporting = it.reportTarget(room.members) })
+                MessageList(state, room, extras, Modifier.fillMaxSize(), top)
+            },
         )
     }
     Overlays(session, room, title, overlay, onDismiss = { overlay = null })
     invites.link?.let { link -> InviteDialog(link, onDismiss = { invites.link = null }) }
+    reporting?.let { target -> ReportSheet(session, target, onDismiss = { reporting = null }) }
 }
 
 @Composable

@@ -6,6 +6,7 @@ import uniffi.buccanet_ffi.DeviceInfo
 import uniffi.buccanet_ffi.Handle
 import uniffi.buccanet_ffi.Invitation
 import uniffi.buccanet_ffi.PendingJoin
+import uniffi.buccanet_ffi.Report
 import uniffi.buccanet_ffi.RoomInfo
 
 /** The person behind this device: its contacts, the invitations waiting for it, and its devices. */
@@ -92,6 +93,12 @@ class People internal constructor(private val session: Session) {
         val contacts = session.core { instance.block(personId) }
         state.update { it.copy(contacts = contacts) }
         refreshBlocked()
+    }
+
+    /** Reports a person to the relay's operator; returns the report's id. Blocking stays the caller's choice. */
+    suspend fun report(report: Report): String {
+        val instance = session.client ?: error("this phone has no device")
+        return session.core { instance.report(report) }
     }
 
     /** Lifts a block on every device of the person; a person that was a contact is one again. */

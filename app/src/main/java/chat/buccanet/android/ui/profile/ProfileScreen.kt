@@ -32,12 +32,16 @@ import chat.buccanet.android.R
 import chat.buccanet.android.Session
 import chat.buccanet.android.SessionState
 import chat.buccanet.android.ui.Avatar
+import chat.buccanet.android.ui.LegalLinks
 import chat.buccanet.android.ui.NoticeHost
 import chat.buccanet.android.ui.ownFace
 import chat.buccanet.android.ui.theme.ActionButton
 import chat.buccanet.android.ui.theme.SecondaryButton
 
-/** This person's photo and name: Choose photo opens the system photo picker, Remove photo takes it away. */
+/**
+ * This person's photo and name, then this device: Choose photo opens the system photo picker, Remove photo takes it
+ * away, Delete this device deletes the device, and the Terms of Use and the Privacy Policy open in the browser.
+ */
 @Composable
 fun ProfileScreen(session: Session, onBack: () -> Unit) {
     val state by session.state.collectAsState()
@@ -65,6 +69,8 @@ fun ProfileScreen(session: Session, onBack: () -> Unit) {
                     Text("Remove photo")
                 }
             }
+            DeleteDeviceSection(session)
+            LegalLinks(Modifier.padding(top = 8.dp))
         }
     }
 }

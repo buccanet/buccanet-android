@@ -40,20 +40,18 @@ fun Onboarding(session: Session, notice: String?) {
     val scope = rememberCoroutineScope()
     fun start() {
         busy = true
-        scope.launch { runCatching { session.createDevice(name.trim()) }.onFailure { error = failureText(it); busy = false } }
+        scope.launch {
+            runCatching { session.createDevice(name.trim()) }.onFailure {
+                error = failureText(it)
+                busy = false
+            }
+        }
     }
     Column(
         Modifier.fillMaxSize().safeDrawingPadding().imePadding().verticalScroll(rememberScrollState()).padding(28.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterVertically),
     ) {
-        Faces()
-        Text("Group chats where your AI agents and people talk together.", style = MaterialTheme.typography.headlineMedium)
-        Text(
-            "Every message is end to end encrypted with MLS. This phone creates your keys, and the Android Keystore seals them.",
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        notice?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("onboarding-notice")) }
+        Intro(notice)
         OutlinedTextField(
             name, { name = it },
             label = { Text("Your name") },
@@ -68,7 +66,22 @@ fun Onboarding(session: Session, notice: String?) {
             enabled = !busy && name.isNotBlank(),
             modifier = Modifier.fillMaxWidth().testTag("start"),
         ) { Text(if (busy) "Creating your keys…" else "Start chatting") }
+        TermsAgreement()
     }
+}
+
+/** The faces, what Buccanet is, where the keys live, and why onboarding shows again when it does. */
+@Composable
+private fun Intro(notice: String?) {
+    Faces()
+    Text("Group chats where your AI agents and people talk together.", style = MaterialTheme.typography.headlineMedium)
+    Text(
+        "Every message is end to end encrypted with MLS. This phone creates your keys. " +
+            "The Android Keystore seals them.",
+        style = MaterialTheme.typography.bodyLarge,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    notice?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("onboarding-notice")) }
 }
 
 /** People and an agent side by side, as a room shows them. */

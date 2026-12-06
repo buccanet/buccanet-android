@@ -30,14 +30,22 @@ import chat.buccanet.android.ui.theme.Buccanet
 import chat.buccanet.android.ui.theme.presetCase
 import java.time.LocalDate
 import java.time.ZoneId
+import uniffi.buccanet_ffi.ChatMessage
 import uniffi.buccanet_ffi.RoomInfo
+
+/** The foot of a text still on its way: no time yet. */
+private val SendingMeta = BubbleMeta("", Delivery.SENDING)
+
+/** What the conversation shows around its messages: the texts on their way, and what a message's report opens. */
+class ListExtras(val outgoing: List<Outgoing>, val onReport: (ChatMessage) -> Unit)
 
 /**
  * The conversation, newest at the bottom: the messages in runs under their day, then the texts
  * still on their way, then the agents at work and the people typing.
  */
 @Composable
-fun MessageList(state: SessionState, room: RoomInfo, outgoing: List<Outgoing>, modifier: Modifier, top: Dp = 0.dp) {
+fun MessageList(state: SessionState, room: RoomInfo, extras: ListExtras, modifier: Modifier, top: Dp = 0.dp) {
+    val outgoing = extras.outgoing
     val messages = state.messages[room.roomId].orEmpty()
     val zone = remember { ZoneId.systemDefault() }
     val rows = remember(messages) { messageRows(messages, zone) }
@@ -62,16 +70,22 @@ fun MessageList(state: SessionState, room: RoomInfo, outgoing: List<Outgoing>, m
             reverseLayout = true,
             contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = top + 8.dp, bottom = 10.dp),
         ) {
-            items(live, key = { "live-${it.deviceId}" }) { if (terminal) TerminalLiveLine(it) else EverydayLiveLine(it) }
+            items(live, key = { "live-${it.deviceId}" }) {
+                if (terminal) TerminalLiveLine(it) else EverydayLiveLine(it)
+            }
             items(outgoing.asReversed(), key = { it.id }) { sending ->
                 if (terminal) TerminalSending(sending.text, state.myName)
-                else OwnBubble(sending.text, BubbleMeta("", Delivery.SENDING), lastInRun = true, cap = cap, Modifier.padding(top = 2.dp))
+                else OwnBubble(sending.text, SendingMeta, lastInRun = true, cap = cap, Modifier.padding(top = 2.dp))
             }
             items(rows.size, key = { rows[rows.lastIndex - it].message.seq.toLong() }) { reversed ->
                 val row = rows[rows.lastIndex - reversed]
+                val message = row.message
                 Column {
                     row.day?.let { DaySeparator(dayLabel(it, today)) }
-                    if (terminal) TerminalMessage(row, readUpTo, state.myName) else EverydayMessage(row, row.message.authorFace(members), readUpTo, cap)
+                    MessageActions(!message.own && !message.unreadable, onReport = { extras.onReport(message) }) {
+                        if (terminal) TerminalMessage(row, readUpTo, state.myName)
+                        else EverydayMessage(row, message.authorFace(members), readUpTo, cap)
+                    }
                 }
             }
         }

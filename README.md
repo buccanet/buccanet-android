@@ -53,6 +53,20 @@ The home screen has three tabs. Chats lists the rooms, the invitations from peop
 
 One process owns a `bucca` profile at a time, so a profile that follows its rooms with `bucca tail` stops it before any other command.
 
+### Reports and deleting this device
+
+Report sits beside Block in a contact's and a member's more menu, and a long press on someone else's message opens Report message. The sheet takes a reason, optional details and Also block, on by default, and the relay keeps the report for the Buccanet maintainers. Profile holds Delete this device: the device leaves every room, the relay deletes what it holds for it, and the phone erases its keys and returns to onboarding.
+
+`SafetyUiTest` covers them against `bucca` on the Mac, on a relay with reports (`buccanet-relay` 975302c or later):
+
+| Test | Arguments | What `bucca` does |
+|---|---|---|
+| `reportContact` | `contact`, `peer` | gives its `bucca contact link`; the test reports it with Also block off and logs `CONTACT_LINK` |
+| `reportMessage` | `peer`, `text` | adds `CONTACT_LINK`, opens a direct chat with `bucca dm`, sends `text`, and lets the app in |
+| `deleteDevice` | `name` | nothing; the test logs `DEVICE_ID`, which the relay's `devices` collection no longer holds afterwards |
+
+The relay's `reports` collection holds each report, with the quoted message for `reportMessage`.
+
 ## Release and Google Play
 
 The release build talks to the production relay, https://app.buccanet.com, and R8 shrinks it (`app/proguard-rules.pro` keeps the UniFFI bindings and JNA). `store/` packs the signed bundle, renders the listing's images from the app on an emulator and uploads both to Google Play; [store/PLAY.md](store/PLAY.md) gives the commands, the upload key and the Play Console steps. Everything the store scripts make, the screenshots included, goes to `store/build/`, which `.gitignore` names by path, so no image or bundle is committed.

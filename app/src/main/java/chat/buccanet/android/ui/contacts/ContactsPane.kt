@@ -46,6 +46,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import uniffi.buccanet_ffi.Contact
 import uniffi.buccanet_ffi.DeviceKind
+import chat.buccanet.android.ui.report.ReportSheet
+import chat.buccanet.android.ui.report.reportTarget
 
 /** The person's contacts and the persons blocked, with Add a friend as the main action and the contact link to copy. */
 @Composable
@@ -132,11 +134,12 @@ private fun ContactRow(session: Session, contact: Contact, scope: CoroutineScope
     }
 }
 
-/** Remove and Block, behind the row's more button; Block asks first. */
+/** Remove, Report and Block, behind the row's more button; Block asks first. */
 @Composable
 private fun ContactMenu(session: Session, contact: Contact, scope: CoroutineScope) {
     var open by remember { mutableStateOf(false) }
     var blocking by remember { mutableStateOf(false) }
+    var reporting by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { open = true }, modifier = Modifier.testTag("contact-more")) {
             Icon(painterResource(R.drawable.ic_more), "More for ${contact.name}")
@@ -147,6 +150,10 @@ private fun ContactMenu(session: Session, contact: Contact, scope: CoroutineScop
                 scope.launch {
                     runCatching { session.people.removeContact(contact.personId) }.onFailure { session.fail(it) }
                 }
+            })
+            DropdownMenuItem(text = { Text("Report…") }, modifier = Modifier.testTag("contact-report"), onClick = {
+                open = false
+                reporting = true
             })
             DropdownMenuItem(text = { Text("Block") }, modifier = Modifier.testTag("contact-block"), onClick = {
                 open = false
@@ -160,4 +167,5 @@ private fun ContactMenu(session: Session, contact: Contact, scope: CoroutineScop
             scope.launch { session.blockPerson(contact.personId, contact.name) }
         })
     }
+    if (reporting) ReportSheet(session, contact.reportTarget(), onDismiss = { reporting = false })
 }
