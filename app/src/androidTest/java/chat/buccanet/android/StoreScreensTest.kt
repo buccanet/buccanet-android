@@ -19,7 +19,7 @@ import org.junit.runner.RunWith
 /**
  * The screens of the Google Play listing (store/render.mjs), taken from the storeScreens build on an emulator, against
  * a local relay where store/cast.mjs plays the other people and the agent through `bucca mcp`. The script runs the
- * three phases in turn and acts between them. Each screen goes to /data/local/tmp/buccanet-store under the name
+ * phases in turn and acts between them. Each screen goes to /data/local/tmp/buccanet-store under the name
  * `shot` gives it in store/listing.json. A phase without its instrumentation arguments returns at once.
  */
 @RunWith(AndroidJUnit4::class)
@@ -39,8 +39,8 @@ class StoreScreensTest {
         waitFor(By.res("name"), START, "no onboarding").text = name
         waitFor(By.res("start").enabled(true), SHORT, "Start chatting stays off").click()
         waitFor(By.res("tab-contacts"), RELAY, "the device was not created").click()
-        waitFor(By.res("copy-contact-link"), SHORT, "no Copy my link").click()
-        report("CONTACT_LINK", awaitClipboard("/contact#"))
+        val copy = waitFor(By.res("copy-contact-link"), SHORT, "no Copy my link")
+        report("CONTACT_LINK", copiedLink("/contact#") { copy.click() })
         // The system's clipboard preview covers the tabs, and a tap on its share chip would open Quick Share.
         val previewGone = device.wait(Until.gone(By.res("com.android.systemui", "clipboard_ui")), RELAY)
         assertTrue("the clipboard preview stayed on screen", previewGone)
@@ -57,10 +57,22 @@ class StoreScreensTest {
             waitFor(By.res("friend-input"), SHORT, "no friend name field").text = friend
             waitFor(By.res("claim-friend").enabled(true), SHORT, "Add stays off").click()
             waitFor(By.res("friend-added"), RELAY, "$friend was not added")
-            device.waitForIdle(SETTLE)
+            settle()
             if (friend == friends.last()) capture("add-friend")
             device.pressBack()
         }
+    }
+
+    /**
+     * Opens the app until each room of `joined`, separated by commas, shows, so the phone takes the invitations the
+     * cast left and joins its rooms. The next phase starts the app again, whose stream then follows every room from the
+     * start, the signals of agents included.
+     */
+    @Test
+    fun joinRooms() {
+        val rooms = arguments.getString("joined")?.split(",") ?: return
+        launch()
+        rooms.forEach { room -> waitFor(By.text(room), RELAY, "$room never showed") }
     }
 
     /**
@@ -76,22 +88,35 @@ class StoreScreensTest {
         waitFor(By.text(room), RELAY, "$room never showed").click()
         waitFor(By.res("composer"), SHORT, "no composer").text = reply
         waitFor(By.res("send"), SHORT, "no Send").click()
-        waitFor(By.textContains(step), AGENT, "the agent's step never showed")
-        device.waitForIdle(SETTLE)
+        val stepShown = device.wait(Until.hasObject(By.textContains(step)), AGENT)
+        val live = device.findObject(By.res("live-line"))?.children?.joinToString { it.text.orEmpty() }
+        assertTrue("the agent's step never showed; the live line says $live", stepShown)
+        settle()
         capture("conversation")
         waitFor(By.res("members"), SHORT, "no members button").click()
         waitFor(By.textContains(step), SHORT, "the members show no step")
-        device.waitForIdle(SETTLE)
+        settle()
         capture("members")
         device.pressBack()
         waitFor(By.desc("Back to chats"), SHORT, "no way back to chats").click()
         waitFor(By.res("tab-chats"), SHORT, "no room list")
-        device.waitForIdle(SETTLE)
+        settle()
         capture("rooms")
         waitFor(By.res("tab-contacts"), SHORT, "no Contacts tab").click()
         waitFor(By.res("contact"), SHORT, "no contact listed")
-        device.waitForIdle(SETTLE)
+        settle()
         capture("contacts")
+    }
+
+    /** Closes the notice a screen shows, such as a history shared on joining, and lets the screen come to rest. */
+    private fun settle() {
+        // A newer notice can replace the one closed, so a few are closed in turn.
+        repeat(NOTICES) {
+            val notice = device.findObject(By.res("notice")) ?: return@repeat
+            notice.findObject(By.desc("Close"))?.click()
+            device.wait(Until.gone(By.res("notice")), SHORT)
+        }
+        device.waitForIdle(SETTLE)
     }
 
     private fun launch() {
@@ -106,18 +131,25 @@ class StoreScreensTest {
         return found
     }
 
-    /** The text the app copied, once it holds `part`; the app has the focus, so it may read its clipboard. */
-    private fun awaitClipboard(part: String): String {
+    private fun clipboardText(): String {
         var text = ""
-        val copied = device.wait({
-            instrumentation.runOnMainSync {
-                val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                text = clipboard.primaryClip?.getItemAt(0)?.text?.toString().orEmpty()
-            }
-            text.contains(part)
-        }, SHORT)
-        assertTrue("the app copied no $part link", copied == true)
+        instrumentation.runOnMainSync {
+            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+            text = clipboard.primaryClip?.getItemAt(0)?.text?.toString().orEmpty()
+        }
         return text
+    }
+
+    /**
+     * The link `copy` puts on the clipboard, once it holds `part`. The clipboard outlives the app's data, so a link
+     * an earlier run copied counts only once the copy replaced it. The app has the focus, so it may read its clipboard.
+     */
+    private fun copiedLink(part: String, copy: () -> Unit): String {
+        val before = clipboardText()
+        copy()
+        val copied = device.wait({ clipboardText().let { it != before && it.contains(part) } }, SHORT)
+        assertTrue("the app copied no $part link", copied == true)
+        return clipboardText()
     }
 
     private fun report(key: String, value: String) = Log.i(TAG, "$key $value")
@@ -132,8 +164,9 @@ class StoreScreensTest {
         const val START = 30_000L
         const val RELAY = 60_000L
         // An agent's step reaches the room at once and with each heartbeat, 45 to 75 seconds apart.
-        const val AGENT = 100_000L
+        const val AGENT = 150_000L
         const val SHORT = 10_000L
         const val SETTLE = 2_000L
+        const val NOTICES = 4
     }
 }

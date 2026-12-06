@@ -1,8 +1,9 @@
 // The screens of the Google Play listing, from the app on the emulator ANDROID_SERIAL names, so no other device is
 // touched. The script builds the storeScreens build (the release build pointed at a local relay, signed with the
 // debug key, see app/build.gradle.kts) and its instrumentation, starts a local relay (store/relay.mjs), and runs the
-// three phases of StoreScreensTest with the cast (store/cast.mjs) acting between them: the phone creates its device,
-// adds Priya and Jonah by their friend names, then opens Release night, answers, and waits for Scout's step. The
+// phases of StoreScreensTest with the cast (store/cast.mjs) acting between them: the phone creates its device, adds
+// Priya and Jonah by their friend names, joins the rooms they invite it to, then starts again, opens Release night,
+// answers, and waits for Scout's step. The
 // status bar shows 10:00 in the system's demo mode. The screens land in store/build/play/captures.
 
 import { execFile, execFileSync } from 'node:child_process';
@@ -11,7 +12,9 @@ import { mkdir, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import { buildCore, gradle, PACKAGE, ROOT } from './build.mjs';
-import { answerWithStep, befriend, PHONE_NAME, RELEASE_ROOM, REPLY, STEP, stageRooms, startCast } from './cast.mjs';
+import {
+  answerWithStep, befriend, PHONE_NAME, RELEASE_ROOM, REPLY, ROOMS, STEP, stageRooms, startCast,
+} from './cast.mjs';
 import { startRelay } from './relay.mjs';
 
 const RELAY_PORT = Number(process.env.BUCCANET_STORE_RELAY_PORT ?? 8766);
@@ -47,14 +50,27 @@ function deviceAdb() {
   return adb;
 }
 
-// Messages from the cast would raise heads up notifications over the screens, and the demo mode fixes the status bar.
-function quietDevice(adb, on) {
-  adb(['shell', 'settings', 'put', 'global', 'heads_up_notifications_enabled', on ? '0' : '1']);
-  adb(['shell', 'settings', 'put', 'global', 'sysui_demo_allowed', on ? '1' : '0']);
-  for (const [command, ...extras] of on ? DEMO_COMMANDS : [['exit']]) {
-    adb(['shell', 'am', 'broadcast', '-a', 'com.android.systemui.demo', '-e', 'command', command, ...extras]);
-  }
+// Messages from the cast would raise heads up notifications over the screens, a keyboard would cover the composer,
+// and the demo mode fixes the status bar. Returns what puts the device back: the keyboards it had and its settings.
+function quietDevice(adb) {
+  const keyboards = adb(['shell', 'ime', 'list', '-s']).split('\n').map((line) => line.trim()).filter(Boolean);
+  keyboards.forEach((keyboard) => adb(['shell', 'ime', 'disable', keyboard]));
+  adb(['shell', 'settings', 'put', 'global', 'heads_up_notifications_enabled', '0']);
+  adb(['shell', 'settings', 'put', 'global', 'sysui_demo_allowed', '1']);
+  DEMO_COMMANDS.forEach((command) => demo(adb, command));
+  return () => {
+    demo(adb, ['exit']);
+    adb(['shell', 'settings', 'put', 'global', 'sysui_demo_allowed', '0']);
+    adb(['shell', 'settings', 'put', 'global', 'heads_up_notifications_enabled', '1']);
+    keyboards.forEach((keyboard) => adb(['shell', 'ime', 'enable', keyboard]));
+    if (keyboards.length > 0) {
+      adb(['shell', 'ime', 'set', keyboards[0]]);
+    }
+  };
 }
+
+const demo = (adb, [command, ...extras]) =>
+  adb(['shell', 'am', 'broadcast', '-a', 'com.android.systemui.demo', '-e', 'command', command, ...extras]);
 
 // The app starts from nothing. A copy signed with another key, such as the upload key's release, goes first, since
 // Android refuses to update an app across signing keys.
@@ -98,6 +114,7 @@ async function playPhases(adb, { relay, stage, log }) {
     const friends = await befriend(cast, reported(adb, 'CONTACT_LINK'));
     await instrument(adb, 'addFriends', { friends: friends.join(',') });
     const room = await stageRooms(cast);
+    await instrument(adb, 'joinRooms', { joined: ROOMS.join(',') });
     const stepShown = answerWithStep(cast, room);
     await instrument(adb, 'screens', { room: RELEASE_ROOM, reply: REPLY, step: STEP });
     await stepShown;
@@ -118,11 +135,11 @@ export async function captureScreens(captures) {
   const log = openSync(path.join(stage, 'cast.log'), 'a');
   const relay = await startRelay({ port: RELAY_PORT, log });
   installScreensBuild(adb);
-  quietDevice(adb, true);
+  const restore = quietDevice(adb);
   try {
     await playPhases(adb, { relay, stage, log });
   } finally {
-    quietDevice(adb, false);
+    restore();
     relay.stop();
   }
   await rm(captures, { recursive: true, force: true });

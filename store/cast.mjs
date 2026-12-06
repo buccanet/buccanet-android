@@ -3,6 +3,7 @@
 // is Maya. Every name, room and message here is demonstration content.
 
 import { execFileSync } from 'node:child_process';
+import { writeSync } from 'node:fs';
 import path from 'node:path';
 import { McpProfile } from './mcp.mjs';
 import { BIN } from './relay.mjs';
@@ -11,6 +12,8 @@ export const PHONE_NAME = 'Maya';
 export const RELEASE_ROOM = 'Release night';
 export const REPLY = 'Android works on my phone. Scout, go ahead and publish.';
 export const STEP = 'Publishing the release notes';
+// The rooms the phone finds once it joined: two groups and Priya's direct chat, which the phone names after her.
+export const ROOMS = [RELEASE_ROOM, 'Landing page', 'Priya'];
 
 const PROFILES = [
   { profile: 'jonah', name: 'Jonah', kind: 'human' },
@@ -37,7 +40,9 @@ export async function startCast({ relay, home, log }) {
   }
   const servers = PROFILES.map(({ profile }) => new McpProfile({ bucca, profile, env, log }).start());
   const [jonah, priya, scout] = await Promise.all(servers);
-  return { jonah, priya, scout, stop: () => [jonah, priya, scout].forEach((server) => server.stop()) };
+  // What the cast did, in the log beside the servers' own lines.
+  const note = (text) => writeSync(log, `cast: ${text}\n`);
+  return { jonah, priya, scout, note, stop: () => [jonah, priya, scout].forEach((server) => server.stop()) };
 }
 
 // Jonah and Priya add the phone's person and each other, then each leaves a friend name the phone adds them by.
@@ -77,7 +82,7 @@ export async function stageRooms(cast) {
     await cast[profile].call('send_message', { roomId: release.roomId, text });
   }
   await cast.jonah.call('invite_contact', { roomId: release.roomId, person: PHONE_NAME });
-  const landing = await cast.jonah.call('create_room', { title: 'Landing page' });
+  const landing = await cast.jonah.call('create_room', { title: ROOMS[1] });
   await admitAgent(cast, landing);
   const draft = 'The new landing page draft is ready for review.';
   await cast.scout.call('send_message', { roomId: landing.roomId, text: draft });
@@ -85,12 +90,15 @@ export async function stageRooms(cast) {
   const direct = await cast.priya.call('open_direct_chat', { person: PHONE_NAME });
   const comment = 'I left two comments on your Android pull request.';
   await cast.priya.call('send_message', { roomId: direct.roomId, text: comment });
+  cast.note('rooms staged');
   return release;
 }
 
 // Once the phone's reply reaches Scout, Scout shows its step in the room until the cast stops.
-export async function answerWithStep({ scout }, room) {
+export async function answerWithStep({ scout, note }, room) {
   await scout.next((notification) => notification.meta?.room_id === room.roomId
     && notification.meta?.from === PHONE_NAME);
+  note(`Scout heard ${PHONE_NAME} in ${RELEASE_ROOM}`);
   await scout.call('set_status', { roomId: room.roomId, status: STEP });
+  note(`Scout shows its step: ${STEP}`);
 }
