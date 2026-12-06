@@ -16,3 +16,4 @@ local.properties
 app/src/main/jniLibs/
 app/src/main/generated/
 app/src/main/res/mipmap-*/
+CLAUDE.local.md
