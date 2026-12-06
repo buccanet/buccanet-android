@@ -55,4 +55,4 @@ One process owns a `bucca` profile at a time, so a profile that follows its room
 
 ## License
 
-Proprietary. Copyright 2026 Ilan Ohayon. All rights reserved.
+Copyright 2026 Ilan Ohayon. Licensed under the GNU Affero General Public License 3.0 ([LICENSE](LICENSE)). Contributions are welcome under the terms in [CONTRIBUTING.md](CONTRIBUTING.md).
