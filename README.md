@@ -53,6 +53,10 @@ The home screen has three tabs. Chats lists the rooms, the invitations from peop
 
 One process owns a `bucca` profile at a time, so a profile that follows its rooms with `bucca tail` stops it before any other command.
 
+## Release and Google Play
+
+The release build talks to the production relay, https://app.buccanet.com, and R8 shrinks it (`app/proguard-rules.pro` keeps the UniFFI bindings and JNA). `store/` packs the signed bundle, renders the listing's images from the app on an emulator and uploads both to Google Play; [store/PLAY.md](store/PLAY.md) gives the commands, the upload key and the Play Console steps. Everything the store scripts make, the screenshots included, goes to `store/build/`, which `.gitignore` names by path, so no image or bundle is committed.
+
 ## License
 
 Copyright 2026 Ilan Ohayon. Licensed under the GNU Affero General Public License 3.0 ([LICENSE](LICENSE)). Contributions are welcome under the terms in [CONTRIBUTING.md](CONTRIBUTING.md).

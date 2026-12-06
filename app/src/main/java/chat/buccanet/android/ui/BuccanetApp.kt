@@ -28,6 +28,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -48,7 +50,11 @@ fun BuccanetApp(session: Session, appearance: AppearanceStore) {
     val preset by appearance.preset.collectAsState()
     CompositionLocalProvider(LocalAppearance provides appearance, LocalPhotos provides session.photos) {
         BuccanetTheme(preset) {
-            Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+            // The test tags double as resource ids, which UI Automator finds the controls by (StoreScreensTest).
+            Surface(
+                modifier = Modifier.fillMaxSize().semantics { testTagsAsResourceId = true },
+                color = MaterialTheme.colorScheme.background,
+            ) {
                 when (state.status) {
                     Status.LOADING -> Loading()
                     Status.NEEDS_DEVICE -> Onboarding(session, state.notice)

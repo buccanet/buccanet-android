@@ -17,3 +17,8 @@ app/src/main/jniLibs/
 app/src/main/generated/
 app/src/main/res/mipmap-*/
 CLAUDE.local.md
+
+# Google Play: the signed bundle, its mapping, the screens and the listing's images (store/PLAY.md), and the store
+# scripts' packages. None of it is committed.
+/store/build/
+/store/node_modules/

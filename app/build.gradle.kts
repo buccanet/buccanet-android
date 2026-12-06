@@ -15,19 +15,54 @@ android {
         versionCode = 1
         versionName = "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // build-core.sh builds the core for arm64 alone, so the app ships JNA's dispatch library for arm64 alone,
+        // and Google Play offers it to arm64 phones.
+        ndk { abiFilters += "arm64-v8a" }
     }
+
+    // The upload key Google Play takes each release from (Play App Signing signs what it ships). Its keystore and
+    // passwords come from the environment of the Gradle run, which ~/.config/buccanet-android/.env holds on the
+    // operator's Mac (store/PLAY.md); a run without them builds an unsigned release.
+    val uploadKeystore = providers.environmentVariable("BUCCANET_UPLOAD_KEYSTORE").orNull
+    if (uploadKeystore != null) {
+        signingConfigs.create("upload") {
+            storeFile = file(uploadKeystore)
+            storePassword = providers.environmentVariable("BUCCANET_UPLOAD_KEYSTORE_PASSWORD").get()
+            keyAlias = providers.environmentVariable("BUCCANET_UPLOAD_KEY_ALIAS").get()
+            keyPassword = providers.environmentVariable("BUCCANET_UPLOAD_KEY_PASSWORD").get()
+        }
+    }
+
+    // A local relay for the debug and storeScreens builds: the emulator reaches the Mac's through 10.0.2.2, and
+    // src/debug/res allows its plain HTTP. `-Pbuccanet.relay=http://10.0.2.2:<port>` names another port.
+    val localRelay = providers.gradleProperty("buccanet.relay").getOrElse("http://10.0.2.2:8758")
 
     buildTypes {
         debug {
-            // The emulator reaches the Mac's relay through 10.0.2.2; src/debug allows its plain HTTP.
-            // `-Pbuccanet.relay=http://10.0.2.2:<port>` points a debug build at another local relay.
-            val relay = providers.gradleProperty("buccanet.relay").getOrElse("http://10.0.2.2:8758")
-            buildConfigField("String", "RELAY_URL", "\"$relay\"")
+            buildConfigField("String", "RELAY_URL", "\"$localRelay\"")
         }
+        // The production relay, which the web app serves from the same origin. R8 shrinks and obfuscates the
+        // build, and store/pack.mjs keeps its mapping beside the bundle for Google Play's crash reports.
         release {
-            buildConfigField("String", "RELAY_URL", "\"https://buccanet.laboetie.io\"")
+            buildConfigField("String", "RELAY_URL", "\"https://app.buccanet.com\"")
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            signingConfig = signingConfigs.findByName("upload")
+        }
+        // The build the Google Play screenshots come from (store/render.mjs): the release build, shrunk the same
+        // way, pointed at a local relay and signed with the debug key so it installs on an emulator. Gradle builds
+        // its instrumentation tests with -Pbuccanet.testBuildType=storeScreens, and proguard-tested-app.pro keeps
+        // what those tests call in the app.
+        create("storeScreens") {
+            initWith(getByName("release"))
+            buildConfigField("String", "RELAY_URL", "\"$localRelay\"")
+            signingConfig = signingConfigs.getByName("debug")
+            proguardFile("proguard-tested-app.pro")
+            testProguardFiles("proguard-android-test.pro")
         }
     }
+    testBuildType = providers.gradleProperty("buccanet.testBuildType").getOrElse("debug")
 
     buildFeatures {
         compose = true
@@ -35,6 +70,7 @@ android {
     }
 
     sourceSets["main"].kotlin.directories.add("src/main/generated")
+    sourceSets["storeScreens"].res.directories.add("src/debug/res")
 
     packaging {
         jniLibs.useLegacyPackaging = false
@@ -63,5 +99,6 @@ dependencies {
     androidTestImplementation("androidx.test.ext:junit:1.3.0")
     androidTestImplementation("androidx.test:runner:1.7.0")
     androidTestImplementation("androidx.test:rules:1.7.0")
+    androidTestImplementation("androidx.test.uiautomator:uiautomator:2.4.1")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
 }
