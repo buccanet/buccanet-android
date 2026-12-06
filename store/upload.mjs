@@ -1,12 +1,12 @@
 // Buccanet's release on Google Play, through the Google Play Developer API version 3
 // (https://developers.google.com/android-publisher). `npm run upload` opens an edit of the app, uploads the bundle of
-// `npm run pack` and the mapping of R8 from the same build, which Play reads the app's crashes and ANRs with, puts
-// the bundle on the internal testing track with the version's release notes, writes the listing's texts and contact
-// details from store/listing.json, replaces the icon, the feature graphic and the phone screenshots with those of
-// `npm run render`, and commits the edit. Play publishes nothing to the public from the internal track.
-// `npm run upload -- --draft` leaves the release as a draft. `npm run upload -- --dry-run` checks the texts and the
-// files and calls nothing. The service account (store/playClient.mjs) needs the Release permissions of the app in the
-// Play Console's Users and permissions (store/PLAY.md).
+// `npm run pack` unless Play already holds it, with the mapping of R8 from the same build, which Play reads the app's
+// crashes and ANRs with, puts the bundle on the internal testing track with the version's release notes, writes the
+// listing's texts and contact details from store/listing.json, replaces the icon, the feature graphic and the phone
+// screenshots with those of `npm run render`, and commits the edit. Play publishes nothing to the public from the
+// internal track. `npm run upload -- --draft` leaves the release as a draft. `npm run upload -- --dry-run` checks the
+// texts and the files and calls nothing. The service account (store/playClient.mjs) needs the permissions on the app
+// that store/PLAY.md lists, in the Play Console's Users and permissions.
 
 import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
@@ -67,21 +67,22 @@ async function uploadBundle(play, edit, bundle) {
 }
 
 // The version code of the bundle: the one Play already holds with the same bytes, which the first release's upload in
-// the Play Console leaves (store/PLAY.md), or the one Play gives the bundle this run uploads.
+// the Play Console leaves (store/PLAY.md), or the one Play gives the bundle this run uploads. `uploaded` says which.
 async function bundleVersionCode(play, edit, { version, bundle }) {
   const sha256 = createHash('sha256').update(bundle).digest('hex');
   const { bundles = [] } = await play.call('GET', `${play.app}/edits/${edit}/bundles`);
   const held = bundles.find((entry) => entry.sha256 === sha256);
   if (held) {
     console.log(`Google Play already holds the bundle of ${version} as version code ${held.versionCode}`);
-    return held.versionCode;
+    return { versionCode: held.versionCode, uploaded: false };
   }
   const { versionCode } = await uploadBundle(play, edit, bundle);
   console.log(`Uploaded the bundle of ${version} as version code ${versionCode}`);
-  return versionCode;
+  return { versionCode, uploaded: true };
 }
 
-// The mapping of R8 for the bundle's version code, which replaces any mapping Play holds for that version.
+// The mapping of R8 for the bundle's version code. Play takes it only in the edit that adds the bundle: once a bundle
+// is in, it answers FAILED_PRECONDITION to a mapping for its version code.
 async function uploadMapping(play, edit, versionCode, mapping) {
   const url = `${play.upload}/edits/${edit}/apks/${versionCode}/deobfuscationFiles/proguard?uploadType=media`;
   await play.call('POST', url, { body: mapping, type: 'application/octet-stream' });
@@ -113,8 +114,10 @@ async function writeImages(play, edit, language, images) {
 }
 
 async function release(play, edit, { version, listing, bundle, mapping, images }) {
-  const versionCode = await bundleVersionCode(play, edit, { version, bundle });
-  await uploadMapping(play, edit, versionCode, mapping);
+  const { versionCode, uploaded } = await bundleVersionCode(play, edit, { version, bundle });
+  if (uploaded) {
+    await uploadMapping(play, edit, versionCode, mapping);
+  }
   await play.call('PUT', `${play.app}/edits/${edit}/tracks/${listing.track}`, {
     json: {
       track: listing.track,
