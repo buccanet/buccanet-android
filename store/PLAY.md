@@ -40,10 +40,12 @@ The API creates neither the app nor its first release. These steps are taken onc
 7. **App content.** Done on 7 December 2026, with the trader status of the account confirmed for the app and https://buccanet.com/terms as its Terms of Service. Answer each declaration of Policy and programs, App content, as the sections below give them.
 8. **The release.** Run `npm run upload -- --draft`, then roll the internal release out in the Console. Later releases go up with `npm run upload`, which rolls them out on the internal track at once. Each later bundle needs a higher `versionCode` in `app/build.gradle.kts`.
 
-Two parts outside this repository need work before the app leaves internal testing:
+9. **Production.** Done on 7 December 2026: version code 1 (0.1.0) went to the production track in every country Play serves, France included, and the 12 changes went to Google for review. The organization account needs no closed test and no tester list for this. The service account has no production permission, so the production release is made in the Console.
 
-1. **The privacy policy.** https://buccanet.com/privacy covers the public relay, the web app and the site. It needs a section on the Android app: the keys sealed by the Android Keystore and kept out of backups, notifications only while the app runs, and the code scanner of Google Play services described under Data safety. The policy also says no company stands behind Buccanet, while the developer on Google Play is EMMANUEL MANAGEMENT SAS, so the policy should name who publishes the app.
-2. **The terms.** The app links https://buccanet.com/terms from onboarding and from Profile, and that page answered 404 on 6 December 2026. The site needs it before the first release reaches anyone.
+Two parts outside this repository were done before the production review:
+
+1. **The privacy policy.** Since 7 December 2026, https://buccanet.com/privacy has a section on the iPhone, Mac and Android apps: the keys sealed by the Android Keystore and kept out of backups, notifications that pass through no push service, the code scanner of Google Play services, reports, and Delete this device under Deleting your data. It has named EMMANUEL MANAGEMENT SAS as the publisher of the store apps since 6 December 2026 (buccanet-site, `features/product/constants/privacy.ts`).
+2. **The terms.** https://buccanet.com/terms, which the app links from onboarding and from Profile, answers 200 since 7 December 2026.
 
 ## Answers to the declarations
 
