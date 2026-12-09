@@ -92,6 +92,9 @@ class Session(private val store: SecureStore, private val relayUrl: String, inte
     private var runLoop: Job? = null
     val people = People(this)
     val photos = Photos(this)
+    val push = Push(this)
+    /** The device's startup, begun once per process by the screen or by a push, whichever comes first. */
+    private var booting: Job? = null
     /** True while the app is in front; a message for the room on screen then needs no notification. */
     @Volatile
     var foreground = false
@@ -101,7 +104,25 @@ class Session(private val store: SecureStore, private val relayUrl: String, inte
     /** Calls into the Rust core always run on the IO pool, so their resumptions never run inline on a Rust thread. */
     internal suspend fun <T> core(block: suspend () -> T): T = withContext(Dispatchers.IO) { block() }
 
-    fun boot() = scope.launch {
+    /** Starts the device once per process: two clients over one stored state would each overwrite the other. */
+    @Synchronized
+    fun ensureStarted(): Job = booting ?: boot().also { booting = it }
+
+    /** Starts again after a startup that failed, which left no client behind. */
+    @Synchronized
+    fun retry(): Job = boot().also { booting = it }
+
+    /**
+     * A push woke the app. The device starts if this process had not, then catches up once, and what the sync
+     * brings raises its notifications.
+     */
+    suspend fun wake() {
+        ensureStarted().join()
+        val instance = client ?: return
+        runCatching { core { instance.sync() } }.onFailure { android.util.Log.w("buccanet", "the woken sync failed", it) }
+    }
+
+    private fun boot() = scope.launch {
         mutable.update { it.copy(status = Status.LOADING) }
         val stored = store.load()
         if (stored == null) {
@@ -146,12 +167,15 @@ class Session(private val store: SecureStore, private val relayUrl: String, inte
     private suspend fun start(instance: BuccanetClient) {
         client = instance
         mutable.update { it.copy(status = Status.READY, myName = instance.name(), myDeviceId = instance.deviceId()) }
+        // The rooms load first, so a notification the sync raises names its room, as one a push woke for does.
+        refreshRooms()
         core { instance.sync() }
         refreshRooms()
         loadAll(instance)
         people.refresh()
         photos.refreshOwn()
         runLoop = scope.launch(Dispatchers.IO) { instance.run() }
+        push.register()
     }
 
     /**

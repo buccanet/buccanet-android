@@ -15,7 +15,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         if (savedInstanceState == null) {
-            session.boot()
+            session.ensureStarted()
             openLink(intent)
             openRoom(intent)
         }

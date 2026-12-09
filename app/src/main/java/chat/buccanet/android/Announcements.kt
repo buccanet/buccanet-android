@@ -7,14 +7,22 @@ import uniffi.buccanet_ffi.PendingJoin
 
 /**
  * What the session tells the person through system notifications. Every join request is
- * announced, and a message from someone else is too unless its room is on screen.
+ * announced. A message is when the core says it notifies, by its author and the room's choices,
+ * and its room is not on screen.
  */
-internal fun Session.announce(event: ClientEvent) {
+internal suspend fun Session.announce(event: ClientEvent) {
     when (event) {
         is ClientEvent.JoinRequested -> announceJoin(event.request)
-        is ClientEvent.Message -> if (!event.message.own && !(foreground && onScreen == event.message.roomId)) announceMessage(event.message)
+        is ClientEvent.Message -> if (!(foreground && onScreen == event.message.roomId) && notifies(event.message)) {
+            announceMessage(event.message)
+        }
         else -> Unit
     }
+}
+
+private suspend fun Session.notifies(message: ChatMessage): Boolean {
+    val instance = client ?: return false
+    return core { instance.notifies(message) }
 }
 
 private fun Session.announceJoin(request: PendingJoin) {

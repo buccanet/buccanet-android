@@ -58,7 +58,7 @@ fun BuccanetApp(session: Session, appearance: AppearanceStore) {
                 when (state.status) {
                     Status.LOADING -> Loading()
                     Status.NEEDS_DEVICE -> Onboarding(session, state.notice)
-                    Status.FAILED -> Failed(state.notice, onRetry = { session.boot() })
+                    Status.FAILED -> Failed(state.notice, onRetry = { session.retry() })
                     Status.READY -> {
                         AskForNotifications()
                         Chats(session)

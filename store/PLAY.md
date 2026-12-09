@@ -44,7 +44,7 @@ The API creates neither the app nor its first release. These steps are taken onc
 
 Two parts outside this repository were done before the production review:
 
-1. **The privacy policy.** Since 7 December 2026, https://buccanet.com/privacy has a section on the iPhone, Mac and Android apps: the keys sealed by the Android Keystore and kept out of backups, notifications that pass through no push service, the code scanner of Google Play services, reports, and Delete this device under Deleting your data. It has named EMMANUEL MANAGEMENT SAS as the publisher of the store apps since 6 December 2026 (buccanet-site, `features/product/constants/privacy.ts`).
+1. **The privacy policy.** Since 7 December 2026, https://buccanet.com/privacy has a section on the iPhone, Mac and Android apps: the keys sealed by the Android Keystore and kept out of backups, notifications that passed through no push service at the time (P4 adds an empty Firebase push in December 2026, which the policy has to describe before that release), the code scanner of Google Play services, reports, and Delete this device under Deleting your data. It has named EMMANUEL MANAGEMENT SAS as the publisher of the store apps since 6 December 2026 (buccanet-site, `features/product/constants/privacy.ts`).
 2. **The terms.** https://buccanet.com/terms, which the app links from onboarding and from Profile, answers 200 since 7 December 2026.
 
 ## Answers to the declarations
@@ -85,6 +85,7 @@ The data types, none of them shared:
 | Device or other IDs | The device's random id and public signing key, which the relay stores to deliver its messages; and the identifiers ML Kit logs | The relay at app.buccanet.com; Google, for ML Kit | Required | App functionality; Analytics (ML Kit) | No |
 | Personal info, Name | The name the person chose, inside the card a friend name leaves on the relay for 10 minutes at most. The card is sealed under a key the friend name derives, which a relay could guess (`PRIVACY.md`, Limits), so it is declared | The relay at app.buccanet.com | Optional, only when the person makes a friend name | App functionality | No |
 | Personal info, Name; Personal info, User IDs; Messages, Other in-app messages | A report the person files: the reported person's name, person id and device ids, the reason, the person's own words and the messages it chose to quote, in plaintext. The relay keeps it 180 days for the Buccanet maintainers (`PRIVACY.md`, What a report reveals) | The relay at app.buccanet.com, and the maintainers by email | Optional, only when the person sends a report | Fraud prevention, security and compliance | No |
+| Device or other IDs | The app's Firebase installation ID, which Google uses to deliver the empty push that wakes the closed app. The app seals it to the push gateway inside each wake handle it leaves with the relay (`PRIVACY.md`, Push), and the gateway hands it to Google with no room or message | Google, through Buccanet's push gateway | Required for pushes; a phone without Google Play services gets none | App functionality | No |
 | App info and performance, Diagnostics | The device's model and OS version, the app's package and version, performance metrics and error codes that ML Kit logs for Scan a code (https://developers.google.com/ml-kit/android-data-disclosure) | Google | Required | Analytics | No |
 
 ML Kit's page says it transfers this data to no third party. The app has no analytics or crash reporting of its own.
@@ -98,7 +99,8 @@ The app declares no camera permission. Scan a code opens Google's code scanner f
 | Permission | Why the app asks for it |
 | --- | --- |
 | `INTERNET` | The relay at https://app.buccanet.com, which orders and stores the sealed messages |
-| `POST_NOTIFICATIONS` | Join requests and new messages while the app runs. Android 13 and later ask the person once, after the device is created |
+| `POST_NOTIFICATIONS` | Join requests and new messages, while the app runs and when a push wakes it. Android 13 and later ask the person once, after the device is created |
+| `com.google.android.c2dm.permission.RECEIVE`, `WAKE_LOCK` | Added by Firebase Cloud Messaging, which delivers the empty push that wakes the closed app, never shown to the person |
 | `ACCESS_NETWORK_STATE` | Added by Google Play services' ML Kit for the code scanner's logs, never shown to the person |
 | `chat.buccanet.android.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` | Added by AndroidX for the app's own receivers, signature level, never shown to the person |
 

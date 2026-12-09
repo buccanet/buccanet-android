@@ -1,6 +1,7 @@
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
+    id("com.google.gms.google-services")
 }
 
 android {
@@ -19,6 +20,9 @@ android {
         // and Google Play offers it to arm64 phones.
         ndk { abiFilters += "arm64-v8a" }
     }
+
+    // The arm64 build above is deliberate: ChromeOS on x86_64 is not a target.
+    lint { disable += "ChromeOsAbiSupport" }
 
     // The upload key Google Play takes each release from (Play App Signing signs what it ships). Its keystore and
     // passwords come from the environment of the Gradle run, which ~/.config/buccanet-android/.env holds on the
@@ -91,6 +95,9 @@ dependencies {
     implementation("com.google.zxing:core:3.5.4")
     // Scans a contact code through Play services, which needs no camera permission in the app.
     implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
+    // Push: Firebase Cloud Messaging wakes the closed app with an empty message (P4).
+    implementation(platform("com.google.firebase:firebase-bom:35.3.0"))
+    implementation("com.google.firebase:firebase-messaging")
 
     testImplementation("junit:junit:4.13.2")
 

@@ -67,6 +67,12 @@ Report sits beside Block in a contact's and a member's more menu, and a long pre
 
 The relay's `reports` collection holds each report, with the quoted message for `reportMessage`.
 
+### Push notifications
+
+A closed app wakes through Firebase Cloud Messaging (`Push.kt`, `BuccanetMessagingService.kt`). `app/google-services.json` names the Firebase project `buccanet-push`; it holds identifiers only. The app registers its Firebase installation ID with the core, which seals it into a wake handle for each room and for the mailbox. When a text arrives, the relay hands the handle to the push gateway (`buccanet-push`), Google delivers an empty push, and the service runs one sync, so the core's `notifies` decides what shows. Each room's sheet sets how often it notifies, and a member's menu silences that member.
+
+To try it, run a relay with the three `WAKE_` variables and a gateway whose `FCM_SERVICE_ACCOUNT_FILE` is a key of that project, install a debug build on an emulator with Google Play (`google_apis_playstore`), let a `bucca` profile into a room, send the app to the background and stop its process with `adb shell am kill chat.buccanet.android`, then send from `bucca`: the notification shows sender and text.
+
 ## Release and Google Play
 
 The release build talks to the production relay, https://app.buccanet.com, and R8 shrinks it (`app/proguard-rules.pro` keeps the UniFFI bindings and JNA). `store/` packs the signed bundle, renders the listing's images from the app on an emulator and uploads both to Google Play; [store/PLAY.md](store/PLAY.md) gives the commands, the upload key and the Play Console steps. Everything the store scripts make, the screenshots included, goes to `store/build/`, which `.gitignore` names by path, so no image or bundle is committed.
