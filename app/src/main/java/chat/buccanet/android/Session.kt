@@ -249,9 +249,14 @@ class Session(private val store: SecureStore, private val relayUrl: String, inte
                 instance.reject(request.roomId, request.requestId)
             }
         }
-        mutable.update { it.copy(pending = it.pending.filterNot { p -> p.requestId == request.requestId }) }
-        alerts.clear(request.requestId)
+        closeJoin(request.requestId)
         refreshRooms()
+    }
+
+    /** A join request no longer waits: its card and its notification go. */
+    private fun closeJoin(requestId: String) {
+        mutable.update { it.copy(pending = it.pending.filterNot { p -> p.requestId == requestId }) }
+        alerts.clear(requestId)
     }
 
     fun dismissNotice() = mutable.update { it.copy(notice = null) }
@@ -297,6 +302,7 @@ class Session(private val store: SecureStore, private val relayUrl: String, inte
                 mutable.update { it.copy(notice = "${event.sharedBy} shared ${event.count} earlier $noun.") }
             }
             is ClientEvent.JoinRejected -> mutable.update { it.copy(notice = "Your request to join was declined.") }
+            is ClientEvent.JoinClosed -> closeJoin(event.requestId)
             is ClientEvent.Connection -> mutable.update { it.copy(live = event.live) }
             // The event carries the contacts alone; a block or unblock on another device changes the blocked too.
             is ClientEvent.ContactsUpdated -> {

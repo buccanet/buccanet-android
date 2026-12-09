@@ -64,15 +64,18 @@ private fun JoinCard(session: Session, request: PendingJoin, onDismiss: () -> Un
         shadowElevation = 3.dp,
         modifier = Modifier.fillMaxWidth().testTag("join-request"),
     ) {
-        Row(Modifier.padding(start = 14.dp, top = 14.dp, bottom = 14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Avatar(request.face(), 44.dp)
-            Column(Modifier.weight(1f).padding(top = 2.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text("${request.name} would like to join", style = MaterialTheme.typography.titleMedium)
-                Text(WAITING_FOR_ADMIN, style = MaterialTheme.typography.bodyMedium, color = muted)
-                JoinAnswers(decision, Modifier.align(Alignment.End).padding(top = 8.dp, end = 2.dp))
-                decision.error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+        // The answers take the card's whole width, so Let them in stays on one line.
+        Column(Modifier.padding(start = 14.dp, top = 14.dp, end = 2.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Avatar(request.face(), 44.dp)
+                Column(Modifier.weight(1f).padding(top = 2.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text("${request.name} would like to join", style = MaterialTheme.typography.titleMedium)
+                    Text(WAITING_FOR_ADMIN, style = MaterialTheme.typography.bodyMedium, color = muted)
+                }
+                DismissJoin(onDismiss, Modifier.offset(y = (-10).dp))
             }
-            DismissJoin(onDismiss, Modifier.padding(end = 2.dp).offset(y = (-10).dp))
+            JoinAnswers(decision, Modifier.align(Alignment.End).padding(end = 12.dp))
+            decision.error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
         }
     }
 }

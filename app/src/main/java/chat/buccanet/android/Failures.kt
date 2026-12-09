@@ -14,6 +14,9 @@ const val ROOM_FULL = "room_full"
 /** Too many tries from this device or its address in a short time, such as friend name claims. */
 const val RATE_LIMITED = "rate_limited"
 
+/** The device asked to join a room it is already in. */
+const val ALREADY_MEMBER = "already_member"
+
 /** No card waits under the friend name: it was claimed already, it expired, or it was mistyped. */
 const val HANDLE_UNKNOWN = "handle_unknown"
 
@@ -29,6 +32,7 @@ fun failureText(error: Throwable): String = when (error.failureCode()) {
     RELAY_UNAVAILABLE -> "The relay isn't answering right now. Try again in a moment."
     ROOM_FULL -> "This room is full."
     RATE_LIMITED -> "Too many tries for now. Try again in a while."
+    ALREADY_MEMBER -> "You're already in this room."
     HANDLE_UNKNOWN ->
         "That name was used, expired or mistyped. Ask your friend for a new one: a name works once, for 10 minutes."
     else -> "That didn't work. Try again."

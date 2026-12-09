@@ -125,11 +125,11 @@ fun JoinAnswers(decision: JoinDecision, modifier: Modifier = Modifier) {
             return@Row
         }
         SecondaryButton(onClick = { decision.decide(false) }, modifier = Modifier.testTag("not-now")) {
-            Text(if (terminal) "[ not now ]" else "Not now")
+            Text(if (terminal) "[ not now ]" else "Not now", maxLines = 1)
         }
         ActionButton(onClick = { decision.decide(true) }, modifier = Modifier.testTag("let-in")) {
             if (!terminal) Icon(painterResource(R.drawable.ic_person_add), null, Modifier.padding(end = 8.dp).size(18.dp))
-            Text(if (terminal) "[ let in ]" else "Let them in")
+            Text(if (terminal) "[ let in ]" else "Let them in", maxLines = 1)
         }
     }
 }
