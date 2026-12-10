@@ -13,8 +13,8 @@ android {
         applicationId = "chat.buccanet.android"
         minSdk = 28
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // build-core.sh builds the core for arm64 alone, so the app ships JNA's dispatch library for arm64 alone,
         // and Google Play offers it to arm64 phones.
