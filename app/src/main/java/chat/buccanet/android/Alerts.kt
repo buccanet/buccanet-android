@@ -35,6 +35,13 @@ class Alerts(private val context: Context) {
 
     fun clear(tag: String) = manager.cancel(tag, ID)
 
+    /** Takes down a room's message notifications, which carry the tag `<room>/<seq>`. */
+    fun clearRoom(roomId: String) {
+        manager.activeNotifications
+            .filter { it.id == ID && it.tag?.startsWith("$roomId/") == true }
+            .forEach { manager.cancel(it.tag, ID) }
+    }
+
     /** Takes down every notification, once the device they were about is gone. */
     fun clearAll() = manager.cancelAll()
 

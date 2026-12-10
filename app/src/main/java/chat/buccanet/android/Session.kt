@@ -98,8 +98,24 @@ class Session(private val store: SecureStore, private val relayUrl: String, inte
     /** True while the app is in front; a message for the room on screen then needs no notification. */
     @Volatile
     var foreground = false
+        set(value) {
+            field = value
+            clearSeenRoom()
+        }
+
     /** The conversation on screen, if any. */
+    @Volatile
     var onScreen: String? = null
+        set(value) {
+            field = value
+            clearSeenRoom()
+        }
+
+    /** The room the person sees has nothing left to announce: its message notifications go. */
+    private fun clearSeenRoom() {
+        val room = onScreen ?: return
+        if (foreground) alerts.clearRoom(room)
+    }
 
     /** Calls into the Rust core always run on the IO pool, so their resumptions never run inline on a Rust thread. */
     internal suspend fun <T> core(block: suspend () -> T): T = withContext(Dispatchers.IO) { block() }
