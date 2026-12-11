@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RangeSlider
@@ -102,7 +103,9 @@ fun VideoTrimmer(item: Picked) {
                     item.trim = if (whole) null else Trim(range.start.toLong(), range.endInclusive.toLong())
                 },
                 valueRange = 0f..length.toFloat(),
-                modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.L).testTag("video-trim"),
+                // The handles reach the screen's edges, where the system's back gesture would take the drag.
+                modifier = Modifier.fillMaxWidth().systemGestureExclusion().padding(horizontal = Spacing.L)
+                    .testTag("video-trim"),
             )
             Text(
                 stringResource(R.string.attach_trim, clock(range.start.toLong()), clock(range.endInclusive.toLong())),

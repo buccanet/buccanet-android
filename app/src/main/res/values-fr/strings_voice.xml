@@ -15,4 +15,5 @@
     <string name="voice_close">Arrêter la lecture</string>
     <string name="voice_playing_in">Message vocal dans %1$s</string>
     <string name="voice_permission_refused">Buccanet a besoin du micro pour enregistrer. Autorisez-le dans Paramètres, puis Applications, Buccanet, Autorisations.</string>
+    <string name="voice_hold">Maintenez le micro pour enregistrer, et relâchez pour envoyer.</string>
 </resources>

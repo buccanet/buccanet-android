@@ -20,6 +20,9 @@ import kotlinx.coroutines.launch
 /** Where a voice message stands: none, held under the finger, locked hands free, or waiting in its preview. */
 enum class VoicePhase { IDLE, HOLDING, LOCKED, PREVIEW }
 
+/** The shortest press that sends a voice message. */
+private const val SHORTEST_MS = 1_000L
+
 /** How often the preview's position is read. */
 private const val PREVIEW_TICK_MS = 50L
 
@@ -70,10 +73,25 @@ class VoiceComposing(context: Context, private val scope: CoroutineScope) {
         if (phase == VoicePhase.HOLDING) phase = VoicePhase.LOCKED
     }
 
-    /** The finger left the button: an unlocked recording is sent, a locked one goes on. */
+    /** True for a moment after a press too short to record anything, to say the button is held. */
+    var tooShort by mutableStateOf(false)
+
+    /**
+     * The finger left the button: an unlocked recording is sent, a locked one goes on. A press shorter than a second
+     * records nothing worth sending, as a tap does, so it is thrown away with a word on holding the button.
+     */
     fun release(onSend: (VoiceTake) -> Unit) {
         if (phase != VoicePhase.HOLDING) return
-        finish(onSend)
+        val take = recorder.stop()
+        phase = VoicePhase.IDLE
+        if (take == null || take.durationMs < SHORTEST_MS) {
+            take?.file?.delete()
+            tooShort = true
+            onSettled()
+            return
+        }
+        onSend(take)
+        onSettled()
     }
 
     /** Ends the recording and sends it, or sends the take waiting in its preview. */

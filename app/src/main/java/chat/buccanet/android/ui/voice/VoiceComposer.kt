@@ -189,16 +189,17 @@ private fun LockHint(voice: VoiceComposing, lockAt: Float) {
     }
 }
 
-/** The word on a refused microphone, above the composer for a few seconds. */
+/** The word on a refused microphone, or on a press too short to record, above the composer for a few seconds. */
 @Composable
 fun VoiceNotice(voice: VoiceComposing, modifier: Modifier = Modifier) {
-    if (!voice.refused) return
-    LaunchedEffect(Unit) {
+    if (!voice.refused && !voice.tooShort) return
+    LaunchedEffect(voice.refused, voice.tooShort) {
         delay(NOTICE_MS)
         voice.refused = false
+        voice.tooShort = false
     }
     Text(
-        stringResource(R.string.voice_permission_refused),
+        stringResource(if (voice.refused) R.string.voice_permission_refused else R.string.voice_hold),
         modifier.padding(horizontal = Spacing.L, vertical = Spacing.XS).testTag("voice-permission"),
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.error,
