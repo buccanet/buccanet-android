@@ -88,6 +88,7 @@
         <item quantity="other">Transférer %d messages</item>
     </plurals>
     <string name="forward_search">Rechercher un salon</string>
+    <string name="forward_not_here">Ouvrez d\'abord ses photos, vidéos et fichiers. Ce téléphone les transfère une fois qu\'il les a.</string>
     <plurals name="forward_send">
         <item quantity="one">Envoyer à %d salon</item>
         <item quantity="many">Envoyer à %d salons</item>

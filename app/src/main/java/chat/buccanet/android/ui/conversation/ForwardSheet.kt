@@ -39,10 +39,19 @@ import chat.buccanet.android.ui.theme.ActionButton
 import chat.buccanet.android.ui.theme.Spacing
 import uniffi.buccanet_ffi.ChatMessage
 import uniffi.buccanet_ffi.RoomInfo
+import uniffi.buccanet_ffi.TransferState
+
+/**
+ * Whether this phone holds every attachment of a message, which forwarding sends again: the person's own always stay
+ * on it, and another member's arrive once opened.
+ */
+fun attachmentsHere(message: ChatMessage): Boolean =
+    message.own || message.attachments.all { it.state == TransferState.READY }
 
 /**
  * Forwards messages: the rooms the person may write in, most recent first, with a search over their names and as many
- * as wanted ticked. The send button names how many rooms, so nothing leaves by mistake.
+ * as wanted ticked. Photos, videos and files go with their caption; one not on this phone yet holds the send back and
+ * the sheet says why. The send button names how many rooms, so nothing leaves by mistake.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -61,6 +70,15 @@ fun ForwardSheet(session: Session, messages: List<ChatMessage>, onDismiss: () ->
         contentWindowInsets = { SheetInsets },
     ) {
         SheetTitle(pluralStringResource(R.plurals.forward_title, messages.size, messages.size))
+        val here = messages.all(::attachmentsHere)
+        if (!here) {
+            Text(
+                stringResource(R.string.forward_not_here),
+                Modifier.padding(horizontal = Spacing.L).testTag("forward-not-here"),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
         OutlinedTextField(
             state = query,
             modifier = Modifier.fillMaxWidth().padding(Spacing.L).testTag("forward-search"),
@@ -81,7 +99,7 @@ fun ForwardSheet(session: Session, messages: List<ChatMessage>, onDismiss: () ->
                 onDismiss()
                 session.launch { session.changes.forward(messages, targets) }
             },
-            enabled = chosen.isNotEmpty(),
+            enabled = chosen.isNotEmpty() && here,
             modifier = Modifier.fillMaxWidth().padding(Spacing.L).testTag("forward-send"),
         ) { Text(pluralStringResource(R.plurals.forward_send, chosen.size, chosen.size)) }
     }

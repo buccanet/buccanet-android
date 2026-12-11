@@ -85,6 +85,7 @@
         <item quantity="other">Forward %d messages</item>
     </plurals>
     <string name="forward_search">Search rooms</string>
+    <string name="forward_not_here">Open its photos, videos and files first. This phone forwards them once it holds them.</string>
     <plurals name="forward_send">
         <item quantity="one">Send to %d room</item>
         <item quantity="other">Send to %d rooms</item>
