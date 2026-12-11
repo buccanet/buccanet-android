@@ -70,7 +70,7 @@ private fun MessageSheetHost(session: Session, interaction: MessageInteraction, 
 
         is MessageSheet.Info -> InfoSheet(session, sheet.message, close)
 
-        is MessageSheet.Forward -> ForwardSheet(session, sheet.messages, close)
+        is MessageSheet.Forward -> ForwardSheet(session, sheet.messages, sheet.needsDownload, close)
 
         is MessageSheet.Pin -> PinDialog(
             onPin = { length ->

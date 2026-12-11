@@ -56,9 +56,21 @@ fun SelectionBar(interaction: MessageInteraction) {
                 style = MaterialTheme.typography.titleMedium,
             )
             val texts = selection.any { it.message.text.isNotBlank() && !it.message.deleted }
-            if (texts) BarAction(R.drawable.ic_copy, R.string.message_copy, "selection-copy", interaction::copySelection)
-            if (selection.any { it.actions?.forward == true }) {
-                BarAction(R.drawable.ic_forward, R.string.message_forward, "selection-forward", interaction::forwardSelection)
+            if (texts) {
+                BarAction(
+                    R.drawable.ic_copy,
+                    R.string.message_copy,
+                    "selection-copy",
+                    interaction::copySelection,
+                )
+            }
+            if (selection.any { it.actions.offersForward() }) {
+                BarAction(
+                    R.drawable.ic_forward,
+                    R.string.message_forward,
+                    "selection-forward",
+                    interaction::forwardSelection,
+                )
             }
             BarAction(R.drawable.ic_star_border, R.string.message_star, "selection-star", interaction::starSelection)
             BarAction(R.drawable.ic_delete, R.string.message_delete, "selection-delete", interaction::deleteSelection)
@@ -93,7 +105,10 @@ fun PinnedBar(pinned: List<Quote>, shown: Int, onShown: (Int) -> Unit, onJump: (
     val colors = MaterialTheme.colorScheme
     Row(
         Modifier.fillMaxWidth().background(colors.surfaceContainerLow)
-            .clickable { onJump(quote); onShown(index + 1) }
+            .clickable {
+                onJump(quote)
+                onShown(index + 1)
+            }
             .padding(horizontal = Spacing.L, vertical = Spacing.S).testTag("pinned-bar"),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.M),

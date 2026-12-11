@@ -62,7 +62,11 @@ private const val PICKED_SCALE = 1.3f
  * What a message's menu offers, in the order the menu lists them. Destructive and reporting actions come last,
  * apart from the others.
  */
-enum class MessageAction(@param:StringRes val label: Int, @param:DrawableRes val icon: Int, val apart: Boolean = false) {
+enum class MessageAction(
+    @param:StringRes val label: Int,
+    @param:DrawableRes val icon: Int,
+    val apart: Boolean = false,
+) {
     REPLY(R.string.message_reply, R.drawable.ic_reply),
     COPY(R.string.message_copy, R.drawable.ic_copy),
     FORWARD(R.string.message_forward, R.drawable.ic_forward),
@@ -78,12 +82,18 @@ enum class MessageAction(@param:StringRes val label: Int, @param:DrawableRes val
     REPORT(R.string.message_report, R.drawable.ic_flag, apart = true),
 }
 
+/**
+ * Whether Forward is offered: the core allows it now, or allows it once this device holds the message's attachments,
+ * which the forward sheet then says.
+ */
+fun MessageActions?.offersForward(): Boolean = this?.forward == true || this?.forwardNeedsDownload == true
+
 /** The actions a message offers now, from what the core allows on it. A message the core said nothing about copies. */
 fun offered(message: ChatMessage, allowed: MessageActions?): List<MessageAction> = buildList {
     val text = message.text.isNotBlank() && !message.deleted
     if (allowed?.reply == true) add(MessageAction.REPLY)
     if (text && allowed?.copy != false) add(MessageAction.COPY)
-    if (allowed?.forward == true) add(MessageAction.FORWARD)
+    if (allowed.offersForward()) add(MessageAction.FORWARD)
     if (!message.deleted && message.seq > 0UL) add(if (message.starred) MessageAction.UNSTAR else MessageAction.STAR)
     if (allowed?.pin == true) add(if (message.pinned) MessageAction.UNPIN else MessageAction.PIN)
     if (allowed?.edit == true) add(MessageAction.EDIT)
@@ -102,7 +112,10 @@ fun offered(message: ChatMessage, allowed: MessageActions?): List<MessageAction>
 fun ReactionBar(mine: String?, onReact: (String) -> Unit, onMore: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     Surface(shape = CircleShape, color = colors.surfaceContainerHigh, shadowElevation = 6.dp) {
-        Row(Modifier.padding(horizontal = Spacing.XS).testTag("reaction-bar"), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.padding(horizontal = Spacing.XS).testTag("reaction-bar"),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             QuickReactions.forEach { emoji -> QuickEmoji(emoji, emoji == mine, onReact) }
             IconButton(onClick = onMore, modifier = Modifier.testTag("reaction-more")) {
                 Icon(painterResource(R.drawable.ic_add_reaction), stringResource(R.string.message_more_reactions))
@@ -157,7 +170,13 @@ fun ActionCard(actions: List<MessageAction>, onAction: (MessageAction) -> Unit) 
 
 @Composable
 private fun ActionRow(action: MessageAction, onAction: (MessageAction) -> Unit) {
-    val ink = if (action == MessageAction.DELETE) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
+    val ink = if (action ==
+        MessageAction.DELETE
+    ) {
+        MaterialTheme.colorScheme.error
+    } else {
+        MaterialTheme.colorScheme.onSurface
+    }
     Row(
         Modifier.clickable { onAction(action) }.padding(horizontal = Spacing.L, vertical = Spacing.M)
             .testTag("action-${action.name.lowercase()}"),

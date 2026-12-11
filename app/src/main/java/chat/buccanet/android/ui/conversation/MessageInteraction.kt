@@ -22,7 +22,9 @@ sealed interface MessageSheet {
     class Emoji(val message: ChatMessage) : MessageSheet
     class Reactions(val message: ChatMessage) : MessageSheet
     class Info(val message: ChatMessage) : MessageSheet
-    class Forward(val messages: List<ChatMessage>) : MessageSheet
+
+    /** Messages to forward; [needsDownload] holds the send until this device has their attachments. */
+    class Forward(val messages: List<ChatMessage>, val needsDownload: Boolean) : MessageSheet
     class Pin(val message: ChatMessage) : MessageSheet
     class Delete(val messages: List<ChatMessage>, val forEveryone: Boolean) : MessageSheet
     class SelectText(val text: String) : MessageSheet
@@ -170,7 +172,8 @@ class MessageInteraction(
 
             MessageAction.COPY -> effects.copy(message.text)
 
-            MessageAction.FORWARD -> sheet = MessageSheet.Forward(listOf(message))
+            MessageAction.FORWARD ->
+                sheet = MessageSheet.Forward(listOf(message), target.actions?.forwardNeedsDownload == true)
 
             MessageAction.STAR, MessageAction.UNSTAR -> scope.launch { changes.star(message, !message.starred) }
 
@@ -220,7 +223,8 @@ class MessageInteraction(
     }
 
     fun forwardSelection() {
-        sheet = MessageSheet.Forward(selection.filter { it.actions?.forward == true }.map { it.message })
+        val chosen = selection.filter { it.actions.offersForward() }
+        sheet = MessageSheet.Forward(chosen.map { it.message }, chosen.any { it.actions?.forwardNeedsDownload == true })
         clearSelection()
     }
 
