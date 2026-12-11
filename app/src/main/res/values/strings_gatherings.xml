@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Polls and events in a room. -->
+<resources>
+    <string name="poll_new">New poll</string>
+    <string name="poll_question">Question</string>
+    <string name="poll_option">Option %1$d</string>
+    <string name="poll_add_option">Add an option</string>
+    <string name="poll_remove_option">Remove this option</string>
+    <string name="poll_multiple">Allow several answers</string>
+    <string name="poll_send">Send the poll</string>
+    <string name="poll_needs_question">Write the question.</string>
+    <string name="poll_needs_options">Write at least two options.</string>
+    <string name="poll_same_option">Two options say the same thing.</string>
+    <string name="poll_closed">This poll is closed.</string>
+    <string name="poll_pick_one">Choose one answer.</string>
+    <string name="poll_pick_several">Choose one or more answers.</string>
+    <plurals name="poll_voters">
+        <item quantity="one">%d person voted</item>
+        <item quantity="other">%d people voted</item>
+    </plurals>
+    <string name="poll_see_votes">See votes</string>
+    <string name="poll_close">Close the poll</string>
+    <string name="preview_poll">Poll: %1$s</string>
+
+    <string name="event_new">New event</string>
+    <string name="event_edit">Edit the event</string>
+    <string name="event_title">Title</string>
+    <string name="event_starts">Starts</string>
+    <string name="event_ends">Ends</string>
+    <string name="event_no_end">No end</string>
+    <string name="event_end_before">The end comes before the start.</string>
+    <string name="event_place">Place</string>
+    <string name="event_about">Description</string>
+    <string name="event_send">Send the event</string>
+    <string name="event_save">Save the changes</string>
+    <string name="event_cancelled">This event is cancelled.</string>
+    <string name="event_going">Going</string>
+    <string name="event_maybe">Maybe</string>
+    <string name="event_declined">Declined</string>
+    <string name="event_edit_short">Edit</string>
+    <string name="event_cancel">Cancel the event</string>
+    <string name="preview_event">Event: %1$s</string>
+    <string name="preview_voice">Voice message</string>
+    <string name="reminder_channel">Event reminders</string>
+    <string name="reminder_body">Starts at %1$s</string>
+</resources>

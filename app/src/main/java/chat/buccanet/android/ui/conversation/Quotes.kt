@@ -48,8 +48,11 @@ fun Quote.look(): QuoteLook = when {
 private fun plain(text: String) = parseMarkup(text).visible
 
 @Composable
-fun ChatMessage.quoteLook(): QuoteLook =
-    QuoteLook(authorName, plain(text).ifBlank { stringResource(R.string.message_attachment) }.lines().first(), gone = false)
+fun ChatMessage.quoteLook(): QuoteLook = QuoteLook(
+    authorName,
+    plain(text).ifBlank { stringResource(R.string.message_attachment) }.lines().first(),
+    gone = false,
+)
 
 /**
  * A compact quote: a coloured bar, the author, and one or two lines of the text, cut short. [onClick] jumps to the
@@ -90,7 +93,7 @@ fun QuoteCard(
     }
 }
 
-/** Over the composer: the message the next text answers, or the banner of an edit with its Cancel. */
+/** Over the composer: the message the next text answers or the banner of an edit, then the preview of its link. */
 @Composable
 fun ComposerContext(composition: Composition) {
     val accent = MaterialTheme.colorScheme.primary
@@ -99,14 +102,27 @@ fun ComposerContext(composition: Composition) {
     val space = Modifier.fillMaxWidth().padding(start = Spacing.S, end = Spacing.S, top = Spacing.S)
     when {
         editing != null -> EditBanner(editing, composition::cancelEdit, space.testTag("edit-banner"))
-        reply != null -> QuoteCard(reply.quoteLook(), accent, space.testTag("reply-card"), onClose = { composition.replyTo = null })
+
+        reply != null -> QuoteCard(
+            reply.quoteLook(),
+            accent,
+            space.testTag("reply-card"),
+            onClose = { composition.replyTo = null },
+        )
+    }
+    composition.preview?.let {
+        LinkCard(it, MaterialTheme.colorScheme.onSurface, space, onRemove = composition::dismissPreview)
     }
 }
 
 @Composable
 private fun EditBanner(message: ChatMessage, onCancel: () -> Unit, modifier: Modifier) {
     val accent = MaterialTheme.colorScheme.primary
-    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+    Row(
+        modifier,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.S),
+    ) {
         Icon(painterResource(R.drawable.ic_edit), null, tint = accent)
         Column(Modifier.weight(1f)) {
             Text(stringResource(R.string.message_editing), style = MaterialTheme.typography.labelLarge, color = accent)

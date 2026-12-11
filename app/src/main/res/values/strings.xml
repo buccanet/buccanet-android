@@ -28,7 +28,10 @@
     <string name="alert_join_body">Open %1$s to let them in or decline.</string>
     <string name="alert_join_body_unnamed">Open your room to let them in or decline.</string>
     <string name="alert_reaction">Reacted %1$s to “%2$s”</string>
-    <string name="alert_message_in_room">%1$s in %2$s</string>
+    <string name="alert_you">You</string>
+    <string name="alert_reply">Reply</string>
+    <string name="alert_not_sent">Not sent</string>
+    <string name="app_name_buccanet">Buccanet</string>
 
     <!-- Home -->
     <string name="home_tab_chats">Chats</string>
@@ -86,7 +89,7 @@
     <string name="conversation_live_typing">%1$s is typing</string>
     <string name="conversation_terminal_working">working on it</string>
     <string name="conversation_empty_title">No messages yet</string>
-    <string name="conversation_empty_body">Write the first one below. The + button makes an invite link for people and agents.</string>
+    <string name="conversation_empty_body">Write the first one below, or invite people and agents from the room’s menu.</string>
     <string name="conversation_unread">Unread messages</string>
     <string name="conversation_jump_newest">Go to the newest messages</string>
     <plurals name="conversation_new_messages">
@@ -96,7 +99,7 @@
     <string name="conversation_shared">Shared</string>
     <string name="conversation_placeholder">Message %1$s</string>
     <string name="conversation_send">Send</string>
-    <string name="conversation_invite">Invite to this room</string>
+    <string name="conversation_attach">Attach</string>
     <string name="conversation_message_actions">Message actions</string>
     <string name="conversation_copy">Copy</string>
     <string name="conversation_copied">Message copied.</string>

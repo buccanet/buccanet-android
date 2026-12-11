@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="voice_record">Maintenez pour enregistrer un message vocal</string>
+    <string name="voice_send">Envoyer le message vocal</string>
+    <string name="voice_slide_cancel">Glissez pour annuler</string>
+    <string name="voice_lock_hint">Glissez vers le haut pour enregistrer sans les mains</string>
+    <string name="voice_delete">Supprimer l’enregistrement</string>
+    <string name="voice_pause">Mettre l’enregistrement en pause</string>
+    <string name="voice_resume">Reprendre l’enregistrement</string>
+    <string name="voice_stop">Arrêter et écouter</string>
+    <string name="voice_play">Lire</string>
+    <string name="voice_pause_play">Pause</string>
+    <string name="voice_loading">Le message vocal arrive</string>
+    <string name="voice_speed">Vitesse %1$s</string>
+    <string name="voice_close">Arrêter la lecture</string>
+    <string name="voice_playing_in">Message vocal dans %1$s</string>
+    <string name="voice_permission_refused">Buccanet a besoin du micro pour enregistrer. Autorisez-le dans Paramètres, puis Applications, Buccanet, Autorisations.</string>
+</resources>

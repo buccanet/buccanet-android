@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Voice messages: recording, the preview, the bubble and the player outside the room. -->
+<resources>
+    <string name="voice_record">Hold to record a voice message</string>
+    <string name="voice_send">Send the voice message</string>
+    <string name="voice_slide_cancel">Slide to cancel</string>
+    <string name="voice_lock_hint">Slide up to record hands free</string>
+    <string name="voice_delete">Delete the recording</string>
+    <string name="voice_pause">Pause the recording</string>
+    <string name="voice_resume">Record on</string>
+    <string name="voice_stop">Stop and listen</string>
+    <string name="voice_play">Play</string>
+    <string name="voice_pause_play">Pause</string>
+    <string name="voice_loading">The voice message is on its way</string>
+    <string name="voice_speed">Speed %1$s</string>
+    <string name="voice_close">Stop playing</string>
+    <string name="voice_playing_in">Voice message in %1$s</string>
+    <string name="voice_permission_refused">Buccanet needs the microphone to record. Allow it in Settings, then Apps, Buccanet, Permissions.</string>
+</resources>

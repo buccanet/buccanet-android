@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import uniffi.buccanet_ffi.ChatMessage
+import uniffi.buccanet_ffi.LinkPreview
 import uniffi.buccanet_ffi.ClientEvent
 
 /** Messages read per page: the newest page when a room opens, then one more each time the person nears the top. */
@@ -25,7 +26,13 @@ private const val JUMP_PAGES = 4
  * A text the person sent, waiting for its turn in the outbox, the message it answers, and what happens if the phone
  * cannot keep it.
  */
-private class Queued(val roomId: String, val text: String, val replyTo: String?, val onRefused: (Throwable) -> Unit)
+private class Queued(
+    val roomId: String,
+    val text: String,
+    val replyTo: String?,
+    val preview: LinkPreview?,
+    val onRefused: (Throwable) -> Unit,
+)
 
 /** A change the relay refused: an edit brings its text back to the composer. */
 data class Refusal(val roomId: String, val messageId: String, val change: String, val text: String?, val reason: String)
@@ -56,18 +63,20 @@ class Conversations internal constructor(private val session: Session) {
     internal suspend fun runQueue() {
         for (queued in sends) {
             val instance = session.client ?: continue
-            val reply = queued.replyTo
-            runCatching {
-                session.core {
-                    if (reply == null) {
-                        instance.queueText(queued.roomId, queued.text)
-                    } else {
-                        instance.queueReply(queued.roomId, queued.text, reply)
-                    }
-                }
-            }
+            runCatching { session.core { queue(instance, queued) } }
                 .onSuccess { message -> took(message) }
                 .onFailure(queued.onRefused)
+        }
+    }
+
+    /** A text goes with its link's preview when it has one, as an answer when it answers a message. */
+    private suspend fun queue(instance: uniffi.buccanet_ffi.BuccanetClient, queued: Queued): ChatMessage {
+        val reply = queued.replyTo
+        val preview = queued.preview
+        return when {
+            preview != null -> instance.queueWithPreview(queued.roomId, queued.text, reply, preview)
+            reply != null -> instance.queueReply(queued.roomId, queued.text, reply)
+            else -> instance.queueText(queued.roomId, queued.text)
         }
     }
 
@@ -107,8 +116,14 @@ class Conversations internal constructor(private val session: Session) {
      * Puts a text in the outbox behind the ones sent before it, as an answer to [replyTo] when it names a message.
      * [onRefused] runs if the phone could not keep it.
      */
-    fun send(roomId: String, text: String, replyTo: String? = null, onRefused: (Throwable) -> Unit) {
-        sends.trySend(Queued(roomId, text, replyTo, onRefused))
+    fun send(
+        roomId: String,
+        text: String,
+        replyTo: String? = null,
+        preview: LinkPreview? = null,
+        onRefused: (Throwable) -> Unit,
+    ) {
+        sends.trySend(Queued(roomId, text, replyTo, preview, onRefused))
     }
 
     /**
@@ -144,6 +159,9 @@ class Conversations internal constructor(private val session: Session) {
         if (mutable.value?.takeIf { it.roomId == roomId }?.detached == true) open(roomId)
     }
 
+    /** Shows a message the person just put in the outbox by another way than a text, such as attachments. */
+    internal fun sent(message: ChatMessage) = took(message)
+
     /** Takes a message a change returned, in place of the one of its id. */
     internal fun changed(message: ChatMessage) {
         update(message.roomId) { it.changed(message) }
@@ -169,7 +187,10 @@ class Conversations internal constructor(private val session: Session) {
     suspend fun discard(message: ChatMessage) {
         val instance = session.client ?: return
         runCatching { session.core { instance.discardMessage(message.roomId, message.id) } }
-            .onSuccess { update(message.roomId) { it.discarded(message.id) }; session.roomsChanged() }
+            .onSuccess {
+                update(message.roomId) { it.discarded(message.id) }
+                session.roomsChanged()
+            }
             .onFailure(session::fail)
     }
 
@@ -190,19 +211,27 @@ class Conversations internal constructor(private val session: Session) {
     internal suspend fun apply(event: ClientEvent) {
         when (event) {
             is ClientEvent.Message -> took(event.message)
+
             is ClientEvent.Outgoing -> took(event.message)
+
             is ClientEvent.Delivery -> {
                 update(event.roomId) { it.delivered(event.deliveredSeq, event.readSeq) }
                 deliveryCount.update { it + 1 }
             }
+
             // Shared history lands before the newest messages, so the open room reads its newest page again.
             is ClientEvent.HistoryImported -> if (mutable.value?.roomId == event.roomId) open(event.roomId)
+
             is ClientEvent.MessageUpdated -> changed(event.message)
+
             is ClientEvent.MessagesRemoved -> removed(event.roomId, event.ids)
+
             is ClientEvent.Transfer -> update(event.roomId) {
                 it.transferred(event.messageId, event.attachmentId, event.done, event.total)
             }
+
             is ClientEvent.ChangeRefused -> refusals.tryEmit(event.refusal())
+
             else -> Unit
         }
     }

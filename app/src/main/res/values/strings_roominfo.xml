@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A room's details, its settings, and a member's safety number. -->
+<resources>
+    <string name="room_admins_only_bar">Only admins can send messages. You can still react, vote and answer events.</string>
+    <string name="room_info">Room details</string>
+    <string name="room_disappearing_mark">Messages disappear after %1$s</string>
+    <string name="info_photo">Room photo</string>
+    <string name="info_add_description">Add a description</string>
+    <string name="info_edit_description">Edit the description</string>
+    <string name="info_description">Description</string>
+    <string name="info_members">Members</string>
+    <string name="info_settings">Settings</string>
+    <string name="info_settings_admins">Only admins change these settings.</string>
+    <string name="info_everyone_writes">Every member sends messages</string>
+    <string name="info_admins_write">Only admins send messages</string>
+    <string name="info_disappearing">New messages disappear</string>
+    <string name="info_disappearing_off">Never</string>
+    <string name="info_history">New members receive earlier messages</string>
+    <string name="info_shared">Shared in this room</string>
+    <string name="info_shared_media">Photos and videos</string>
+    <string name="info_shared_files">Files</string>
+    <string name="info_shared_voice">Voice</string>
+    <string name="info_shared_links">Links</string>
+    <string name="info_shared_polls">Polls</string>
+    <string name="info_shared_none">Nothing yet.</string>
+
+    <string name="safety_title">Safety number</string>
+    <string name="safety_body">Compare these 60 digits with %1$s, side by side or on a call, or scan the code on their screen. The same digits mean your messages reach them and nobody else.</string>
+    <string name="safety_qr">The safety number as a QR code</string>
+    <string name="safety_scan">Scan their code</string>
+    <string name="safety_match">The codes match.</string>
+    <string name="safety_mismatch">The codes differ. Check you scanned this member.</string>
+    <string name="safety_verify">Mark as verified</string>
+    <string name="safety_unverify">Clear verified</string>
+    <string name="safety_verified">Verified</string>
+    <string name="member_report_note">Reporting sends this person’s name and the messages you choose to the relay’s operator for review. It blocks nobody.</string>
+    <string name="member_block_note">Blocking stops this person’s messages and invitations on all your devices.</string>
+    <string name="leave_room">Leave room</string>
+    <string name="leave_title">Leave %1$s?</string>
+    <string name="leave_body">You stop receiving its messages and can no longer write there. Its history leaves this phone. Coming back needs a new invitation.</string>
+    <string name="leave_confirm">Leave</string>
+</resources>

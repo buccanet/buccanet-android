@@ -17,9 +17,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SmallFloatingActionButton
+import androidx.compose.material3.Text
 import kotlinx.coroutines.delay
 import chat.buccanet.android.Timeline
 import chat.buccanet.android.ui.DateWords
@@ -86,7 +89,13 @@ fun MessageList(
     )
     Box(modifier) {
         Rows(list, rows, live, context, view)
-        JumpToNewest(follow, timeline.detached, view.onNewest, Modifier.align(Alignment.BottomEnd).padding(Spacing.L))
+        Column(
+            Modifier.align(Alignment.BottomEnd).padding(Spacing.L),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            room.firstUnreadMention?.let { MentionJump(onJump = { view.onMention(it) }) }
+            JumpToNewest(follow, timeline.detached, view.onNewest)
+        }
     }
 }
 
@@ -159,7 +168,13 @@ private fun rememberBubbleView(room: RoomInfo, handlers: MessageHandlers): Bubbl
  * Brings a message the person jumped to into the middle of the screen, then lets its highlight fade after a moment.
  */
 @Composable
-private fun ShowFocus(list: LazyListState, timeline: Timeline, rows: List<MessageRow>, liveRows: Int, onShown: () -> Unit) {
+private fun ShowFocus(
+    list: LazyListState,
+    timeline: Timeline,
+    rows: List<MessageRow>,
+    liveRows: Int,
+    onShown: () -> Unit,
+) {
     val focus = timeline.focus ?: return
     LaunchedEffect(focus, timeline.loaded) {
         val at = rows.indexOfFirst { it.message.id == focus }
@@ -169,6 +184,17 @@ private fun ShowFocus(list: LazyListState, timeline: Timeline, rows: List<Messag
         delay(FOCUS_MS)
         onShown()
     }
+}
+
+/** The way to the next message that names the person and that they have not read. */
+@Composable
+private fun MentionJump(onJump: () -> Unit) {
+    SmallFloatingActionButton(
+        onClick = onJump,
+        modifier = Modifier.padding(bottom = Spacing.S).testTag("jump-mention"),
+        containerColor = Buccanet.accents.action,
+        contentColor = Buccanet.accents.onAction,
+    ) { Text("@", style = MaterialTheme.typography.titleMedium) }
 }
 
 /** How long a message reached by a jump stays highlighted. */
@@ -204,4 +230,5 @@ data class ConversationView(
     val onOlder: suspend () -> Unit,
     val onFocusShown: () -> Unit,
     val onNewest: suspend () -> Unit,
+    val onMention: (String) -> Unit,
 )

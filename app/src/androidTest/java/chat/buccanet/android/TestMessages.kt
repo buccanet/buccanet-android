@@ -2,6 +2,7 @@ package chat.buccanet.android
 
 import androidx.compose.ui.geometry.Rect
 import chat.buccanet.android.ui.conversation.MessageHandlers
+import uniffi.buccanet_ffi.AttachmentView
 import uniffi.buccanet_ffi.ChatMessage
 import uniffi.buccanet_ffi.DeviceKind
 
@@ -34,6 +35,7 @@ fun testMessage(id: String, seq: ULong, own: Boolean = false, text: String = id)
     event = null,
     system = null,
     expiresAtMs = null,
+    linkPreview = null,
     unsupported = false,
 )
 
@@ -49,4 +51,13 @@ open class RecordingHandlers : MessageHandlers {
     override fun onQuote(message: ChatMessage) = Unit
     override fun onReactions(message: ChatMessage) = Unit
     override fun onMention(deviceId: String) = Unit
+    override fun onMedia(message: ChatMessage, attachment: AttachmentView) = Unit
+    override fun onCancel(message: ChatMessage, attachment: AttachmentView) = Unit
+    override fun onResume(message: ChatMessage, attachment: AttachmentView) = Unit
+    override fun onVote(message: ChatMessage, choices: List<Int>) = Unit
+    override fun onPollDetails(message: ChatMessage) = Unit
+    override fun onClosePoll(message: ChatMessage) = Unit
+    override fun onRsvp(message: ChatMessage, answer: uniffi.buccanet_ffi.RsvpAnswer) = Unit
+    override fun onEditEvent(message: ChatMessage) = Unit
+    override fun onCancelEvent(message: ChatMessage) = Unit
 }

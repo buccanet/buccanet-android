@@ -46,7 +46,9 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import chat.buccanet.android.R
 import kotlinx.coroutines.launch
+import uniffi.buccanet_ffi.AttachmentView
 import uniffi.buccanet_ffi.ChatMessage
+import uniffi.buccanet_ffi.RsvpAnswer
 import kotlin.math.roundToInt
 
 /** How far a bubble moves right before letting go answers it, and how far it may follow the finger at most. */
@@ -71,6 +73,15 @@ interface MessageHandlers {
     fun onQuote(message: ChatMessage)
     fun onReactions(message: ChatMessage)
     fun onMention(deviceId: String)
+    fun onMedia(message: ChatMessage, attachment: AttachmentView)
+    fun onCancel(message: ChatMessage, attachment: AttachmentView)
+    fun onResume(message: ChatMessage, attachment: AttachmentView)
+    fun onVote(message: ChatMessage, choices: List<Int>)
+    fun onPollDetails(message: ChatMessage)
+    fun onClosePoll(message: ChatMessage)
+    fun onRsvp(message: ChatMessage, answer: RsvpAnswer)
+    fun onEditEvent(message: ChatMessage)
+    fun onCancelEvent(message: ChatMessage)
 }
 
 /**
@@ -80,7 +91,12 @@ interface MessageHandlers {
  * this phone could not read, and a line of what happened in the room, take no gesture.
  */
 @Composable
-fun MessageGestures(message: ChatMessage, handlers: MessageHandlers, highlighted: Boolean, content: @Composable () -> Unit) {
+fun MessageGestures(
+    message: ChatMessage,
+    handlers: MessageHandlers,
+    highlighted: Boolean,
+    content: @Composable () -> Unit,
+) {
     if (message.unreadable || message.system != null) {
         content()
         return
@@ -99,7 +115,12 @@ fun MessageGestures(message: ChatMessage, handlers: MessageHandlers, highlighted
                 onDoubleTap = { if (!handlers.onTap(message)) handlers.onDoubleTap(message) },
             )
         }
-        .semantics { onLongClick(label) { open(); true } }
+        .semantics {
+            onLongClick(label) {
+                open()
+                true
+            }
+        }
     val tint = MaterialTheme.colorScheme.primary.copy(alpha = SELECTED_ALPHA)
     val marked = if (handlers.isSelected(message) || highlighted) Modifier.background(tint) else Modifier
     SwipeToReply(message, handlers, marked.testTag("message")) {
@@ -113,7 +134,12 @@ fun MessageGestures(message: ChatMessage, handlers: MessageHandlers, highlighted
  * stays a scroll, since the drag takes the gesture only once it is mostly horizontal.
  */
 @Composable
-private fun SwipeToReply(message: ChatMessage, handlers: MessageHandlers, modifier: Modifier, content: @Composable () -> Unit) {
+private fun SwipeToReply(
+    message: ChatMessage,
+    handlers: MessageHandlers,
+    modifier: Modifier,
+    content: @Composable () -> Unit,
+) {
     val density = LocalDensity.current
     val threshold = with(density) { ReplyThreshold.toPx() }
     val reach = with(density) { ReplyReach.toPx() }

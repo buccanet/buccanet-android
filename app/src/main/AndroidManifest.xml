@@ -4,6 +4,14 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- Join requests and messages reach the person as notifications. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Voice messages: the microphone, asked when the person first holds the button, and the earpiece at the ear. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- Saving a photo or video to the gallery before Android 10. -->
+    <uses-permission
+        android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+        android:maxSdkVersion="28" />
     <application
         android:name=".BuccanetApplication"
         android:label="Buccanet"
@@ -44,6 +52,24 @@
         <meta-data
             android:name="firebase_messaging_installation_id_enabled"
             android:value="true" />
+        <!-- Hands the camera a file to write a photo or video into, and other apps an attachment to share. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.files"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/shared_files" />
+        </provider>
+        <!-- Reply in a message notification sends through the outbox, the app started or not. -->
+        <receiver
+            android:name=".ReplyReceiver"
+            android:exported="false" />
+        <!-- A reminder before an event of the person's rooms. -->
+        <receiver
+            android:name=".ReminderReceiver"
+            android:exported="false" />
         <!-- Firebase pushes wake the app; the service runs one sync, so what arrived notifies. -->
         <service
             android:name=".BuccanetMessagingService"

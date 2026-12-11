@@ -31,6 +31,7 @@ private val LEVELS: List<Pair<NotificationLevel, Int>> = listOf(
     NotificationLevel.EVERY to R.string.members_notifications_every,
     NotificationLevel.TEN_MINUTES to R.string.members_notifications_ten_minutes,
     NotificationLevel.HOURLY to R.string.members_notifications_hourly,
+    NotificationLevel.MENTIONS to R.string.members_notifications_mentions,
     NotificationLevel.OFF to R.string.members_notifications_off,
 )
 

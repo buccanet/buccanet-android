@@ -103,6 +103,8 @@ dependencies {
     implementation("androidx.media3:media3-transformer:1.11.1")
     implementation("androidx.media3:media3-effect:1.11.1")
     implementation("androidx.media3:media3-common:1.11.1")
+    // The full screen viewer plays videos in Media3's PlayerView with its controls.
+    implementation("androidx.media3:media3-ui:1.11.1")
     // Push: Firebase Cloud Messaging wakes the closed app with an empty message (P4).
     implementation(platform("com.google.firebase:firebase-bom:35.3.0"))
     implementation("com.google.firebase:firebase-messaging")

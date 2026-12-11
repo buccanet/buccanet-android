@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Per room wallpapers and the colour of the person's own bubbles, kept on this device. -->
+<resources>
+    <string name="wallpaper_menu">Wallpaper</string>
+    <string name="wallpaper_title">Wallpaper and bubbles</string>
+    <string name="wallpaper_section">Wallpaper</string>
+    <string name="bubble_section">Your bubbles</string>
+    <string name="wallpaper_apply">Apply</string>
+    <string name="wallpaper_cancel">Cancel</string>
+    <string name="wallpaper_preview_day">Today</string>
+    <string name="wallpaper_preview_theirs">Is the plan ready?</string>
+    <string name="wallpaper_preview_mine">Yes, sending it now.</string>
+    <string name="wallpaper_none">None</string>
+    <string name="wallpaper_mist">Mist</string>
+    <string name="wallpaper_sand">Sand</string>
+    <string name="wallpaper_sage">Sage</string>
+    <string name="wallpaper_dawn">Dawn</string>
+    <string name="wallpaper_lagoon">Lagoon</string>
+    <string name="wallpaper_dusk">Dusk</string>
+    <string name="wallpaper_dots">Dots</string>
+    <string name="wallpaper_waves">Waves</string>
+    <string name="bubble_default">Default</string>
+    <string name="bubble_ocean">Ocean</string>
+    <string name="bubble_violet">Violet</string>
+    <string name="bubble_coral">Coral</string>
+    <string name="bubble_amber">Amber</string>
+    <string name="bubble_teal">Teal</string>
+    <string name="bubble_rose">Rose</string>
+</resources>

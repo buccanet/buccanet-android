@@ -21,6 +21,7 @@
     <string name="members_notifications_every">Every message</string>
     <string name="members_notifications_ten_minutes">At most one every 10 minutes</string>
     <string name="members_notifications_hourly">At most one an hour</string>
+    <string name="members_notifications_mentions">Only mentions and replies to me</string>
     <string name="members_notifications_off">Off</string>
     <string name="members_add_people_title">Add people to %1$s</string>
     <string name="members_add_people_all_in">Every contact is in this room.</string>

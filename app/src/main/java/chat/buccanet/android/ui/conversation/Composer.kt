@@ -10,13 +10,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.Text
@@ -42,6 +40,12 @@ import chat.buccanet.android.R
 import chat.buccanet.android.ui.theme.Buccanet
 import chat.buccanet.android.ui.theme.Spacing
 import uniffi.buccanet_ffi.RoomInfo
+import chat.buccanet.android.media.VoiceTake
+import chat.buccanet.android.ui.voice.MicButton
+import chat.buccanet.android.ui.voice.VoiceComposing
+import chat.buccanet.android.ui.voice.VoiceNotice
+import chat.buccanet.android.ui.voice.VoiceRecordingBar
+import androidx.compose.foundation.layout.RowScope
 
 internal val Keyboard = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences)
 
@@ -68,20 +72,51 @@ internal fun Modifier.sendsOnEnter(composition: Composition): Modifier = onPrevi
 }
 
 /**
- * Where the person writes. Everyday: a pill between the invite button and a green send button.
+ * Where the person writes. Everyday: a pill between the attach button and a green send button.
  * Terminal: a prompt that names the person and the room. [prompt] is the room's name in Everyday
  * and the `me@room` prompt in Terminal.
  */
 @Composable
-fun Composer(composition: Composition, room: RoomInfo, invites: Invites, prompt: String, modifier: Modifier = Modifier) {
+fun Composer(
+    composition: Composition,
+    room: RoomInfo,
+    sides: ComposerSides,
+    prompt: String,
+    modifier: Modifier = Modifier,
+) {
     Column(modifier) {
         Mentions(composition, room)
         ComposerContext(composition)
+        VoiceNotice(sides.voice)
         if (Buccanet.terminal) {
-            TerminalComposer(composition, invites, prompt, Modifier)
+            TerminalComposer(composition, sides, prompt, Modifier)
         } else {
-            EverydayComposer(composition, invites, prompt, Modifier)
+            EverydayComposer(composition, sides, prompt, Modifier)
         }
+    }
+}
+
+/** What sits beside the field: Attach on the start side, and the voice recorder that takes the send button's place. */
+class ComposerSides(val onAttach: () -> Unit, val voice: VoiceComposing, val onVoice: (VoiceTake) -> Unit)
+
+/** While a voice message is recorded it takes the field's place; the microphone stands in for Send while the field is blank. */
+@Composable
+private fun RowScope.FieldOrVoice(
+    composition: Composition,
+    sides: ComposerSides,
+    field: @Composable RowScope.() -> Unit,
+) {
+    if (sides.voice.active) VoiceRecordingBar(sides.voice, Modifier.weight(1f)) else field()
+}
+
+@Composable
+private fun SendOrMic(composition: Composition, sides: ComposerSides, send: @Composable () -> Unit) {
+    if (composition.ready &&
+        !sides.voice.active
+    ) {
+        send()
+    } else {
+        MicButton(sides.voice, sides.onVoice, Modifier.padding(bottom = ButtonLift))
     }
 }
 
@@ -95,7 +130,7 @@ private fun Mentions(composition: Composition, room: RoomInfo) {
 }
 
 @Composable
-private fun EverydayComposer(composition: Composition, invites: Invites, roomName: String, modifier: Modifier) {
+private fun EverydayComposer(composition: Composition, sides: ComposerSides, roomName: String, modifier: Modifier) {
     val accents = Buccanet.accents
     val colors = MaterialTheme.colorScheme
     Row(
@@ -104,23 +139,25 @@ private fun EverydayComposer(composition: Composition, invites: Invites, roomNam
         horizontalArrangement = Arrangement.spacedBy(Spacing.S),
     ) {
         FilledTonalIconButton(
-            onClick = invites::start,
-            modifier = Modifier.padding(bottom = ButtonLift).size(ButtonSize),
+            onClick = sides.onAttach,
+            modifier = Modifier.padding(bottom = ButtonLift).size(ButtonSize).testTag("attach"),
             colors = IconButtonDefaults.filledTonalIconButtonColors(
                 containerColor = colors.surfaceContainerHigh,
                 contentColor = colors.onSurface,
             ),
-        ) { InviteIcon(invites.busy) }
-        EverydayField(composition, roomName, Modifier.weight(1f))
-        FilledIconButton(
-            onClick = composition::send,
-            enabled = composition.ready,
-            modifier = Modifier.padding(bottom = ButtonLift).size(ButtonSize).testTag("send"),
-            colors = IconButtonDefaults.filledIconButtonColors(
-                containerColor = accents.action,
-                contentColor = accents.onAction,
-            ),
-        ) { Icon(painterResource(R.drawable.ic_send), stringResource(R.string.conversation_send)) }
+        ) { AttachIcon() }
+        FieldOrVoice(composition, sides) { EverydayField(composition, roomName, Modifier.weight(1f)) }
+        SendOrMic(composition, sides) {
+            FilledIconButton(
+                onClick = composition::send,
+                enabled = composition.ready,
+                modifier = Modifier.padding(bottom = ButtonLift).size(ButtonSize).testTag("send"),
+                colors = IconButtonDefaults.filledIconButtonColors(
+                    containerColor = accents.action,
+                    contentColor = accents.onAction,
+                ),
+            ) { Icon(painterResource(R.drawable.ic_send), stringResource(R.string.conversation_send)) }
+        }
     }
 }
 
@@ -151,7 +188,7 @@ private fun EverydayField(composition: Composition, roomName: String, modifier: 
 }
 
 @Composable
-private fun TerminalComposer(composition: Composition, invites: Invites, prompt: String, modifier: Modifier) {
+private fun TerminalComposer(composition: Composition, sides: ComposerSides, prompt: String, modifier: Modifier) {
     val colors = MaterialTheme.colorScheme
     val square = MaterialTheme.shapes.small
     val border = BorderStroke(1.dp, colors.primary)
@@ -163,29 +200,27 @@ private fun TerminalComposer(composition: Composition, invites: Invites, prompt:
             horizontalArrangement = Arrangement.spacedBy(Spacing.S),
         ) {
             OutlinedIconButton(
-                onClick = invites::start,
-                modifier = Modifier.padding(bottom = ButtonLift).size(ButtonSize),
+                onClick = sides.onAttach,
+                modifier = Modifier.padding(bottom = ButtonLift).size(ButtonSize).testTag("attach"),
                 shape = square,
                 border = border,
-            ) { InviteIcon(invites.busy) }
-            PromptField(composition, prompt, Modifier.weight(1f))
-            OutlinedIconButton(
-                onClick = composition::send,
-                enabled = composition.ready,
-                modifier = Modifier.padding(bottom = ButtonLift).size(ButtonSize).testTag("send"),
-                shape = square,
-                border = if (composition.ready) border else BorderStroke(1.dp, colors.outlineVariant),
-                colors = IconButtonDefaults.outlinedIconButtonColors(contentColor = colors.primary),
-            ) { Icon(painterResource(R.drawable.ic_send), stringResource(R.string.conversation_send)) }
+            ) { AttachIcon() }
+            FieldOrVoice(composition, sides) { PromptField(composition, prompt, Modifier.weight(1f)) }
+            SendOrMic(composition, sides) {
+                OutlinedIconButton(
+                    onClick = composition::send,
+                    enabled = composition.ready,
+                    modifier = Modifier.padding(bottom = ButtonLift).size(ButtonSize).testTag("send"),
+                    shape = square,
+                    border = if (composition.ready) border else BorderStroke(1.dp, colors.outlineVariant),
+                    colors = IconButtonDefaults.outlinedIconButtonColors(contentColor = colors.primary),
+                ) { Icon(painterResource(R.drawable.ic_send), stringResource(R.string.conversation_send)) }
+            }
         }
     }
 }
 
 @Composable
-private fun InviteIcon(busy: Boolean) {
-    if (busy) {
-        CircularProgressIndicator(Modifier.size(20.dp), color = LocalContentColor.current, strokeWidth = 2.dp)
-    } else {
-        Icon(painterResource(R.drawable.ic_add), stringResource(R.string.conversation_invite))
-    }
+private fun AttachIcon() {
+    Icon(painterResource(R.drawable.ic_add), stringResource(R.string.conversation_attach))
 }

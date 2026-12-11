@@ -2,12 +2,13 @@ package chat.buccanet.android
 
 import android.content.Intent
 import android.os.Bundle
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.fragment.app.FragmentActivity
 import chat.buccanet.android.ui.BuccanetApp
 
-class MainActivity : ComponentActivity() {
+/** The one screen of the app; a FragmentActivity, which the phone's unlock prompt for locked rooms needs. */
+class MainActivity : FragmentActivity() {
     private val app get() = application as BuccanetApplication
     private val session get() = app.session
 
@@ -19,7 +20,7 @@ class MainActivity : ComponentActivity() {
             openLink(intent)
             openRoom(intent)
         }
-        setContent { BuccanetApp(session, app.appearance) }
+        setContent { BuccanetApp(session, app.appearance, app.wallpapers) }
     }
 
     override fun onNewIntent(intent: Intent) {

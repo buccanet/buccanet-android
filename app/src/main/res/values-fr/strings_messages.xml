@@ -129,4 +129,5 @@
         <item quantity="many">%d jours</item>
         <item quantity="other">%d jours</item>
     </plurals>
+    <string name="link_preview_remove">Envoyer sans l’aperçu</string>
 </resources>

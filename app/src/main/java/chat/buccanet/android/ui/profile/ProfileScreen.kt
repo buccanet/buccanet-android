@@ -74,6 +74,7 @@ fun ProfileScreen(session: Session, onBack: () -> Unit) {
                     Text(stringResource(R.string.profile_remove_photo))
                 }
             }
+            PrivacySection(session)
             DeleteDeviceSection(session)
             LegalLinks(Modifier.padding(top = Spacing.S))
         }

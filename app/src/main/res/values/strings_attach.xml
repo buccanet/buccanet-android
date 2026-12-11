@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Attaching photos, videos and documents, and how attachments show in the conversation. -->
+<resources>
+    <string name="attach_gallery">Gallery</string>
+    <string name="attach_camera">Photo</string>
+    <string name="attach_video">Video</string>
+    <string name="attach_document">Document</string>
+    <string name="attach_poll">Poll</string>
+    <string name="attach_event">Event</string>
+    <string name="attach_close">Close without sending</string>
+    <string name="attach_rotate">Rotate</string>
+    <string name="attach_crop">Crop</string>
+    <string name="attach_draw">Draw</string>
+    <string name="attach_undo">Undo the last stroke</string>
+    <string name="attach_hd">HD</string>
+    <string name="attach_more">Add more</string>
+    <string name="attach_remove">Take out</string>
+    <string name="attach_caption">Add a caption</string>
+    <string name="attach_trim">From %1$s to %2$s</string>
+    <string name="attach_video_too_large">This video stays over 16 MB. Trim it shorter to send it.</string>
+
+    <string name="attachment_photo">Photo</string>
+    <string name="attachment_video">Video</string>
+    <string name="attachment_retry">Send again</string>
+    <string name="attachment_cancel">Stop sending</string>
+    <string name="attachment_no_app">No app on this phone opens this kind of file.</string>
+</resources>

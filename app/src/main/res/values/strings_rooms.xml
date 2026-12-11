@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Organizing and finding rooms: actions, the archive, filters, lists, search and locked rooms. -->
+<resources>
+    <string name="room_pin">Pin</string>
+    <string name="room_unpin">Unpin</string>
+    <string name="room_archive">Archive</string>
+    <string name="room_unarchive">Unarchive</string>
+    <string name="room_mark_read">Mark as read</string>
+    <string name="room_mark_unread">Mark as unread</string>
+    <string name="room_notifications">Notifications</string>
+    <string name="room_lists">Add to list</string>
+    <string name="room_lock">Lock</string>
+    <string name="room_unlock">Unlock</string>
+    <string name="room_mark_muted">Notifications reduced</string>
+    <string name="room_mark_pinned">Pinned</string>
+    <string name="room_mark_unread_dot">Marked unread</string>
+    <string name="room_locked_preview">Locked</string>
+
+    <string name="archive_title">Archived</string>
+    <string name="archive_keep">Keep chats archived</string>
+    <string name="archive_keep_body">A new message leaves an archived chat in the archive.</string>
+    <string name="archive_empty">No archived chats.</string>
+
+    <string name="filter_all">All</string>
+    <string name="filter_unread">Unread</string>
+    <string name="filter_groups">Groups</string>
+    <string name="filter_empty_title">Nothing here</string>
+    <string name="filter_empty_body">No chat matches this filter.</string>
+
+    <string name="lists_title">Lists</string>
+    <string name="lists_new">New list</string>
+    <string name="lists_name">Name</string>
+    <string name="lists_edit_title">Edit list</string>
+    <string name="lists_delete">Delete list</string>
+    <string name="lists_delete_note">Deleting a list keeps its chats.</string>
+
+    <string name="search_placeholder">Search</string>
+    <string name="search_rooms">Chats</string>
+    <string name="search_contacts">Contacts</string>
+    <string name="search_messages">Messages</string>
+    <string name="search_nothing">Nothing matches “%1$s”.</string>
+
+    <string name="lock_prompt_title">Unlock this chat</string>
+    <string name="lock_prompt_body">Use your fingerprint, face or screen lock.</string>
+    <string name="lock_room_title">This chat is locked</string>
+    <string name="lock_room_body">Its messages show after your phone’s unlock.</string>
+    <string name="lock_unlock">Unlock</string>
+    <string name="lock_needs_screen_lock">Set a screen lock on this phone to lock chats.</string>
+    <string name="alert_locked_message">New message</string>
+
+    <string name="room_search">Search in this chat</string>
+    <string name="room_search_placeholder">Search this chat</string>
+    <string name="room_search_close">Close search</string>
+    <string name="room_search_none">No match</string>
+    <string name="room_search_of">%1$d of %2$d</string>
+    <string name="room_search_older">Older match</string>
+    <string name="room_search_newer">Newer match</string>
+    <string name="room_search_date">Go to a date</string>
+    <string name="room_search_go">Go</string>
+    <string name="room_search_date_none">This chat has no message to show for that date.</string>
+    <string name="room_search_date_nearest">No message that day. This is the nearest one.</string>
+    <string name="room_mark_mention">You were mentioned</string>
+</resources>

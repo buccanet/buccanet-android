@@ -51,6 +51,11 @@ import chat.buccanet.android.ui.theme.Buccanet
 import chat.buccanet.android.ui.theme.Spacing
 import chat.buccanet.android.ui.theme.presetCase
 import chat.buccanet.android.ui.theme.Wordmark
+import chat.buccanet.android.ui.rooms.RoomRoutes
+import chat.buccanet.android.ui.voice.MiniPlayer
+import chat.buccanet.android.ui.rooms.RoomsPane
+import chat.buccanet.android.ui.rooms.SearchRoutes
+import uniffi.buccanet_ffi.Contact
 
 enum class HomeTab(@param:StringRes val label: Int, @param:DrawableRes val icon: Int) {
     CHATS(R.string.home_tab_chats, R.drawable.ic_chats),
@@ -74,6 +79,9 @@ class HomeRoutes(
     val onProfile: () -> Unit,
     val onAddFriend: () -> Unit,
     val onStarred: () -> Unit,
+    val onArchive: () -> Unit,
+    val onMessage: (String, String) -> Unit,
+    val onContact: (Contact) -> Unit,
     val rooms: RoomListPosition,
 )
 
@@ -98,24 +106,58 @@ fun Home(session: Session, routes: HomeRoutes, tab: HomeTab, onTab: (HomeTab) ->
             )
             HomeBar(tab, state.ownFace(), connectionLine(session), actions)
         },
-        bottomBar = { HomeNavigation(tab, onSelect = onTab) },
+        bottomBar = {
+            Column {
+                VoiceBar(session, state, routes.onMessage)
+                HomeNavigation(tab, onSelect = onTab)
+            }
+        },
         floatingActionButton = { if (tab == HomeTab.CHATS) NewRoomButton(onClick = { creating = true }) },
         snackbarHost = { NoticeHost(session) },
     ) { padding ->
         Box(Modifier.padding(padding).consumeWindowInsets(padding).fillMaxSize()) {
             when (tab) {
-                HomeTab.CHATS -> RoomsPane(session, routes.rooms, routes.onOpen, onDevices = { onTab(HomeTab.DEVICES) })
+                HomeTab.CHATS -> RoomsPane(
+                    session,
+                    routes.rooms,
+                    roomRoutes(routes, onDevices = { onTab(HomeTab.DEVICES) }),
+                )
+
                 HomeTab.CONTACTS -> ContactsPane(session, routes.onOpen, routes.onAddFriend)
+
                 HomeTab.DEVICES -> DevicesPane(session)
             }
         }
     }
     LinkDialog(session, dialog, onDismiss = { dialog = null })
     if (creating) {
-        NewRoomDialog(session, onDismiss = { creating = false }, onCreated = { creating = false; routes.onOpen(it) })
+        NewRoomDialog(session, onDismiss = { creating = false }, onCreated = {
+            creating = false
+            routes.onOpen(it)
+        })
     }
     if (appearance) AppearanceDialog(onDismiss = { appearance = false })
 }
+
+/** The voice message playing, outside its room: a tap goes back to it. */
+@Composable
+fun VoiceBar(session: Session, state: SessionState, onOpen: (String, String) -> Unit, hereRoom: String? = null) {
+    val playback by session.voice.playback.collectAsState()
+    if (playback == null || playback?.roomId == hereRoom) return
+    val untitled = stringResource(R.string.rooms_untitled)
+    MiniPlayer(
+        session.voice,
+        title = { roomId -> state.rooms.firstOrNull { it.roomId == roomId }?.displayName(state.contacts) ?: untitled },
+        onOpen = onOpen,
+    )
+}
+
+private fun roomRoutes(routes: HomeRoutes, onDevices: () -> Unit) = RoomRoutes(
+    onOpen = routes.onOpen,
+    onDevices = onDevices,
+    onArchive = routes.onArchive,
+    search = SearchRoutes(onRoom = routes.onOpen, onContact = routes.onContact, onMessage = routes.onMessage),
+)
 
 /** Takes a link the app was opened with, and a notification's request for the Devices tab. */
 @Composable
@@ -195,12 +237,18 @@ private fun HomeMenu(actions: HomeActions) {
         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.home_starred)) },
-                onClick = { menu = false; actions.onStarred() },
+                onClick = {
+                    menu = false
+                    actions.onStarred()
+                },
                 modifier = Modifier.testTag("starred-messages"),
             )
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.home_appearance)) },
-                onClick = { menu = false; actions.onAppearance() },
+                onClick = {
+                    menu = false
+                    actions.onAppearance()
+                },
                 modifier = Modifier.testTag("appearance"),
             )
         }

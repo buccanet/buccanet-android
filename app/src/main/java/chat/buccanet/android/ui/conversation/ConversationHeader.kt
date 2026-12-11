@@ -34,6 +34,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.size
 import chat.buccanet.android.R
 import chat.buccanet.android.Session
 import chat.buccanet.android.ui.FaceStack
@@ -55,6 +56,9 @@ class HeaderActions(
     val onInvite: () -> Unit,
     val onAddPeople: (() -> Unit)?,
     val onAppearance: () -> Unit,
+    val onSearch: () -> Unit,
+    val onInfo: () -> Unit,
+    val onWallpaper: () -> Unit,
 )
 
 /** The line under the room name: the link to the relay while it is down, then who is typing, then the members. */
@@ -102,7 +106,9 @@ fun ConversationHeader(room: RoomInfo, title: String, line: HeaderLine, actions:
                     Icon(painterResource(R.drawable.ic_back), stringResource(R.string.conversation_back))
                 }
                 RoomTitle(
-                    room, title, line,
+                    room,
+                    title,
+                    line,
                     Modifier.align(Alignment.TopCenter).padding(horizontal = SideSlot)
                         .clickable(
                             role = Role.Button,
@@ -112,7 +118,7 @@ fun ConversationHeader(room: RoomInfo, title: String, line: HeaderLine, actions:
                         .padding(horizontal = Spacing.XS, vertical = Spacing.XXS),
                 )
                 Row(Modifier.align(Alignment.TopEnd)) {
-                    MembersButton(room, terminal, actions.onMembers)
+                    MembersButton(room, terminal, actions.onMembers, actions.onInfo)
                     MoreMenu(actions)
                 }
             }
@@ -131,14 +137,7 @@ private fun RoomTitle(room: RoomInfo, title: String, line: HeaderLine, modifier:
         verticalArrangement = Arrangement.spacedBy(Spacing.XXS),
     ) {
         if (!terminal) FaceStack(room.members.distinctBy { it.personId ?: it.deviceId }.map { it.face() })
-        Text(
-            title,
-            Modifier.padding(top = Spacing.XS).semantics { heading() },
-            style = if (terminal) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            textAlign = TextAlign.Center,
-        )
+        TitleLine(room, title)
         val colors = MaterialTheme.colorScheme
         Text(
             line.text,
@@ -152,11 +151,41 @@ private fun RoomTitle(room: RoomInfo, title: String, line: HeaderLine, modifier:
     }
 }
 
+/** The room's name, with a timer beside it when its messages disappear. */
 @Composable
-private fun MembersButton(room: RoomInfo, terminal: Boolean, onMembers: () -> Unit) {
+private fun TitleLine(room: RoomInfo, title: String) {
+    val terminal = Buccanet.terminal
+    Row(
+        Modifier.padding(top = Spacing.XS),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.XS),
+    ) {
+        if (room.disappearingSecs > 0u) {
+            val words =
+                stringResource(R.string.room_disappearing_mark, disappearingWords(room.disappearingSecs.toInt()))
+            Icon(
+                painterResource(R.drawable.ic_timer),
+                words,
+                Modifier.size(18.dp).testTag("header-timer"),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Text(
+            title,
+            Modifier.weight(1f, fill = false).semantics { heading() },
+            style = if (terminal) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+@Composable
+private fun MembersButton(room: RoomInfo, terminal: Boolean, onMembers: () -> Unit, onInfo: () -> Unit) {
     if (!terminal) {
-        IconButton(onClick = onMembers, modifier = Modifier.testTag("members")) {
-            Icon(painterResource(R.drawable.ic_info), stringResource(R.string.conversation_members_details))
+        IconButton(onClick = onInfo, modifier = Modifier.testTag("room-info-open")) {
+            Icon(painterResource(R.drawable.ic_info), stringResource(R.string.room_info))
         }
         return
     }
@@ -179,23 +208,51 @@ private fun MoreMenu(actions: HeaderActions) {
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             DropdownMenuItem(
+                text = { Text(stringResource(R.string.room_search)) },
+                onClick = {
+                    open = false
+                    actions.onSearch()
+                },
+                modifier = Modifier.testTag("room-search-open"),
+            )
+            DropdownMenuItem(
                 text = { Text(stringResource(R.string.conversation_members)) },
-                onClick = { open = false; actions.onMembers() },
+                onClick = {
+                    open = false
+                    actions.onMembers()
+                },
             )
             actions.onAddPeople?.let { onAddPeople ->
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.conversation_add_people)) },
-                    onClick = { open = false; onAddPeople() },
+                    onClick = {
+                        open = false
+                        onAddPeople()
+                    },
                     modifier = Modifier.testTag("add-people"),
                 )
             }
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.conversation_invite_people)) },
-                onClick = { open = false; actions.onInvite() },
+                onClick = {
+                    open = false
+                    actions.onInvite()
+                },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.wallpaper_menu)) },
+                onClick = {
+                    open = false
+                    actions.onWallpaper()
+                },
+                modifier = Modifier.testTag("wallpaper-open"),
             )
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.conversation_appearance)) },
-                onClick = { open = false; actions.onAppearance() },
+                onClick = {
+                    open = false
+                    actions.onAppearance()
+                },
             )
         }
     }

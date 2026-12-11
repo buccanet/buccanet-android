@@ -1,0 +1,190 @@
+package chat.buccanet.android.ui.roominfo
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.dp
+import chat.buccanet.android.R
+import chat.buccanet.android.Session
+import chat.buccanet.android.ui.Avatar
+import chat.buccanet.android.ui.contacts.BlockDialog
+import chat.buccanet.android.ui.contacts.blockPerson
+import chat.buccanet.android.ui.conversation.SheetInsets
+import chat.buccanet.android.ui.face
+import chat.buccanet.android.ui.friends.QrCode
+import chat.buccanet.android.ui.friends.qrMatrix
+import chat.buccanet.android.ui.friends.scanCode
+import chat.buccanet.android.ui.report.ReportSheet
+import chat.buccanet.android.ui.report.reportTarget
+import chat.buccanet.android.ui.theme.Spacing
+import kotlinx.coroutines.launch
+import uniffi.buccanet_ffi.MemberInfo
+
+/** The digits of a safety number in groups of five, three groups to a line, as both sides read them aloud. */
+fun safetyGroups(number: String): List<String> = number.filter(Char::isDigit).chunked(5)
+
+/**
+ * One member of the room: who it is, its safety number in 12 groups with a QR code the other side scans, Mark as
+ * verified, then Block and Report apart, each saying what it does before it does it.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun MemberSheet(session: Session, roomId: String, member: MemberInfo, onDismiss: () -> Unit) {
+    var reporting by remember { mutableStateOf(false) }
+    var blocking by remember { mutableStateOf(false) }
+    val resources = LocalResources.current
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        contentWindowInsets = { SheetInsets },
+    ) {
+        Column(
+            Modifier.verticalScroll(rememberScrollState()).padding(Spacing.L).testTag("member-sheet"),
+            verticalArrangement = Arrangement.spacedBy(Spacing.M),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Spacing.M),
+            ) {
+                Avatar(member.face(), 56.dp)
+                Column(Modifier.weight(1f)) {
+                    Text(member.name, style = MaterialTheme.typography.titleLarge)
+                    if (member.admin) {
+                        Text(
+                            stringResource(R.string.members_status_admin),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                if (member.verified) {
+                    Icon(
+                        painterResource(R.drawable.ic_verified),
+                        stringResource(R.string.safety_verified),
+                        tint = MaterialTheme.colorScheme.primary,
+                    )
+                }
+            }
+            if (!member.own) SafetyNumber(session, member)
+            if (!member.own) Apart(member, onReport = { reporting = true }, onBlock = { blocking = true })
+        }
+    }
+    if (reporting) ReportSheet(session, member.reportTarget(roomId), onDismiss = { reporting = false })
+    val person = member.personId
+    if (blocking && person != null) {
+        BlockDialog(member.name, onDismiss = { blocking = false }, onBlock = {
+            blocking = false
+            session.launch {
+                runCatching { session.blockPerson(person, member.name, resources) }.onFailure(session::fail)
+            }
+        })
+    }
+}
+
+/** The 60 digits, the QR code of them, a scan of the other side's code, and the verified mark. */
+@Composable
+private fun SafetyNumber(session: Session, member: MemberInfo) {
+    val number by produceState<String?>(null, member.deviceId) {
+        value = session.gatherings.safetyNumber(member.deviceId)
+    }
+    val digits = number ?: return
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var scanned by remember { mutableStateOf<Boolean?>(null) }
+    Text(stringResource(R.string.safety_title), style = MaterialTheme.typography.titleMedium)
+    Text(
+        stringResource(R.string.safety_body, member.name),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    safetyGroups(digits).chunked(3).forEach { line ->
+        Text(
+            line.joinToString("   "),
+            Modifier.fillMaxWidth().testTag("safety-digits"),
+            fontFamily = FontFamily.Monospace,
+            style = MaterialTheme.typography.titleMedium,
+        )
+    }
+    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        QrCode(
+            remember(digits) { qrMatrix(digits) },
+            stringResource(R.string.safety_qr),
+            Modifier.size(200.dp).testTag("safety-qr"),
+        )
+    }
+    scanned?.let { same ->
+        Text(
+            stringResource(if (same) R.string.safety_match else R.string.safety_mismatch),
+            color = if (same) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+        )
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+        OutlinedButton(
+            onClick = {
+                scope.launch {
+                    scanned = scanCode(context)?.filter(Char::isDigit)?.let { it == digits.filter(Char::isDigit) }
+                }
+            },
+            modifier = Modifier.testTag("safety-scan"),
+        ) {
+            Text(stringResource(R.string.safety_scan))
+        }
+        val words = if (member.verified) R.string.safety_unverify else R.string.safety_verify
+        OutlinedButton(
+            onClick = { scope.launch { session.gatherings.verify(member.deviceId, !member.verified) } },
+            modifier = Modifier.testTag("safety-verify"),
+        ) {
+            Text(stringResource(words))
+        }
+    }
+}
+
+/** Report and Block, apart from each other: reporting tells the relay's operator, blocking stops the person here. */
+@Composable
+private fun Apart(member: MemberInfo, onReport: () -> Unit, onBlock: () -> Unit) {
+    Text(
+        stringResource(R.string.member_report_note),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    TextButton(onClick = onReport, modifier = Modifier.testTag("member-sheet-report")) {
+        Text(stringResource(R.string.members_report), color = MaterialTheme.colorScheme.error)
+    }
+    if (member.personId == null) return
+    Text(
+        stringResource(R.string.member_block_note),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    TextButton(onClick = onBlock, modifier = Modifier.testTag("member-sheet-block")) {
+        Text(stringResource(R.string.common_block), color = MaterialTheme.colorScheme.error)
+    }
+}

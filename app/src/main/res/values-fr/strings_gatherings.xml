@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="poll_new">Nouveau sondage</string>
+    <string name="poll_question">Question</string>
+    <string name="poll_option">Option %1$d</string>
+    <string name="poll_add_option">Ajouter une option</string>
+    <string name="poll_remove_option">Retirer cette option</string>
+    <string name="poll_multiple">Permettre plusieurs réponses</string>
+    <string name="poll_send">Envoyer le sondage</string>
+    <string name="poll_needs_question">Écrivez la question.</string>
+    <string name="poll_needs_options">Écrivez au moins deux options.</string>
+    <string name="poll_same_option">Deux options disent la même chose.</string>
+    <string name="poll_closed">Ce sondage est clos.</string>
+    <string name="poll_pick_one">Choisissez une réponse.</string>
+    <string name="poll_pick_several">Choisissez une ou plusieurs réponses.</string>
+    <plurals name="poll_voters">
+        <item quantity="one">%d personne a voté</item>
+        <item quantity="many">%d personnes ont voté</item>
+        <item quantity="other">%d personnes ont voté</item>
+    </plurals>
+    <string name="poll_see_votes">Voir les votes</string>
+    <string name="poll_close">Clore le sondage</string>
+    <string name="preview_poll">Sondage : %1$s</string>
+
+    <string name="event_new">Nouvel événement</string>
+    <string name="event_edit">Modifier l’événement</string>
+    <string name="event_title">Titre</string>
+    <string name="event_starts">Début</string>
+    <string name="event_ends">Fin</string>
+    <string name="event_no_end">Sans fin</string>
+    <string name="event_end_before">La fin arrive avant le début.</string>
+    <string name="event_place">Lieu</string>
+    <string name="event_about">Description</string>
+    <string name="event_send">Envoyer l’événement</string>
+    <string name="event_save">Enregistrer les modifications</string>
+    <string name="event_cancelled">Cet événement est annulé.</string>
+    <string name="event_going">J’y vais</string>
+    <string name="event_maybe">Peut-être</string>
+    <string name="event_declined">Je n’y vais pas</string>
+    <string name="event_edit_short">Modifier</string>
+    <string name="event_cancel">Annuler l’événement</string>
+    <string name="preview_event">Événement : %1$s</string>
+    <string name="preview_voice">Message vocal</string>
+    <string name="reminder_channel">Rappels d’événements</string>
+    <string name="reminder_body">Commence à %1$s</string>
+</resources>

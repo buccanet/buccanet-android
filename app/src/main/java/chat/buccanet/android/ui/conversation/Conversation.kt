@@ -17,9 +17,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.activity.compose.BackHandler
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -27,7 +26,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -39,19 +37,19 @@ import androidx.compose.ui.unit.dp
 import chat.buccanet.android.R
 import chat.buccanet.android.Session
 import chat.buccanet.android.SessionState
-import chat.buccanet.android.ui.InviteDialog
+import chat.buccanet.android.ui.VoiceBar
 import chat.buccanet.android.ui.NoticeHost
-import chat.buccanet.android.ui.appearance.AppearanceDialog
 import chat.buccanet.android.ui.displayName
 import chat.buccanet.android.ui.joinCards
-import chat.buccanet.android.ui.report.ReportSheet
-import chat.buccanet.android.ui.report.ReportTarget
+import chat.buccanet.android.ui.lock.LockedRoom
+import chat.buccanet.android.ui.wallpaper.LocalRoomLook
+import chat.buccanet.android.ui.wallpaper.LocalWallpapers
+import chat.buccanet.android.ui.wallpaper.RoomBackground
+import chat.buccanet.android.ui.wallpaper.rememberRoomLook
+import chat.buccanet.android.ui.lock.SecureWindow
 import chat.buccanet.android.ui.theme.Buccanet
 import chat.buccanet.android.ui.theme.Spacing
 import uniffi.buccanet_ffi.RoomInfo
-
-/** The sheets and dialogs a conversation opens over itself. */
-private enum class Overlay { MEMBERS, ADD_PEOPLE, APPEARANCE }
 
 /**
  * One room: the header, the people asking to join, the conversation and the composer. The room opens on the history
@@ -63,44 +61,84 @@ fun Conversation(session: Session, roomId: String, onBack: () -> Unit) {
     val found = state.rooms.firstOrNull { it.roomId == roomId }
     LeaveWhenGone(present = found != null, onBack = onBack)
     val room = found ?: return
+    val unlocked by session.organizer.unlocked.collectAsState()
+    SecureWindow(room.locked)
+    if (room.locked && roomId !in unlocked) {
+        LockedRoom(onBack, onUnlocked = { session.organizer.unlocked(roomId) })
+        return
+    }
+    val look = LocalWallpapers.current?.let { rememberRoomLook(it, roomId) }
+    CompositionLocalProvider(
+        LocalMediaFiles provides session.media,
+        LocalVoicePlayer provides session.voice,
+        LocalRoomLook provides look,
+    ) { OpenRoom(session, state, room, onBack) }
+}
+
+/** The room once it may show: its history, header, composer and the sheets they open. */
+@Composable
+private fun OpenRoom(session: Session, state: SessionState, room: RoomInfo, onBack: () -> Unit) {
+    val roomId = room.roomId
     val timeline by session.conversations.timeline.collectAsState()
-    val composition = rememberComposition(session, roomId, room.draft)
-    val invites = rememberInvites(session, roomId)
-    var overlay by remember { mutableStateOf<Overlay?>(null) }
-    var reporting by remember { mutableStateOf<ReportTarget?>(null) }
+    val screen = rememberRoomScreen(session, room)
     OpenTimeline(session, roomId)
-    TakeRequestedMessage(session, roomId, state.requestedMessage, timeline?.takeIf { it.roomId == roomId }?.loaded == true)
+    TakeRequestedMessage(
+        session,
+        roomId,
+        state.requestedMessage,
+        timeline?.takeIf { it.roomId == roomId }?.loaded == true,
+    )
     LaunchedEffect(roomId, room.lastSeq) { session.markRead(roomId) }
+    QueueNextVoice(session, timeline)
     val title = room.displayName(state.contacts) ?: stringResource(R.string.conversation_untitled)
     val live = liveMembers(room, state.activity[roomId].orEmpty())
-    val actions = headerActions(room, invites, onBack, onOverlay = { overlay = it })
-    val undo = remember { SnackbarHostState() }
-    val interaction = rememberInteraction(session, room, composition, undo, onReport = { reporting = it })
-    val view = conversationView(session, roomId, state.myName, interaction)
+    val look = HeaderLook(title, headerActions(room, screen.invites, onBack, onOverlay = { screen.overlay = it }), live)
+    val view = conversationView(session, roomId, state.myName, screen.interaction)
     // The composer is the bottom bar, so a notice shows above it and the keyboard lifts both.
     Scaffold(
-        topBar = { ConversationTop(session, room, HeaderLook(title, actions, live), interaction) },
+        topBar = { RoomTop(session, room, look, screen) },
         bottomBar = {
             val prompt = if (Buccanet.terminal) prompt(state.myName, title) else title
-            val insets = WindowInsets.navigationBars.union(WindowInsets.ime)
-            Composer(composition, room, invites, prompt, Modifier.windowInsetsPadding(insets))
+            RoomBottom(session, room, screen, prompt)
         },
-        snackbarHost = { Snackbars(session, undo) },
+        snackbarHost = { Snackbars(session, screen.undo) },
         containerColor = MaterialTheme.colorScheme.background,
     ) { padding ->
         ConversationBody(
             Modifier.padding(padding).consumeWindowInsets(padding).fillMaxSize(),
-            cards = { JoinCards(session, state, roomId, onMore = { overlay = Overlay.MEMBERS }) },
+            cards = { JoinCards(session, state, roomId, onMore = { screen.overlay = Overlay.MEMBERS }) },
             list = { top ->
                 val shown = timeline?.takeIf { it.roomId == roomId } ?: return@ConversationBody
-                MessageList(shown, room, live.filter { it.working }, view.copy(top = top), Modifier.fillMaxSize())
+                val working = live.filter { it.working }
+                RoomBackground(LocalRoomLook.current, Modifier.fillMaxSize()) {
+                    MessageList(shown, room, working, view.copy(top = top), Modifier.fillMaxSize())
+                }
             },
         )
     }
-    MessageOverlays(session, interaction, onMember = { overlay = Overlay.MEMBERS })
-    Overlays(session, room, title, overlay, onDismiss = { overlay = null })
-    invites.link?.let { link -> InviteDialog(link, onDismiss = { invites.link = null }) }
-    reporting?.let { target -> ReportSheet(session, target, onDismiss = { reporting = null }) }
+    MessageOverlays(session, screen.interaction, onMember = { screen.member = it })
+    RoomOverlays(session, room, title, screen)
+}
+
+/** The search bar while searching, else the header and pins, or the selection's bar. */
+@Composable
+private fun RoomTop(session: Session, room: RoomInfo, look: HeaderLook, screen: RoomScreen) {
+    if (screen.overlay == Overlay.SEARCH) {
+        RoomSearchBar(session, room.roomId, onClose = { screen.overlay = null })
+    } else {
+        ConversationTop(session, room, look, screen.interaction)
+    }
+}
+
+/** The composer, or why the person cannot write when only admins do. */
+@Composable
+private fun RoomBottom(session: Session, room: RoomInfo, screen: RoomScreen, prompt: String) {
+    val insets = Modifier.windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime))
+    if (!room.mayWrite) {
+        AdminsOnlyBar(insets)
+        return
+    }
+    Composer(screen.composition, room, screen.sides(session, room.roomId), prompt, insets)
 }
 
 /** What the header shows: the room's title, what its controls open, and who is busy. */
@@ -116,6 +154,13 @@ private fun ConversationTop(session: Session, room: RoomInfo, look: HeaderLook, 
     Column {
         ConversationHeader(room, look.title, headerLine(session, room, look.live), look.actions)
         Pins(session, room)
+        val state by session.state.collectAsState()
+        VoiceBar(
+            session,
+            state,
+            onOpen = { roomId, messageId -> session.show(roomId, messageId) },
+            hereRoom = room.roomId,
+        )
     }
 }
 
@@ -136,6 +181,9 @@ private fun headerActions(room: RoomInfo, invites: Invites, onBack: () -> Unit, 
         onInvite = invites::start,
         onAddPeople = if (room.peer == null) ({ onOverlay(Overlay.ADD_PEOPLE) }) else null,
         onAppearance = { onOverlay(Overlay.APPEARANCE) },
+        onWallpaper = { onOverlay(Overlay.WALLPAPER) },
+        onSearch = { onOverlay(Overlay.SEARCH) },
+        onInfo = { onOverlay(Overlay.INFO) },
     )
 
 /** A room that leaves the list while it is open, as when an admin removes this device, returns to the chats. */
@@ -171,26 +219,6 @@ private fun JoinCards(session: Session, state: SessionState, roomId: String, onM
     JoinRequestCards(session, cards, onMore = onMore)
 }
 
-/**
- * What the person does with the room's messages, kept while the room is open. Back leaves a selection before it
- * leaves the room.
- */
-@Composable
-private fun rememberInteraction(
-    session: Session,
-    room: RoomInfo,
-    composition: Composition,
-    undo: SnackbarHostState,
-    onReport: (ReportTarget) -> Unit,
-): MessageInteraction {
-    val effects = rememberEffects(session, undo, onReport)
-    val current by rememberUpdatedState(room)
-    val scope = rememberCoroutineScope()
-    val interaction = remember(composition) { MessageInteraction(session, { current }, composition, scope, effects) }
-    BackHandler(interaction.selecting) { interaction.clearSelection() }
-    return interaction
-}
-
 private fun conversationView(session: Session, roomId: String, myName: String, interaction: MessageInteraction) =
     ConversationView(
         myName = myName,
@@ -198,6 +226,7 @@ private fun conversationView(session: Session, roomId: String, myName: String, i
         onOlder = { session.conversations.loadOlder(roomId) },
         onFocusShown = { session.conversations.focusShown(roomId) },
         onNewest = { session.conversations.backToNewest(roomId) },
+        onMention = { id -> session.launch { session.conversations.jumpTo(roomId, id) } },
     )
 
 /** The pinned messages of the room under its header; a tap jumps to the one shown. */
@@ -208,16 +237,6 @@ private fun Pins(session: Session, room: RoomInfo) {
         session.launch {
             if (!session.conversations.jumpTo(room.roomId, quote.id)) session.notify(R.string.message_quote_missing)
         }
-    }
-}
-
-@Composable
-private fun Overlays(session: Session, room: RoomInfo, title: String, overlay: Overlay?, onDismiss: () -> Unit) {
-    when (overlay) {
-        Overlay.MEMBERS -> MembersSheet(session, room, title, onDismiss)
-        Overlay.ADD_PEOPLE -> AddPeopleSheet(session, room, title, onDismiss)
-        Overlay.APPEARANCE -> AppearanceDialog(onDismiss)
-        null -> Unit
     }
 }
 

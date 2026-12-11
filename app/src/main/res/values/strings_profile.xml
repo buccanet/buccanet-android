@@ -9,4 +9,13 @@
     <string name="profile_delete_device">Delete this device</string>
     <string name="profile_delete_device_title">Delete this device?</string>
     <string name="profile_delete_device_body">This phone leaves every room and direct chat, and the relay deletes what it holds for this device. Your keys, rooms and messages on this phone are erased. Your other devices keep working. When this is your only device, your contacts and friend names go with it. A deleted device can\'t be restored.</string>
+    <string name="privacy_title">Privacy</string>
+    <string name="privacy_typing">Show when I type</string>
+    <string name="privacy_typing_body">Off, you no longer see others typing either.</string>
+    <string name="privacy_read">Share read receipts</string>
+    <string name="privacy_read_body">Off, others no longer see when you read, and you no longer see when they do.</string>
+    <string name="privacy_presence">Show when I am online</string>
+    <string name="privacy_presence_body">Off, you no longer see others online either.</string>
+    <string name="privacy_previews">Link previews</string>
+    <string name="privacy_previews_body">On, this phone reads a link’s page before you send it, to show its title and picture. The site sees this phone’s address.</string>
 </resources>

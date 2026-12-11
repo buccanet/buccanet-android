@@ -9,4 +9,13 @@
     <string name="profile_delete_device">Supprimer cet appareil</string>
     <string name="profile_delete_device_title">Supprimer cet appareil ?</string>
     <string name="profile_delete_device_body">Ce téléphone quitte tous les salons et toutes les discussions directes, et le relais supprime ce qu\'il conserve pour cet appareil. Vos clés, vos salons et vos messages sur ce téléphone sont effacés. Vos autres appareils continuent de fonctionner. Si c\'est votre seul appareil, vos contacts et vos noms d\'ami disparaissent avec lui. Un appareil supprimé ne peut pas être restauré.</string>
+    <string name="privacy_title">Confidentialité</string>
+    <string name="privacy_typing">Montrer quand j’écris</string>
+    <string name="privacy_typing_body">Désactivé, vous ne voyez plus non plus les autres écrire.</string>
+    <string name="privacy_read">Partager les confirmations de lecture</string>
+    <string name="privacy_read_body">Désactivé, les autres ne voient plus quand vous lisez, et vous ne voyez plus quand ils lisent.</string>
+    <string name="privacy_presence">Montrer quand je suis en ligne</string>
+    <string name="privacy_presence_body">Désactivé, vous ne voyez plus non plus les autres en ligne.</string>
+    <string name="privacy_previews">Aperçus des liens</string>
+    <string name="privacy_previews_body">Activé, ce téléphone lit la page d’un lien avant l’envoi pour en montrer le titre et l’image. Le site voit l’adresse de ce téléphone.</string>
 </resources>

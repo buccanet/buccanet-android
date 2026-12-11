@@ -1,5 +1,6 @@
 package chat.buccanet.android.ui.conversation
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -20,19 +21,33 @@ import androidx.compose.ui.text.style.TextAlign
 import chat.buccanet.android.R
 import chat.buccanet.android.ui.theme.Spacing
 import chat.buccanet.android.ui.theme.presetCase
+import chat.buccanet.android.ui.wallpaper.LocalRoomLook
 
 /** A centred label between two hairlines, read as a heading by TalkBack. */
 @Composable
 private fun LabelledRule(label: String, ink: Color, rule: Color, modifier: Modifier) {
+    // Over a wallpaper the label sits on an opaque chip, so it reads on a light, dark or busy picture alike.
+    val look = LocalRoomLook.current?.takeIf { it.onWallpaper }
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        HorizontalDivider(Modifier.weight(1f), color = rule)
+        HorizontalDivider(Modifier.weight(1f), color = if (look != null) Color.Transparent else rule)
         Text(
             presetCase(label),
-            Modifier.padding(horizontal = Spacing.M).semantics { heading() },
+            Modifier.padding(horizontal = Spacing.M).then(
+                if (look !=
+                    null
+                ) {
+                    Modifier.background(look.chip, MaterialTheme.shapes.small).padding(
+                        horizontal = Spacing.M,
+                        vertical = Spacing.XXS,
+                    )
+                } else {
+                    Modifier
+                },
+            ).semantics { heading() },
             style = MaterialTheme.typography.labelLarge,
-            color = ink,
+            color = look?.onChip ?: ink,
         )
-        HorizontalDivider(Modifier.weight(1f), color = rule)
+        HorizontalDivider(Modifier.weight(1f), color = if (look != null) Color.Transparent else rule)
     }
 }
 

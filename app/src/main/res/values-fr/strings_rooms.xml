@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="room_pin">Épingler</string>
+    <string name="room_unpin">Désépingler</string>
+    <string name="room_archive">Archiver</string>
+    <string name="room_unarchive">Désarchiver</string>
+    <string name="room_mark_read">Marquer comme lu</string>
+    <string name="room_mark_unread">Marquer comme non lu</string>
+    <string name="room_notifications">Notifications</string>
+    <string name="room_lists">Ajouter à une liste</string>
+    <string name="room_lock">Verrouiller</string>
+    <string name="room_unlock">Déverrouiller</string>
+    <string name="room_mark_muted">Notifications réduites</string>
+    <string name="room_mark_pinned">Épinglé</string>
+    <string name="room_mark_unread_dot">Marqué comme non lu</string>
+    <string name="room_locked_preview">Verrouillé</string>
+
+    <string name="archive_title">Archivés</string>
+    <string name="archive_keep">Garder les discussions archivées</string>
+    <string name="archive_keep_body">Un nouveau message laisse une discussion archivée dans les archives.</string>
+    <string name="archive_empty">Aucune discussion archivée.</string>
+
+    <string name="filter_all">Toutes</string>
+    <string name="filter_unread">Non lues</string>
+    <string name="filter_groups">Groupes</string>
+    <string name="filter_empty_title">Rien ici</string>
+    <string name="filter_empty_body">Aucune discussion ne correspond à ce filtre.</string>
+
+    <string name="lists_title">Listes</string>
+    <string name="lists_new">Nouvelle liste</string>
+    <string name="lists_name">Nom</string>
+    <string name="lists_edit_title">Modifier la liste</string>
+    <string name="lists_delete">Supprimer la liste</string>
+    <string name="lists_delete_note">Supprimer une liste garde ses discussions.</string>
+
+    <string name="search_placeholder">Rechercher</string>
+    <string name="search_rooms">Discussions</string>
+    <string name="search_contacts">Contacts</string>
+    <string name="search_messages">Messages</string>
+    <string name="search_nothing">Rien ne correspond à « %1$s ».</string>
+
+    <string name="lock_prompt_title">Déverrouiller cette discussion</string>
+    <string name="lock_prompt_body">Utilisez votre empreinte, votre visage ou le verrouillage de l’écran.</string>
+    <string name="lock_room_title">Cette discussion est verrouillée</string>
+    <string name="lock_room_body">Ses messages s’affichent après le déverrouillage de votre téléphone.</string>
+    <string name="lock_unlock">Déverrouiller</string>
+    <string name="lock_needs_screen_lock">Définissez un verrouillage de l’écran sur ce téléphone pour verrouiller des discussions.</string>
+    <string name="alert_locked_message">Nouveau message</string>
+
+    <string name="room_search">Rechercher dans la discussion</string>
+    <string name="room_search_placeholder">Rechercher dans cette discussion</string>
+    <string name="room_search_close">Fermer la recherche</string>
+    <string name="room_search_none">Aucun résultat</string>
+    <string name="room_search_of">%1$d sur %2$d</string>
+    <string name="room_search_older">Résultat plus ancien</string>
+    <string name="room_search_newer">Résultat plus récent</string>
+    <string name="room_search_date">Aller à une date</string>
+    <string name="room_search_go">Aller</string>
+    <string name="room_search_date_none">Cette discussion n’a aucun message à montrer pour cette date.</string>
+    <string name="room_search_date_nearest">Aucun message ce jour-là. Voici le plus proche.</string>
+    <string name="room_mark_mention">Vous avez été mentionné</string>
+</resources>

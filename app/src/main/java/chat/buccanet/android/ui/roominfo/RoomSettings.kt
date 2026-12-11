@@ -1,0 +1,197 @@
+package chat.buccanet.android.ui.roominfo
+
+import androidx.annotation.StringRes
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
+import chat.buccanet.android.R
+import chat.buccanet.android.Session
+import chat.buccanet.android.ui.conversation.disappearingWords
+import chat.buccanet.android.ui.previewText
+import chat.buccanet.android.ui.theme.SectionTitle
+import chat.buccanet.android.ui.theme.Spacing
+import uniffi.buccanet_ffi.RoomInfo
+import uniffi.buccanet_ffi.SettingsEdit
+import uniffi.buccanet_ffi.SharedKind
+
+/** The disappearing times an admin may choose: off, 24 hours, 7 days, 90 days. */
+val DisappearingChoices = listOf(0u, 86_400u, 604_800u, 7_776_000u)
+
+/**
+ * The room's settings. Admins change who writes, how long new messages last and whether new members receive the
+ * history; every other member reads them as they stand.
+ */
+@Composable
+fun RoomSettingsSection(session: Session, room: RoomInfo) {
+    val change = { edit: SettingsEdit ->
+        session.launch { session.gatherings.settings(room.roomId, edit) }
+        Unit
+    }
+    Column(Modifier.fillMaxWidth().padding(bottom = Spacing.XL)) {
+        SectionTitle(stringResource(R.string.info_settings))
+        if (!room.admin) {
+            Text(
+                stringResource(R.string.info_settings_admins),
+                Modifier.padding(horizontal = Spacing.L),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Choice(R.string.info_everyone_writes, !room.adminsOnly, room.admin, "setting-everyone") {
+            change(SettingsEdit(false, null, null))
+        }
+        Choice(R.string.info_admins_write, room.adminsOnly, room.admin, "setting-admins-only") {
+            change(SettingsEdit(true, null, null))
+        }
+        Text(
+            stringResource(R.string.info_disappearing),
+            Modifier.padding(start = Spacing.L, top = Spacing.M),
+            style = MaterialTheme.typography.titleSmall,
+        )
+        DisappearingChoices.forEach { secs ->
+            val words = if (secs ==
+                0u
+            ) {
+                stringResource(R.string.info_disappearing_off)
+            } else {
+                disappearingWords(secs.toInt())
+            }
+            ChoiceWords(words, room.disappearingSecs == secs, room.admin, "setting-disappearing-$secs") {
+                change(SettingsEdit(null, secs, null))
+            }
+        }
+        Row(
+            Modifier.fillMaxWidth().toggleable(room.shareHistory, enabled = room.admin, role = Role.Switch) {
+                change(SettingsEdit(null, null, it))
+            }
+                .padding(horizontal = Spacing.L, vertical = Spacing.M).testTag("setting-history"),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(stringResource(R.string.info_history), Modifier.weight(1f))
+            Switch(room.shareHistory, onCheckedChange = null, enabled = room.admin)
+        }
+    }
+}
+
+@Composable
+private fun Choice(@StringRes label: Int, selected: Boolean, enabled: Boolean, tag: String, onPick: () -> Unit) =
+    ChoiceWords(stringResource(label), selected, enabled, tag, onPick)
+
+@Composable
+private fun ChoiceWords(words: String, selected: Boolean, enabled: Boolean, tag: String, onPick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().selectable(selected, enabled = enabled, role = Role.RadioButton, onClick = onPick)
+            .padding(horizontal = Spacing.L, vertical = Spacing.XS).testTag(tag),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.S),
+    ) {
+        RadioButton(selected, onClick = null, enabled = enabled)
+        Text(words)
+    }
+}
+
+/** The kinds of things a room's details gather, with their words. */
+private val SharedTabs = listOf(
+    SharedKind.MEDIA to R.string.info_shared_media,
+    SharedKind.FILES to R.string.info_shared_files,
+    SharedKind.VOICE to R.string.info_shared_voice,
+    SharedKind.LINKS to R.string.info_shared_links,
+    SharedKind.POLLS to R.string.info_shared_polls,
+)
+
+/** What was shared in the room, by kind; a tap goes to the message it came in. */
+@Composable
+fun SharedSection(session: Session, roomId: String, onMessage: (String) -> Unit) {
+    var kind by rememberSaveable { mutableStateOf(SharedKind.MEDIA) }
+    val found by produceState(emptyList<uniffi.buccanet_ffi.ChatMessage>(), kind) {
+        value = session.gatherings.shared(roomId, kind)
+    }
+    Column(Modifier.fillMaxWidth()) {
+        SectionTitle(stringResource(R.string.info_shared))
+        Row(
+            Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = Spacing.L),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.S),
+        ) {
+            SharedTabs.forEach { (tab, words) ->
+                FilterChip(
+                    kind == tab,
+                    { kind = tab },
+                    { Text(stringResource(words)) },
+                    Modifier.testTag("shared-${tab.name.lowercase()}"),
+                )
+            }
+        }
+        if (found.isEmpty()) {
+            Text(
+                stringResource(R.string.info_shared_none),
+                Modifier.padding(Spacing.L),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        found.take(SHARED_SHOWN).forEach { message ->
+            Text(
+                "${message.authorName}: ${previewText(message)}",
+                Modifier.fillMaxWidth().clickable {
+                    onMessage(message.id)
+                }.padding(horizontal = Spacing.L, vertical = Spacing.S).testTag("shared-item"),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+/** The most shared items the details list; the newest come first. */
+private const val SHARED_SHOWN = 30
+
+/** The room's description, which admins write and every member reads. */
+@Composable
+fun DescriptionDialog(current: String, onSave: (String) -> Unit, onDismiss: () -> Unit) {
+    val text = rememberTextFieldState(current)
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.info_description)) },
+        text = {
+            OutlinedTextField(
+                state = text,
+                modifier = Modifier.fillMaxWidth().testTag("description-field"),
+                lineLimits = TextFieldLineLimits.MultiLine(maxHeightInLines = 6),
+            )
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { onSave(text.text.toString().trim()) },
+                modifier = Modifier.testTag("description-save"),
+            ) { Text(stringResource(R.string.common_done)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) } },
+    )
+}

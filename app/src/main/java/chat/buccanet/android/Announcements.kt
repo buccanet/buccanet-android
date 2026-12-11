@@ -13,10 +13,20 @@ import uniffi.buccanet_ffi.PendingJoin
 internal suspend fun Session.announce(event: ClientEvent) {
     when (event) {
         is ClientEvent.JoinRequested -> announceJoin(event.request)
+
         is ClientEvent.Message -> if (!(foreground && onScreen == event.message.roomId) && notifies(event.message)) {
             announceMessage(event.message)
         }
+
         is ClientEvent.ReactionReceived -> if (!(foreground && onScreen == event.roomId)) announceReaction(event)
+
+        // Reading the room, here or on another device, takes its notification down.
+        is ClientEvent.RoomUpdated -> if (event.room.unread == 0u &&
+            !event.room.markedUnread
+        ) {
+            alerts.clearRoom(event.room.roomId)
+        }
+
         else -> Unit
     }
 }
@@ -41,20 +51,51 @@ private fun Session.announceJoin(request: PendingJoin) {
     alerts.joinRequest(title, body, request.roomId, request.requestId)
 }
 
-/** A direct chat is titled by the author alone; a room by the author and its name. */
+/** The room of a message notification: its name in a group, none in a direct chat, and its lock. */
+internal fun Session.alertRoom(roomId: String): AlertRoom {
+    val room = state.value.rooms.firstOrNull { it.roomId == roomId }
+    val group = room?.takeIf { it.peer == null }?.let { roomName(roomId) }
+    return AlertRoom(roomId, group, locked = room?.locked == true)
+}
+
+/** A message joins its room's notification under its author. */
 private fun Session.announceMessage(message: ChatMessage) {
-    val room = state.value.rooms.firstOrNull { it.roomId == message.roomId }
-    val name = room?.takeIf { it.peer == null }?.let { roomName(it.roomId) }
-    val title = name?.let { context.getString(R.string.alert_message_in_room, message.authorName, it) }
-        ?: message.authorName
-    alerts.message(title, message.text, message.roomId, "${message.roomId}/${message.seq}")
+    val text = message.text.ifBlank { context.getString(R.string.message_attachment) }
+    alerts.message(
+        alertRoom(message.roomId),
+        AlertLine(message.authorName, message.senderDeviceId, text, atMs(message)),
+    )
 }
 
 /** Someone reacted to a message of the person, in a room that notifies it: who, with what, and on which message. */
 private fun Session.announceReaction(event: ClientEvent.ReactionReceived) {
     val body = context.getString(R.string.alert_reaction, event.emoji, event.excerpt)
-    alerts.message(event.name, body, event.roomId, "${event.roomId}/reaction/${event.messageId}")
+    alerts.message(alertRoom(event.roomId), AlertLine(event.name, event.name, body, System.currentTimeMillis()))
 }
+
+private fun atMs(message: ChatMessage): Long = runCatching {
+    java.time.OffsetDateTime.parse(message.at).toInstant().toEpochMilli()
+}.getOrDefault(System.currentTimeMillis())
+
+/**
+ * Sends a reply typed in a notification through the outbox, starting the device first when the app was closed. The
+ * notification shows the reply, or the text with Not sent when the phone could not keep it.
+ */
+suspend fun Session.replyFromNotification(roomId: String, text: String) {
+    ensureStarted().join()
+    if (client == null) return
+    val room = alertRoom(roomId)
+    conversations.send(roomId, text) {
+        alerts.message(
+            room,
+            AlertLine(context.getString(R.string.alert_not_sent), NOT_SENT, text, System.currentTimeMillis()),
+        )
+    }
+    alerts.replied(room, text)
+}
+
+/** The key of the Not sent lines of a notification. */
+private const val NOT_SENT = "not-sent"
 
 private fun Session.roomName(roomId: String): String? {
     val current = state.value

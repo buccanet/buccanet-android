@@ -22,6 +22,7 @@
     <string name="members_notifications_every">Chaque message</string>
     <string name="members_notifications_ten_minutes">Au plus une toutes les 10 minutes</string>
     <string name="members_notifications_hourly">Au plus une par heure</string>
+    <string name="members_notifications_mentions">Seulement les mentions et les réponses</string>
     <string name="members_notifications_off">Désactivées</string>
     <string name="members_add_people_title">Ajouter des personnes à %1$s</string>
     <string name="members_add_people_all_in">Tous vos contacts sont déjà dans ce salon.</string>

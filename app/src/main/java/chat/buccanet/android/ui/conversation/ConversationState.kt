@@ -17,6 +17,11 @@ import chat.buccanet.android.R
 import chat.buccanet.android.Refusal
 import chat.buccanet.android.Session
 import uniffi.buccanet_ffi.ChatMessage
+import uniffi.buccanet_ffi.LinkPreview
+import chat.buccanet.android.fetchPreview
+import chat.buccanet.android.ui.profile.LinkPreviews
+import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.debounce
@@ -43,6 +48,18 @@ class Composition(private val session: Session, val roomId: String, draft: Strin
     var editing by mutableStateOf<ChatMessage?>(null)
         private set
 
+    /** The preview of the first link of the text, shown over the field and sent with it. */
+    var preview by mutableStateOf<LinkPreview?>(null)
+
+    /** The link whose preview the person took off, which stays off while it stays in the text. */
+    var dismissedLink: String? = null
+        private set
+
+    fun dismissPreview() {
+        dismissedLink = preview?.url
+        preview = null
+    }
+
     /** What the field held before an edit took it, back once the edit is done or cancelled. */
     private var keptDraft = ""
 
@@ -60,9 +77,11 @@ class Composition(private val session: Session, val roomId: String, draft: Strin
             return
         }
         val answer = replyTo?.id
+        val withPreview = preview?.takeIf { text.contains(it.url) }
         input.clearText()
         replyTo = null
-        session.conversations.send(roomId, text, answer) { error ->
+        preview = null
+        session.conversations.send(roomId, text, answer, withPreview) { error ->
             if (input.text.isEmpty()) input.setTextAndPlaceCursorAtEnd(text)
             session.fail(error)
         }
@@ -109,11 +128,13 @@ class Composition(private val session: Session, val roomId: String, draft: Strin
 @Composable
 fun rememberComposition(session: Session, roomId: String, draft: String?): Composition {
     val composition = remember(roomId) { Composition(session, roomId, draft) }
+    val context = LocalContext.current.applicationContext
     val conversations = session.conversations
     LaunchedEffect(composition) {
         val texts = snapshotFlow { composition.input.text.toString() }.distinctUntilChanged().drop(1)
         launch { texts.collect { conversations.typing(roomId, it.isNotBlank()) } }
         launch { conversations.refused.collect { refusal -> composition.takeRefusal(session, refusal) } }
+        launch { texts.debounce(PREVIEW_PAUSE_MS).collectLatest { composition.followLink(context, it) } }
         texts.debounce(DRAFT_PAUSE_MS).collect { if (composition.editing == null) conversations.saveDraft(roomId, it) }
     }
     DisposableEffect(composition) {
@@ -127,6 +148,24 @@ fun rememberComposition(session: Session, roomId: String, draft: String?): Compo
         }
     }
     return composition
+}
+
+/** The pause in typing before a link's page is read for its preview. */
+private const val PREVIEW_PAUSE_MS = 700L
+
+/**
+ * Reads the preview of the first web link of the text when the person allows link previews; a link the person took
+ * the preview off stays without one. A new text cancels the reading in progress.
+ */
+private suspend fun Composition.followLink(context: android.content.Context, text: String) {
+    if (!LinkPreviews.allowed(context) || editing != null) return
+    val link = findLinks(text).firstOrNull { it.kind == LinkType.WEB }?.target
+    if (link == null) {
+        preview = null
+        return
+    }
+    if (link == dismissedLink || link == preview?.url) return
+    preview = fetchPreview(link)
 }
 
 /** A change of the person the relay refused tells why; a refused edit brings its text back. */

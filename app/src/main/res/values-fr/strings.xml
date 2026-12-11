@@ -27,7 +27,10 @@
     <string name="alert_join_body">Ouvrez %1$s pour accepter ou refuser la demande.</string>
     <string name="alert_join_body_unnamed">Ouvrez votre salon pour accepter ou refuser la demande.</string>
     <string name="alert_reaction">A réagi %1$s à « %2$s »</string>
-    <string name="alert_message_in_room">%1$s dans %2$s</string>
+    <string name="alert_you">Vous</string>
+    <string name="alert_reply">Répondre</string>
+    <string name="alert_not_sent">Non envoyé</string>
+    <string name="app_name_buccanet">Buccanet</string>
 
     <!-- Home -->
     <string name="home_tab_chats">Discussions</string>
@@ -88,7 +91,7 @@
     <string name="conversation_live_typing">%1$s écrit</string>
     <string name="conversation_terminal_working">au travail</string>
     <string name="conversation_empty_title">Aucun message pour l\'instant</string>
-    <string name="conversation_empty_body">Écrivez le premier ci-dessous. Le bouton + crée un lien d\'invitation pour les personnes et les agents.</string>
+    <string name="conversation_empty_body">Écrivez le premier ci-dessous, ou invitez des personnes et des agents depuis le menu du salon.</string>
     <string name="conversation_unread">Messages non lus</string>
     <string name="conversation_jump_newest">Aller aux derniers messages</string>
     <plurals name="conversation_new_messages">
@@ -99,7 +102,7 @@
     <string name="conversation_shared">Partagé</string>
     <string name="conversation_placeholder">Écrire dans %1$s</string>
     <string name="conversation_send">Envoyer</string>
-    <string name="conversation_invite">Inviter dans ce salon</string>
+    <string name="conversation_attach">Joindre</string>
     <string name="conversation_message_actions">Actions du message</string>
     <string name="conversation_copy">Copier</string>
     <string name="conversation_copied">Message copié.</string>

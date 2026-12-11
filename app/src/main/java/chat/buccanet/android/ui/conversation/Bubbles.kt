@@ -34,6 +34,7 @@ import chat.buccanet.android.ui.theme.Buccanet
 import chat.buccanet.android.ui.theme.BubbleRadius
 import chat.buccanet.android.ui.theme.BubbleTailRadius
 import chat.buccanet.android.ui.theme.Spacing
+import chat.buccanet.android.ui.wallpaper.LocalRoomLook
 import uniffi.buccanet_ffi.ChatMessage
 import uniffi.buccanet_ffi.DeviceKind
 
@@ -93,9 +94,13 @@ private fun OwnBubble(row: MessageRow, time: String, cap: Dp, view: BubbleView) 
     val message = row.message
     val accents = Buccanet.accents
     val tick = message.tick()
+    // A bubble colour the person chose for this room replaces the preset's, with the ink that reads on it.
+    val look = LocalRoomLook.current
+    val fill = look?.ownBubble ?: accents.ownBubble
+    val onFill = look?.onOwnBubble ?: accents.onOwnBubble
     Column(Modifier.fillMaxWidth().padding(top = gapAbove(row.firstInRun)), horizontalAlignment = Alignment.End) {
-        Bubble(accents.ownBubble, bubbleShape(own = true, lastInRun = row.lastInRun), cap) {
-            val ink = BubbleInk(accents.onOwnBubble, accents.ownMeta, accents.onOwnBubble, view.own)
+        Bubble(fill, bubbleShape(own = true, lastInRun = row.lastInRun), cap) {
+            val ink = BubbleInk(onFill, look?.ownMeta ?: accents.ownMeta, onFill, view.own)
             BubbleBody(message, time, tick, ink, view.handlers)
         }
         Reactions(message, view.handlers)

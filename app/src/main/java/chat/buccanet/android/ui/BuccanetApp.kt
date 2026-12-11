@@ -41,6 +41,9 @@ import chat.buccanet.android.ui.conversation.Conversation
 import chat.buccanet.android.ui.friends.AddFriendScreen
 import chat.buccanet.android.ui.profile.ProfileScreen
 import chat.buccanet.android.ui.starred.StarredScreen
+import chat.buccanet.android.ui.wallpaper.LocalWallpapers
+import chat.buccanet.android.ui.wallpaper.WallpaperStore
+import chat.buccanet.android.ui.rooms.ArchivedScreen
 import chat.buccanet.android.ui.theme.ActionButton
 import chat.buccanet.android.ui.theme.AppearanceStore
 import chat.buccanet.android.ui.theme.BuccanetTheme
@@ -49,10 +52,14 @@ import chat.buccanet.android.ui.theme.Spacing
 import chat.buccanet.android.ui.theme.Wordmark
 
 @Composable
-fun BuccanetApp(session: Session, appearance: AppearanceStore) {
+fun BuccanetApp(session: Session, appearance: AppearanceStore, wallpapers: WallpaperStore) {
     val state by session.state.collectAsState()
     val preset by appearance.preset.collectAsState()
-    CompositionLocalProvider(LocalAppearance provides appearance, LocalPhotos provides session.photos) {
+    CompositionLocalProvider(
+        LocalAppearance provides appearance,
+        LocalPhotos provides session.photos,
+        LocalWallpapers provides wallpapers,
+    ) {
         BuccanetTheme(preset) {
             // The test tags double as resource ids, which UI Automator finds the controls by (StoreScreensTest).
             Surface(
@@ -61,8 +68,11 @@ fun BuccanetApp(session: Session, appearance: AppearanceStore) {
             ) {
                 when (state.status) {
                     Status.LOADING -> Loading()
+
                     Status.NEEDS_DEVICE -> Onboarding(session, state.notice)
+
                     Status.FAILED -> Failed(state.notice, onRetry = { session.retry() })
+
                     Status.READY -> {
                         AskForNotifications()
                         Chats(session)
@@ -120,8 +130,26 @@ private fun AskForNotifications() {
     }
 }
 
+/** One of the screens over the room list. */
+@Composable
+private fun OverScreen(
+    session: Session,
+    over: Over?,
+    onBack: () -> Unit,
+    open: (String) -> Unit,
+    openAt: (String, String) -> Unit,
+) {
+    when (over) {
+        Over.PROFILE -> ProfileScreen(session, onBack = onBack)
+        Over.ADD_FRIEND -> AddFriendScreen(session, onBack = onBack, onOpen = open)
+        Over.STARRED -> StarredScreen(session, onBack = onBack, onOpen = openAt)
+        Over.ARCHIVED -> ArchivedScreen(session, onBack = onBack, onOpen = open)
+        null -> Unit
+    }
+}
+
 /** The screens over the room list, each left with back. */
-private enum class Over { PROFILE, ADD_FRIEND, STARRED }
+private enum class Over { PROFILE, ADD_FRIEND, STARRED, ARCHIVED }
 
 /**
  * The room list, one room, the profile or Add a friend; back returns to the room list, on the tab
@@ -146,30 +174,36 @@ private fun Chats(session: Session) {
         session.onScreen = room
         onDispose { session.onScreen = null }
     }
-    val open: (String) -> Unit = { roomId -> over = null; selected = roomId }
+    val open: (String) -> Unit = { roomId ->
+        over = null
+        selected = roomId
+    }
+    val openAt: (String, String) -> Unit = { roomId, messageId ->
+        session.show(roomId, messageId)
+        open(roomId)
+    }
     when {
         room != null -> {
             BackHandler { selected = null }
             Conversation(session, room, onBack = { selected = null })
         }
+
         over != null -> {
             BackHandler { over = null }
-            when (over) {
-                Over.PROFILE -> ProfileScreen(session, onBack = { over = null })
-                Over.ADD_FRIEND -> AddFriendScreen(session, onBack = { over = null }, onOpen = open)
-                Over.STARRED -> StarredScreen(session, onBack = { over = null }, onOpen = { roomId, messageId ->
-                    session.show(roomId, messageId)
-                    open(roomId)
-                })
-                null -> Unit
-            }
+            OverScreen(session, over, onBack = { over = null }, open, openAt)
         }
+
         else -> {
             val routes = HomeRoutes(
                 onOpen = open,
                 onProfile = { over = Over.PROFILE },
                 onAddFriend = { over = Over.ADD_FRIEND },
                 onStarred = { over = Over.STARRED },
+                onArchive = { over = Over.ARCHIVED },
+                onMessage = openAt,
+                onContact = { contact ->
+                    session.launch { session.people.openDirect(contact.personId)?.roomId?.let(open) }
+                },
                 rooms = rooms,
             )
             Home(session, routes, tab, onTab = { tab = it })

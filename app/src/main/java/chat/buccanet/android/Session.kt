@@ -27,6 +27,7 @@ import uniffi.buccanet_ffi.Invitation
 import uniffi.buccanet_ffi.PendingJoin
 import uniffi.buccanet_ffi.RoomInfo
 import uniffi.buccanet_ffi.defaultRoomPolicy
+import chat.buccanet.android.media.VoicePlayer
 
 enum class Status { LOADING, NEEDS_DEVICE, READY, FAILED }
 
@@ -97,8 +98,10 @@ class Session(
     val state: StateFlow<SessionState> = mutable
     internal var client: BuccanetClient? = null
         private set
+
     /** The host of the current device; a forgotten device's host saves nothing more. */
     private var host: Host? = null
+
     /** The current device's run loop, which follows its rooms until the device is deleted. */
     private var runLoop: Job? = null
     val people = People(this)
@@ -107,6 +110,12 @@ class Session(
     val conversations = Conversations(this)
     val changes = MessageChanges(this)
     val organizer = Organizer(this)
+    val media = MediaFiles(this)
+    val gatherings = Gatherings(this)
+    val reminders = Reminders(context)
+
+    /** The one voice player of the app, which keeps playing outside the room it started in. */
+    val voice = VoicePlayer(context)
     val connectivity = Connectivity(context)
 
     /** Asks for the room list again; a burst of messages folds into one reading of it. */
@@ -116,14 +125,17 @@ class Session(
         scope.launch { roomsWanted.collect { refreshRooms() } }
         scope.launch { conversations.runQueue() }
     }
+
     /** The device's startup, begun once per process by the screen or by a push, whichever comes first. */
     private var booting: Job? = null
+
     /** True while the app is in front; a message for the room on screen then needs no notification. */
     @Volatile
     var foreground = false
         set(value) {
             field = value
             clearSeenRoom()
+            if (!value) organizer.relock()
             client?.let { instance -> scope.launch { runCatching { core { instance.setAway(!value) } } } }
         }
 
@@ -244,6 +256,7 @@ class Session(
         host?.retired = true
         runLoop?.cancel()
         client = null
+        voice.stop()
         core {
             store.erase()
             java.io.File(context.filesDir, MEDIA_DIR).deleteRecursively()

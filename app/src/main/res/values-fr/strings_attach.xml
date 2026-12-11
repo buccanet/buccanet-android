@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="attach_gallery">Galerie</string>
+    <string name="attach_camera">Photo</string>
+    <string name="attach_video">Vidéo</string>
+    <string name="attach_document">Document</string>
+    <string name="attach_poll">Sondage</string>
+    <string name="attach_event">Événement</string>
+    <string name="attach_close">Fermer sans envoyer</string>
+    <string name="attach_rotate">Pivoter</string>
+    <string name="attach_crop">Recadrer</string>
+    <string name="attach_draw">Dessiner</string>
+    <string name="attach_undo">Annuler le dernier trait</string>
+    <string name="attach_hd">HD</string>
+    <string name="attach_more">Ajouter</string>
+    <string name="attach_remove">Retirer</string>
+    <string name="attach_caption">Ajouter une légende</string>
+    <string name="attach_trim">De %1$s à %2$s</string>
+    <string name="attach_video_too_large">Cette vidéo dépasse encore 16 Mo. Raccourcissez-la pour l’envoyer.</string>
+
+    <string name="attachment_photo">Photo</string>
+    <string name="attachment_video">Vidéo</string>
+    <string name="attachment_retry">Renvoyer</string>
+    <string name="attachment_cancel">Arrêter l’envoi</string>
+    <string name="attachment_no_app">Aucune application de ce téléphone n’ouvre ce type de fichier.</string>
+</resources>

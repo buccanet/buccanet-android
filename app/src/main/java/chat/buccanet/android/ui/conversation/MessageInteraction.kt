@@ -10,9 +10,12 @@ import chat.buccanet.android.ui.report.ReportTarget
 import chat.buccanet.android.ui.report.reportTarget
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import uniffi.buccanet_ffi.AttachmentKind
+import uniffi.buccanet_ffi.AttachmentView
 import uniffi.buccanet_ffi.ChatMessage
 import uniffi.buccanet_ffi.MessageActions
 import uniffi.buccanet_ffi.RoomInfo
+import uniffi.buccanet_ffi.RsvpAnswer
 
 /** The sheets and dialogs a message's actions open, one at a time. */
 sealed interface MessageSheet {
@@ -24,6 +27,8 @@ sealed interface MessageSheet {
     class Delete(val messages: List<ChatMessage>, val forEveryone: Boolean) : MessageSheet
     class SelectText(val text: String) : MessageSheet
     class Member(val deviceId: String) : MessageSheet
+    class PollVoters(val message: ChatMessage) : MessageSheet
+    class EditEvent(val message: ChatMessage) : MessageSheet
 }
 
 /**
@@ -98,6 +103,52 @@ class MessageInteraction(
         sheet = MessageSheet.Member(deviceId)
     }
 
+    /** A photo or a video opens the viewer over the room's pictures; a document opens in the app that reads it. */
+    override fun onMedia(message: ChatMessage, attachment: AttachmentView) {
+        if (selecting) {
+            toggle(message)
+            return
+        }
+        val visual = attachment.kind == AttachmentKind.IMAGE || attachment.kind == AttachmentKind.VIDEO
+        if (visual) viewing = message to attachment else scope.launch { effects.openFile(attachment) }
+    }
+
+    override fun onCancel(message: ChatMessage, attachment: AttachmentView) {
+        scope.launch { session.media.cancel(message.roomId, attachment.id) }
+    }
+
+    override fun onResume(message: ChatMessage, attachment: AttachmentView) {
+        scope.launch { session.media.resume(message.roomId, attachment.id) }
+    }
+
+    override fun onVote(message: ChatMessage, choices: List<Int>) {
+        scope.launch { session.gatherings.vote(message, choices) }
+    }
+
+    override fun onPollDetails(message: ChatMessage) {
+        sheet = MessageSheet.PollVoters(message)
+    }
+
+    override fun onClosePoll(message: ChatMessage) {
+        scope.launch { session.gatherings.closePoll(message) }
+    }
+
+    override fun onRsvp(message: ChatMessage, answer: RsvpAnswer) {
+        scope.launch { session.gatherings.rsvp(message, answer) }
+    }
+
+    override fun onEditEvent(message: ChatMessage) {
+        sheet = MessageSheet.EditEvent(message)
+    }
+
+    override fun onCancelEvent(message: ChatMessage) {
+        val info = message.event?.info ?: return
+        scope.launch { session.gatherings.updateEvent(message, info.copy(cancelled = true)) }
+    }
+
+    /** The picture the viewer opens on. */
+    var viewing by mutableStateOf<Pair<ChatMessage, AttachmentView>?>(null)
+
     fun closeContext() {
         context = null
     }
@@ -116,16 +167,29 @@ class MessageInteraction(
         val message = target.message
         when (action) {
             MessageAction.REPLY -> composition.startReply(message)
+
             MessageAction.COPY -> effects.copy(message.text)
+
             MessageAction.FORWARD -> sheet = MessageSheet.Forward(listOf(message))
+
             MessageAction.STAR, MessageAction.UNSTAR -> scope.launch { changes.star(message, !message.starred) }
+
             MessageAction.PIN -> sheet = MessageSheet.Pin(message)
+
             MessageAction.UNPIN -> scope.launch { changes.pin(message, null) }
+
             MessageAction.EDIT -> composition.startEdit(message)
+
             MessageAction.INFO -> sheet = MessageSheet.Info(message)
+
             MessageAction.SELECT -> selected = mapOf(message.id to Selected(message, target.actions))
+
             MessageAction.SELECT_TEXT -> sheet = MessageSheet.SelectText(message.text)
-            MessageAction.DELETE -> sheet = MessageSheet.Delete(listOf(message), target.actions?.deleteForEveryone == true)
+
+            MessageAction.DELETE ->
+                sheet =
+                    MessageSheet.Delete(listOf(message), target.actions?.deleteForEveryone == true)
+
             MessageAction.REPORT -> effects.report(message.reportTarget(room().members))
         }
     }
@@ -149,7 +213,9 @@ class MessageInteraction(
     val selection: List<Selected> get() = selected.values.sortedBy { it.message.seq }
 
     fun copySelection() {
-        effects.copy(selection.map { it.message }.filter { it.text.isNotBlank() && !it.deleted }.let(effects::transcript))
+        effects.copy(
+            selection.map { it.message }.filter { it.text.isNotBlank() && !it.deleted }.let(effects::transcript),
+        )
         clearSelection()
     }
 
@@ -196,6 +262,9 @@ interface InteractionEffects {
     fun transcript(messages: List<ChatMessage>): String
     fun report(target: ReportTarget)
     fun notFound()
+
+    /** Opens a document the phone holds in the app that reads its type. */
+    suspend fun openFile(attachment: AttachmentView)
 
     /** Shows Undo for a few seconds; true when the person took it. */
     suspend fun offerUndo(count: Int): Boolean

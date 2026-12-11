@@ -1,5 +1,7 @@
 package chat.buccanet.android
 
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import uniffi.buccanet_ffi.BuccanetClient
 import uniffi.buccanet_ffi.SearchHit
@@ -11,6 +13,17 @@ import uniffi.buccanet_ffi.SearchResults
  */
 class Organizer internal constructor(private val session: Session) {
     private val state get() = session.mutable
+    private val opened = MutableStateFlow(emptySet<String>())
+
+    /** The locked rooms the person unlocked since the app last came to the front. */
+    val unlocked: StateFlow<Set<String>> = opened
+
+    fun unlocked(roomId: String) = opened.update { it + roomId }
+
+    /** The app left the screen: every locked room asks for the phone's unlock again. */
+    fun relock() {
+        opened.value = emptySet()
+    }
 
     suspend fun pin(roomId: String, pinned: Boolean) = change { it.setRoomPinned(roomId, pinned) }
 
@@ -28,6 +41,8 @@ class Organizer internal constructor(private val session: Session) {
         runCatching { session.core { instance.setKeepArchived(keep) } }
             .onSuccess { state.update { it.copy(keepArchived = keep) } }
             .onFailure(session::fail)
+        // Whether a room is archived follows the setting, so the list reads the rooms again.
+        session.refreshRooms()
     }
 
     /** Reads the lists and the archive setting, once the device starts. */

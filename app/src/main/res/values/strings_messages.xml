@@ -123,4 +123,5 @@
         <item quantity="one">%d day</item>
         <item quantity="other">%d days</item>
     </plurals>
+    <string name="link_preview_remove">Send without the preview</string>
 </resources>

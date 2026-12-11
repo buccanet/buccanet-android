@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="room_admins_only_bar">Seuls les administrateurs peuvent envoyer des messages. Vous pouvez toujours réagir, voter et répondre aux événements.</string>
+    <string name="room_info">Détails du salon</string>
+    <string name="room_disappearing_mark">Les messages disparaissent après %1$s</string>
+    <string name="info_photo">Photo du salon</string>
+    <string name="info_add_description">Ajouter une description</string>
+    <string name="info_edit_description">Modifier la description</string>
+    <string name="info_description">Description</string>
+    <string name="info_members">Membres</string>
+    <string name="info_settings">Réglages</string>
+    <string name="info_settings_admins">Seuls les administrateurs modifient ces réglages.</string>
+    <string name="info_everyone_writes">Tous les membres envoient des messages</string>
+    <string name="info_admins_write">Seuls les administrateurs envoient des messages</string>
+    <string name="info_disappearing">Les nouveaux messages disparaissent</string>
+    <string name="info_disappearing_off">Jamais</string>
+    <string name="info_history">Les nouveaux membres reçoivent les messages précédents</string>
+    <string name="info_shared">Partagé dans ce salon</string>
+    <string name="info_shared_media">Photos et vidéos</string>
+    <string name="info_shared_files">Fichiers</string>
+    <string name="info_shared_voice">Vocaux</string>
+    <string name="info_shared_links">Liens</string>
+    <string name="info_shared_polls">Sondages</string>
+    <string name="info_shared_none">Rien pour l’instant.</string>
+
+    <string name="safety_title">Numéro de sécurité</string>
+    <string name="safety_body">Comparez ces 60 chiffres avec %1$s, côte à côte ou au téléphone, ou scannez le code affiché sur son écran. Les mêmes chiffres signifient que vos messages n’arrivent qu’à cette personne.</string>
+    <string name="safety_qr">Le numéro de sécurité en code QR</string>
+    <string name="safety_scan">Scanner son code</string>
+    <string name="safety_match">Les codes correspondent.</string>
+    <string name="safety_mismatch">Les codes diffèrent. Vérifiez que vous avez scanné ce membre.</string>
+    <string name="safety_verify">Marquer comme vérifié</string>
+    <string name="safety_unverify">Retirer la vérification</string>
+    <string name="safety_verified">Vérifié</string>
+    <string name="member_report_note">Signaler envoie le nom de cette personne et les messages que vous choisissez à l’opérateur du relais, pour examen. Personne n’est bloqué.</string>
+    <string name="member_block_note">Bloquer arrête les messages et les invitations de cette personne sur tous vos appareils.</string>
+    <string name="leave_room">Quitter le salon</string>
+    <string name="leave_title">Quitter %1$s ?</string>
+    <string name="leave_body">Vous ne recevez plus ses messages et ne pouvez plus y écrire. Son historique quitte ce téléphone. Revenir demande une nouvelle invitation.</string>
+    <string name="leave_confirm">Quitter</string>
+</resources>

@@ -54,8 +54,17 @@ fun ColumnScope.BubbleBody(message: ChatMessage, time: String, tick: Tick?, ink:
     if (message.forwarded) ForwardedLabel(ink.meta)
     message.replyTo?.let { quote ->
         val tag = Modifier.testTag("bubble-quote")
-        QuoteCard(quote.look(), ink.accent, tag, ink = ink.text.copy(alpha = 0.8f), onClick = { handlers.onQuote(message) })
+        QuoteCard(
+            quote.look(),
+            ink.accent,
+            tag,
+            ink = ink.text.copy(alpha = 0.8f),
+            onClick = { handlers.onQuote(message) },
+        )
     }
+    MessageAttachments(message, ink, handlers)
+    MessageExtras(message, ink, handlers)
+    message.linkPreview?.let { LinkCard(it, ink.text) }
     if (message.text.isBlank()) {
         Row(Modifier.align(Alignment.End)) { foot() }
         return

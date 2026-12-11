@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_menu">Fond d’écran</string>
+    <string name="wallpaper_title">Fond d’écran et bulles</string>
+    <string name="wallpaper_section">Fond d’écran</string>
+    <string name="bubble_section">Vos bulles</string>
+    <string name="wallpaper_apply">Appliquer</string>
+    <string name="wallpaper_cancel">Annuler</string>
+    <string name="wallpaper_preview_day">Aujourd’hui</string>
+    <string name="wallpaper_preview_theirs">Le plan est prêt ?</string>
+    <string name="wallpaper_preview_mine">Oui, je l’envoie.</string>
+    <string name="wallpaper_none">Aucun</string>
+    <string name="wallpaper_mist">Brume</string>
+    <string name="wallpaper_sand">Sable</string>
+    <string name="wallpaper_sage">Sauge</string>
+    <string name="wallpaper_dawn">Aube</string>
+    <string name="wallpaper_lagoon">Lagon</string>
+    <string name="wallpaper_dusk">Crépuscule</string>
+    <string name="wallpaper_dots">Points</string>
+    <string name="wallpaper_waves">Vagues</string>
+    <string name="bubble_default">Par défaut</string>
+    <string name="bubble_ocean">Océan</string>
+    <string name="bubble_violet">Violet</string>
+    <string name="bubble_coral">Corail</string>
+    <string name="bubble_amber">Ambre</string>
+    <string name="bubble_teal">Sarcelle</string>
+    <string name="bubble_rose">Rose</string>
+</resources>
