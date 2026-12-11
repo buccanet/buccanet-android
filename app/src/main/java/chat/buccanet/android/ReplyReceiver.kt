@@ -16,9 +16,10 @@ import kotlinx.coroutines.launch
  */
 class ReplyReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        val text = RemoteInput.getResultsFromIntent(intent)?.getCharSequence(KEY)?.toString()?.trim()
+        // The text goes as written; only a reply of nothing but spaces and line breaks stays unsent.
+        val text = RemoteInput.getResultsFromIntent(intent)?.getCharSequence(KEY)?.toString()
         val roomId = intent.getStringExtra(Alerts.ROOM)
-        if (text.isNullOrEmpty() || roomId == null) return
+        if (text.isNullOrBlank() || roomId == null) return
         val session = (context.applicationContext as BuccanetApplication).session
         val pending = goAsync()
         scope.launch {

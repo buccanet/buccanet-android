@@ -1,4 +1,4 @@
-package chat.buccanet.android.ui.profile
+package chat.buccanet.android.ui.privacy
 
 import android.content.Context
 import androidx.annotation.StringRes
@@ -59,7 +59,7 @@ fun PrivacySection(session: Session) {
         Unit
     }
     Column(Modifier.fillMaxWidth().testTag("privacy")) {
-        SectionTitle(stringResource(R.string.privacy_title))
+        SectionTitle(stringResource(R.string.privacy_shared_title))
         Toggle(R.string.privacy_typing, R.string.privacy_typing_body, current.shareTyping, "privacy-typing") {
             change(current.copy(shareTyping = it))
         }
@@ -79,9 +79,8 @@ fun PrivacySection(session: Session) {
 @Composable
 private fun Toggle(@StringRes title: Int, @StringRes body: Int, on: Boolean, tag: String, onChange: (Boolean) -> Unit) {
     Row(
-        Modifier.fillMaxWidth().toggleable(on, role = Role.Switch, onValueChange = onChange).padding(
-            vertical = Spacing.S,
-        ).testTag(tag),
+        Modifier.fillMaxWidth().toggleable(on, role = Role.Switch, onValueChange = onChange)
+            .padding(horizontal = Spacing.L, vertical = Spacing.S).testTag(tag),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f).padding(end = Spacing.M)) {

@@ -19,7 +19,7 @@ import chat.buccanet.android.Session
 import uniffi.buccanet_ffi.ChatMessage
 import uniffi.buccanet_ffi.LinkPreview
 import chat.buccanet.android.fetchPreview
-import chat.buccanet.android.ui.profile.LinkPreviews
+import chat.buccanet.android.ui.privacy.LinkPreviews
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.CoroutineScope

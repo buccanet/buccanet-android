@@ -2,6 +2,7 @@ package chat.buccanet.android.ui.contacts
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -12,11 +13,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import chat.buccanet.android.R
 import chat.buccanet.android.ui.AiLabel
 import chat.buccanet.android.ui.Avatar
 import chat.buccanet.android.ui.face
@@ -31,25 +34,42 @@ fun matching(contacts: List<Contact>, query: String): List<Contact> =
 /** The avatar of a contact on offer. */
 private val PickAvatar = 40.dp
 
-/** A contact to pick: the whole row toggles, and the checkbox shows the state. */
+/** How faint a contact that cannot be invited yet looks. */
+private const val UNREACHABLE_ALPHA = 0.45f
+
+/**
+ * A contact to pick: the whole row toggles, and the checkbox shows the state. A contact without a mailbox yet cannot be
+ * invited, so its row is greyed out and says so.
+ */
 @Composable
 fun ContactPickRow(contact: Contact, checked: Boolean, onToggle: () -> Unit) {
+    val reachable = contact.invitable
     Row(
-        Modifier.fillMaxWidth().toggleable(checked, role = Role.Checkbox, onValueChange = { onToggle() })
+        Modifier.fillMaxWidth()
+            .toggleable(checked, enabled = reachable, role = Role.Checkbox, onValueChange = { onToggle() })
+            .alpha(if (reachable) 1f else UNREACHABLE_ALPHA)
             .padding(horizontal = Spacing.L, vertical = Spacing.S).testTag("pick-contact"),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.M),
     ) {
         Avatar(contact.face(), PickAvatar)
-        Row(
-            Modifier.weight(1f),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Spacing.S),
-        ) {
-            Text(contact.name, style = MaterialTheme.typography.titleMedium, maxLines = 1)
-            if (contact.kind == DeviceKind.AGENT) AiLabel()
+        Column(Modifier.weight(1f)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Spacing.S),
+            ) {
+                Text(contact.name, style = MaterialTheme.typography.titleMedium, maxLines = 1)
+                if (contact.kind == DeviceKind.AGENT) AiLabel()
+            }
+            if (!reachable) {
+                Text(
+                    stringResource(R.string.members_not_reachable),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
-        Checkbox(checked, onCheckedChange = null)
+        Checkbox(checked, onCheckedChange = null, enabled = reachable)
     }
 }
 

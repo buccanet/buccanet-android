@@ -29,6 +29,7 @@
     <string name="members_add_people_no_contacts">Aucun contact pour l\'instant. Ajoutez d\'abord un ami depuis Contacts.</string>
     <string name="members_add_people_search">Rechercher un contact</string>
     <string name="members_add_people_no_match">Aucun contact ne correspond à cette recherche.</string>
+    <string name="members_not_reachable">Pas encore joignable</string>
     <string name="members_invite">Inviter</string>
     <plurals name="members_invite_count">
         <item quantity="one">Inviter %1$d personne</item>

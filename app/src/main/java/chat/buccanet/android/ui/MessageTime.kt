@@ -38,6 +38,7 @@ class DateWords(val today: String, val yesterday: String, val locale: Locale, va
     val numericDate: DateTimeFormatter = pattern("dMyy")
     val longDay: DateTimeFormatter = pattern("EEEEdMMMM")
     val fullDate: DateTimeFormatter = pattern("dMMMMyyyy")
+    val dayAndClock: DateTimeFormatter = pattern(if (twentyFour) "dMMMHm" else "dMMMhm")
 }
 
 /** The date words of the phone's language. Terminal asks for a 24 hour clock whatever the phone shows. */
@@ -72,6 +73,10 @@ private const val MINUTE_MS = 60_000L
 
 /** The time of day a bubble shows, in the clock the words carry. */
 fun clockTime(at: String, zone: ZoneId, words: DateWords): String = localTime(at, zone).format(words.clock)
+
+/** When something happened, for a detail screen: the clock for today, else the day and the clock. */
+fun momentTime(time: ZonedDateTime, today: LocalDate, words: DateWords): String =
+    time.format(if (time.toLocalDate() == today) words.clock else words.dayAndClock)
 
 /** A day separator in a conversation: Today, Yesterday, the weekday and date this year, then the full date. */
 fun dayLabel(day: LocalDate, today: LocalDate, words: DateWords): String = when (day) {

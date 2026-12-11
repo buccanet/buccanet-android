@@ -28,6 +28,7 @@
     <string name="members_add_people_no_contacts">No contacts yet. Add a friend from Contacts first.</string>
     <string name="members_add_people_search">Search contacts</string>
     <string name="members_add_people_no_match">No contact matches this search.</string>
+    <string name="members_not_reachable">Not reachable yet</string>
     <string name="members_invite">Invite</string>
     <plurals name="members_invite_count">
         <item quantity="one">Invite %1$d person</item>

@@ -18,4 +18,10 @@
     <string name="privacy_presence_body">Off, you no longer see others online either.</string>
     <string name="privacy_previews">Link previews</string>
     <string name="privacy_previews_body">On, this phone reads a link’s page before you send it, to show its title and picture. The site sees this phone’s address.</string>
+    <string name="privacy_open_body">Read receipts, typing, being online and link previews</string>
+    <string name="privacy_shared_title">What you share</string>
+    <string name="privacy_exceptions_title">What these choices leave as they are</string>
+    <string name="privacy_exception_delivery">Your phone still tells the sender when it receives a message, so delivered ticks show whatever you choose here.</string>
+    <string name="privacy_exception_large">Public rooms and rooms of more than 256 members share no read receipts and no typing, whatever you choose here.</string>
+    <string name="privacy_exception_voice">Voice messages carry no listened mark. A voice message counts as read once you read the room.</string>
 </resources>

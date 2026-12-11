@@ -52,6 +52,7 @@
     <string name="reactions_remove">Retirer</string>
 
     <string name="info_title">Infos du message</string>
+    <string name="info_sent">Envoyé</string>
     <string name="info_read">Lu par</string>
     <string name="info_delivered">Distribué à</string>
     <string name="info_waiting">En route vers</string>

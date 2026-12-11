@@ -1,5 +1,11 @@
 package chat.buccanet.android.ui.conversation
 
+import java.time.ZonedDateTime
+import java.time.ZoneId
+import chat.buccanet.android.ui.rememberToday
+import chat.buccanet.android.ui.rememberDateWords
+import chat.buccanet.android.ui.momentTime
+import chat.buccanet.android.ui.localTime
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
@@ -73,7 +79,10 @@ fun ReactionsSheet(session: Session, message: ChatMessage, onDismiss: () -> Unit
             }
         }
         val rows = details.filter { chosen == null || it.emoji == chosen }
-        LazyColumn(Modifier.fillMaxWidth().testTag("reactions-list"), contentPadding = PaddingValues(bottom = Spacing.XL)) {
+        LazyColumn(
+            Modifier.fillMaxWidth().testTag("reactions-list"),
+            contentPadding = PaddingValues(bottom = Spacing.XL),
+        ) {
             items(rows, key = { it.deviceId }) { detail ->
                 ReactionRow(detail, onRemove = { session.launch { session.changes.react(current, detail.emoji) } })
             }
@@ -105,8 +114,9 @@ private fun ReactorName(detail: ReactionDetail, modifier: Modifier) {
 }
 
 /**
- * How far each other member got with a message of the person: read, delivered, or still on its way. The sheet reads
- * the receipts again as a member's read position or the message's ticks move.
+ * How far each other member got with a message of the person: when it was sent, then who read it, who has it and who
+ * is still waiting, each with the time this device learned it. The sheet reads the receipts again as a member's read
+ * position or the message's ticks move.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -132,17 +142,42 @@ fun InfoSheet(session: Session, message: ChatMessage, onDismiss: () -> Unit) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 3,
         )
+        val zone = remember { ZoneId.systemDefault() }
+        val moment = moments(zone)
         LazyColumn(Modifier.fillMaxWidth().testTag("info-list"), contentPadding = PaddingValues(bottom = Spacing.XL)) {
+            item(key = "sent") {
+                SectionTitle(stringResource(R.string.info_sent))
+                InfoRow(moment(localTime(current.at, zone)), null)
+            }
             groups.forEach { (title, members) ->
                 item(key = "title-$title") { SectionTitle(stringResource(title)) }
                 items(members, key = { "$title-${it.deviceId}" }) { receipt ->
-                    Text(
-                        receipt.name,
-                        Modifier.fillMaxWidth().padding(horizontal = Spacing.L, vertical = Spacing.S),
-                        style = MaterialTheme.typography.bodyLarge,
-                    )
+                    val at = if (receipt.read) receipt.readAtMs else receipt.receivedAtMs
+                    InfoRow(receipt.name, at?.let { moment(localTime(it.toLong(), zone)) })
                 }
             }
+        }
+    }
+}
+
+/** Turns a moment into the words of a detail screen, today's clock or the day and the clock. */
+@Composable
+private fun moments(zone: ZoneId): (ZonedDateTime) -> String {
+    val words = rememberDateWords()
+    val today = rememberToday(zone)
+    return { momentTime(it, today, words) }
+}
+
+/** A line of the message info: a member, or the sending, with the time when this device knows it. */
+@Composable
+private fun InfoRow(label: String, time: String?) {
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = Spacing.L, vertical = Spacing.S),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+        time?.let {
+            Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

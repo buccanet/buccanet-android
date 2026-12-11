@@ -3,6 +3,7 @@ package chat.buccanet.android.ui.profile
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -45,10 +46,11 @@ private val IdentityAvatarSize = 128.dp
 
 /**
  * Shows this person's photo and name, then this device. Choose photo opens the system photo picker, Remove photo takes
- * it away, Delete this device deletes the device, and the Terms of Use and the Privacy Policy open in the browser.
+ * it away, Privacy opens what the person shares, Delete this device deletes the device, and the Terms of Use and the
+ * Privacy Policy open in the browser.
  */
 @Composable
-fun ProfileScreen(session: Session, onBack: () -> Unit) {
+fun ProfileScreen(session: Session, onBack: () -> Unit, onPrivacy: () -> Unit) {
     val state by session.state.collectAsState()
     val editor = rememberPhotoEditor(session)
     val picker = rememberLauncherForActivityResult(PickVisualMedia()) { picked -> picked?.let(editor::choose) }
@@ -74,7 +76,7 @@ fun ProfileScreen(session: Session, onBack: () -> Unit) {
                     Text(stringResource(R.string.profile_remove_photo))
                 }
             }
-            PrivacySection(session)
+            PrivacyRow(onPrivacy)
             DeleteDeviceSection(session)
             LegalLinks(Modifier.padding(top = Spacing.S))
         }
@@ -107,4 +109,19 @@ private fun ProfileBar(onBack: () -> Unit) {
         },
         colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
     )
+}
+
+/** The way to the privacy screen, with what it holds. */
+@Composable
+private fun PrivacyRow(onPrivacy: () -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().clickable(onClick = onPrivacy).padding(vertical = Spacing.S).testTag("open-privacy"),
+    ) {
+        Text(stringResource(R.string.privacy_title), style = MaterialTheme.typography.titleMedium)
+        Text(
+            stringResource(R.string.privacy_open_body),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
 }

@@ -41,6 +41,7 @@ import chat.buccanet.android.ui.conversation.Conversation
 import chat.buccanet.android.ui.friends.AddFriendScreen
 import chat.buccanet.android.ui.profile.ProfileScreen
 import chat.buccanet.android.ui.newgroup.NewGroupScreen
+import chat.buccanet.android.ui.privacy.PrivacyScreen
 import chat.buccanet.android.ui.starred.StarredScreen
 import chat.buccanet.android.ui.wallpaper.LocalWallpapers
 import chat.buccanet.android.ui.wallpaper.WallpaperStore
@@ -131,17 +132,19 @@ private fun AskForNotifications() {
     }
 }
 
-/** One of the screens over the room list. */
+/** One of the screens over the room list; [onOver] moves to another one, or back to the list with null. */
 @Composable
 private fun OverScreen(
     session: Session,
     over: Over?,
-    onBack: () -> Unit,
+    onOver: (Over?) -> Unit,
     open: (String) -> Unit,
     openAt: (String, String) -> Unit,
 ) {
+    val onBack = { onOver(over?.parent) }
     when (over) {
-        Over.PROFILE -> ProfileScreen(session, onBack = onBack)
+        Over.PROFILE -> ProfileScreen(session, onBack = onBack, onPrivacy = { onOver(Over.PRIVACY) })
+        Over.PRIVACY -> PrivacyScreen(session, onBack = onBack)
         Over.ADD_FRIEND -> AddFriendScreen(session, onBack = onBack, onOpen = open)
         Over.STARRED -> StarredScreen(session, onBack = onBack, onOpen = openAt)
         Over.ARCHIVED -> ArchivedScreen(session, onBack = onBack, onOpen = open)
@@ -150,8 +153,15 @@ private fun OverScreen(
     }
 }
 
-/** The screens over the room list, each left with back. */
-private enum class Over { PROFILE, ADD_FRIEND, STARRED, ARCHIVED, NEW_GROUP }
+/** The screens over the room list, each left with back to its [parent], or to the list when it has none. */
+private enum class Over(val parent: Over? = null) {
+    PROFILE,
+    PRIVACY(PROFILE),
+    ADD_FRIEND,
+    STARRED,
+    ARCHIVED,
+    NEW_GROUP,
+}
 
 /**
  * The room list, one room, the profile or Add a friend; back returns to the room list, on the tab
@@ -191,8 +201,8 @@ private fun Chats(session: Session) {
         }
 
         over != null -> {
-            BackHandler { over = null }
-            OverScreen(session, over, onBack = { over = null }, open, openAt)
+            BackHandler { over = over?.parent }
+            OverScreen(session, over, onOver = { over = it }, open, openAt)
         }
 
         else -> {

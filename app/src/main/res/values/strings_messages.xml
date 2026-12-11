@@ -52,6 +52,7 @@
     <string name="reactions_remove">Take back</string>
 
     <string name="info_title">Message info</string>
+    <string name="info_sent">Sent</string>
     <string name="info_read">Read by</string>
     <string name="info_delivered">Delivered to</string>
     <string name="info_waiting">On its way to</string>

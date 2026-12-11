@@ -18,4 +18,10 @@
     <string name="privacy_presence_body">Désactivé, vous ne voyez plus non plus les autres en ligne.</string>
     <string name="privacy_previews">Aperçus des liens</string>
     <string name="privacy_previews_body">Activé, ce téléphone lit la page d’un lien avant l’envoi pour en montrer le titre et l’image. Le site voit l’adresse de ce téléphone.</string>
+    <string name="privacy_open_body">Confirmations de lecture, saisie en cours, présence en ligne et aperçus de liens</string>
+    <string name="privacy_shared_title">Ce que vous partagez</string>
+    <string name="privacy_exceptions_title">Ce que ces choix ne changent pas</string>
+    <string name="privacy_exception_delivery">Votre téléphone indique toujours à l\'expéditeur qu\'il a reçu un message, si bien que les coches de distribution s\'affichent quel que soit votre choix ici.</string>
+    <string name="privacy_exception_large">Les salons publics et les salons de plus de 256 membres ne partagent ni confirmations de lecture ni saisie en cours, quel que soit votre choix ici.</string>
+    <string name="privacy_exception_voice">Les messages vocaux ne portent pas de marque d\'écoute. Un message vocal compte comme lu dès que vous lisez le salon.</string>
 </resources>
