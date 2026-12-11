@@ -27,6 +27,7 @@ import uniffi.buccanet_ffi.Invitation
 import uniffi.buccanet_ffi.PendingJoin
 import uniffi.buccanet_ffi.RoomInfo
 import uniffi.buccanet_ffi.defaultRoomPolicy
+import chat.buccanet.android.media.VoiceDrafts
 import chat.buccanet.android.media.VoicePlayer
 
 enum class Status { LOADING, NEEDS_DEVICE, READY, FAILED }
@@ -113,6 +114,7 @@ class Session(
     val media = MediaFiles(this)
     val gatherings = Gatherings(this)
     val reminders = Reminders(context)
+    val voiceDrafts = VoiceDrafts(context)
 
     /** The one voice player of the app, which keeps playing outside the room it started in. */
     val voice = VoicePlayer(context)

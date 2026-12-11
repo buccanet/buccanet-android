@@ -48,6 +48,9 @@ class VoiceComposing(context: Context, private val scope: CoroutineScope) {
 
     val preview = PreviewPlayer(scope)
 
+    /** Runs once the take is sent or thrown away, so the room's kept draft goes with it. */
+    var onSettled: () -> Unit = {}
+
     /** True while the composer shows the recording in place of its field. */
     val active: Boolean get() = phase != VoicePhase.IDLE
 
@@ -80,6 +83,7 @@ class VoiceComposing(context: Context, private val scope: CoroutineScope) {
         take = null
         phase = VoicePhase.IDLE
         done?.let(onSend)
+        onSettled()
     }
 
     fun pauseOrResume() {
@@ -99,6 +103,30 @@ class VoiceComposing(context: Context, private val scope: CoroutineScope) {
         preview.stop()
         take = null
         phase = VoicePhase.IDLE
+        onSettled()
+    }
+
+    /** Shows a take kept from an earlier visit of the room in its preview. */
+    fun restore(kept: VoiceTake) {
+        if (phase != VoicePhase.IDLE) return
+        take = kept
+        phase = VoicePhase.PREVIEW
+    }
+
+    /**
+     * The room closes: a recording in progress stops into a take, and the take leaves this composer to be kept as the
+     * room's draft. Null when nothing was recorded.
+     */
+    fun leave(): VoiceTake? {
+        val kept = when (phase) {
+            VoicePhase.IDLE -> null
+            VoicePhase.PREVIEW -> take
+            VoicePhase.HOLDING, VoicePhase.LOCKED -> recorder.stop()
+        }
+        preview.stop()
+        take = null
+        phase = VoicePhase.IDLE
+        return kept
     }
 
     fun togglePreview() {

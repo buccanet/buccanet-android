@@ -82,7 +82,7 @@ fun rememberRoomScreen(session: Session, room: RoomInfo): RoomScreen {
     val composition = rememberComposition(session, roomId, room.draft)
     val invites = rememberInvites(session, roomId)
     val attach = rememberAttachFlow(session, roomId)
-    val voice = rememberVoiceComposing(roomId)
+    val voice = rememberVoiceComposing(roomId, session.voiceDrafts)
     val undo = remember { SnackbarHostState() }
     val reporting = remember { mutableStateOf<ReportTarget?>(null) }
     val interaction = rememberInteraction(session, room, composition, undo, onReport = { reporting.value = it })

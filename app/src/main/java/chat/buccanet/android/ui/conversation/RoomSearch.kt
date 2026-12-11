@@ -1,5 +1,6 @@
 package chat.buccanet.android.ui.conversation
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -57,6 +58,8 @@ fun RoomSearchBar(session: Session, roomId: String, onClose: () -> Unit) {
     var at by remember { mutableIntStateOf(-1) }
     var dating by remember { mutableStateOf(false) }
     val words = query.text.toString().trim()
+    // Back closes the search before it leaves the room.
+    BackHandler(onBack = onClose)
     LaunchedEffect(words) {
         delay(SEARCH_PAUSE_MS)
         hits = if (words.isEmpty()) emptyList() else session.organizer.searchRoom(roomId, words)

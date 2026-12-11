@@ -18,6 +18,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import chat.buccanet.android.media.VoiceDrafts
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -58,12 +60,24 @@ private val ButtonSize = 48.dp
 /** How long the note on a refused microphone stays. */
 private const val NOTICE_MS = 5_000L
 
-/** The voice recording of one room, which outlives a recomposition and follows the room's composer. */
+/**
+ * The voice recording of one room, which outlives a recomposition and follows the room's composer. A take left unsent
+ * when the room closes is kept as the room's draft and waits in its preview the next time the room opens.
+ */
 @Composable
-fun rememberVoiceComposing(key: Any): VoiceComposing {
+fun rememberVoiceComposing(roomId: String, drafts: VoiceDrafts): VoiceComposing {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    return remember(key) { VoiceComposing(context.applicationContext, scope) }
+    val voice = remember(roomId) {
+        VoiceComposing(context.applicationContext, scope).apply {
+            onSettled = { drafts.clear(roomId) }
+            drafts.load(roomId)?.let(::restore)
+        }
+    }
+    DisposableEffect(voice) {
+        onDispose { voice.leave()?.let { drafts.save(roomId, it) } }
+    }
+    return voice
 }
 
 /**
