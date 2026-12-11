@@ -42,7 +42,8 @@ import uniffi.buccanet_ffi.RoomInfo
 
 /**
  * Forwards messages: the rooms the person may write in, most recent first, with a search over their names and as many
- * as wanted ticked. The send button names how many rooms, so nothing leaves by mistake.
+ * as wanted ticked. Attachments go with their caption as it stands, which the sheet says. The send button names how
+ * many rooms, so nothing leaves by mistake.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -61,6 +62,7 @@ fun ForwardSheet(session: Session, messages: List<ChatMessage>, onDismiss: () ->
         contentWindowInsets = { SheetInsets },
     ) {
         SheetTitle(pluralStringResource(R.plurals.forward_title, messages.size, messages.size))
+        CaptionNote(messages)
         OutlinedTextField(
             state = query,
             modifier = Modifier.fillMaxWidth().padding(Spacing.L).testTag("forward-search"),
@@ -98,4 +100,22 @@ private fun RoomChoice(name: String, checked: Boolean, onToggle: () -> Unit) {
         Checkbox(checked, onCheckedChange = null)
         Text(name, style = MaterialTheme.typography.bodyLarge, maxLines = 1)
     }
+}
+
+/** Says that photos, videos and files travel with their caption, which a forward copies as it stands. */
+@Composable
+private fun CaptionNote(messages: List<ChatMessage>) {
+    val captioned = messages.filter { it.attachments.isNotEmpty() && it.text.isNotBlank() }
+    if (captioned.isEmpty()) return
+    val single = captioned.singleOrNull()?.takeIf { messages.size == 1 }
+    Text(
+        if (single != null) {
+            stringResource(R.string.forward_caption_one, single.text)
+        } else {
+            stringResource(R.string.forward_caption_many)
+        },
+        Modifier.padding(horizontal = Spacing.L).testTag("forward-caption"),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }

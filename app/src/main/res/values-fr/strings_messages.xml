@@ -88,6 +88,8 @@
         <item quantity="other">Transférer %d messages</item>
     </plurals>
     <string name="forward_search">Rechercher un salon</string>
+    <string name="forward_caption_one">Les pièces jointes partent avec leur légende : %1$s</string>
+    <string name="forward_caption_many">Chaque pièce jointe part avec sa légende.</string>
     <plurals name="forward_send">
         <item quantity="one">Envoyer à %d salon</item>
         <item quantity="many">Envoyer à %d salons</item>
