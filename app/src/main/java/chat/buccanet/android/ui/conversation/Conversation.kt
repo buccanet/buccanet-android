@@ -226,6 +226,7 @@ private fun conversationView(session: Session, roomId: String, myName: String, i
         onOlder = { session.conversations.loadOlder(roomId) },
         onFocusShown = { session.conversations.focusShown(roomId) },
         onNewest = { session.conversations.backToNewest(roomId) },
+        onMentionReached = { session.conversations.mentionReached(roomId) },
         onMention = { id -> session.launch { session.conversations.jumpTo(roomId, id) } },
     )
 

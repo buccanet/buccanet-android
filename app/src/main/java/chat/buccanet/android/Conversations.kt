@@ -87,7 +87,7 @@ class Conversations internal constructor(private val session: Session) {
     suspend fun open(roomId: String) {
         val instance = session.client ?: return
         val room = session.state.value.rooms.firstOrNull { it.roomId == roomId } ?: return
-        mutable.value = Timeline(roomId)
+        mutable.value = Timeline(roomId, mention = room.firstUnreadMention)
         val limit = (room.unread + PAGE).coerceAtMost(FIRST_PAGE_MAX)
         val page = runCatching { session.core { instance.messagesPage(roomId, null, limit) } }
             .onFailure { android.util.Log.w("buccanet", "the room's history could not be read", it) }
@@ -152,7 +152,16 @@ class Conversations internal constructor(private val session: Session) {
     }
 
     /** The highlight of a message the person jumped to has faded. */
-    fun focusShown(roomId: String) = update(roomId) { it.copy(focus = null) }
+    fun focusShown(roomId: String) = update(roomId) { shown ->
+        shown.copy(focus = null, mention = shown.mention.takeIf { it != shown.focus })
+    }
+
+    /** Keeps the first unread message naming the person before reading the room clears it, until they reach it. */
+    internal fun keepMention(roomId: String, messageId: String) =
+        update(roomId) { if (it.mention == null) it.copy(mention = messageId) else it }
+
+    /** The person saw the message naming them. */
+    fun mentionReached(roomId: String) = update(roomId) { it.copy(mention = null) }
 
     /** Comes back from a window of older messages to the newest ones. */
     suspend fun backToNewest(roomId: String) {

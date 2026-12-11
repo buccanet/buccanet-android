@@ -302,6 +302,7 @@ class Session(
         val room = state.value.rooms.firstOrNull { it.roomId == roomId } ?: return
         val newest = room.lastSeq
         if (newest == 0UL || (room.unread == 0u && room.readSeq >= newest)) return
+        room.firstUnreadMention?.let { conversations.keepMention(roomId, it) }
         runCatching { core { instance.markRead(roomId, newest) } }
             .onSuccess { read ->
                 mutable.update { it.copy(rooms = it.rooms.map { r -> if (r.roomId == roomId) read else r }) }

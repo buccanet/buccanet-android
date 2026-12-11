@@ -27,6 +27,11 @@ data class Timeline(
     val detached: Boolean = false,
     /** The message a jump landed on, highlighted for a moment. */
     val focus: String? = null,
+    /**
+     * The first message naming the person that they had not read, kept after reading the room clears it in the core,
+     * until they reach it.
+     */
+    val mention: String? = null,
 ) {
     /** Everything the conversation shows, oldest first. */
     val items: List<ChatMessage> get() = messages + outbox

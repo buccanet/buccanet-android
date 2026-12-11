@@ -72,6 +72,7 @@ fun MessageList(
     LoadOlderNearTop(list, view.onOlder)
     OpenAtFirstUnread(list, timeline.loaded, rows, live.size)
     ShowFocus(list, timeline, rows, live.size, view.onFocusShown)
+    ReachMention(list, timeline.mention, view.onMentionReached)
     if (!timeline.loaded) return
     if (rows.isEmpty() && live.isEmpty()) {
         EmptyConversation(modifier.padding(top = view.top))
@@ -93,7 +94,7 @@ fun MessageList(
             Modifier.align(Alignment.BottomEnd).padding(Spacing.L),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            room.firstUnreadMention?.let { MentionJump(onJump = { view.onMention(it) }) }
+            timeline.mention?.let { MentionJump(onJump = { view.onMention(it) }) }
             JumpToNewest(follow, timeline.detached, view.onNewest)
         }
     }
@@ -186,6 +187,16 @@ private fun ShowFocus(
     }
 }
 
+/** Lets the way to a message naming the person go once its row comes on screen. */
+@Composable
+private fun ReachMention(list: LazyListState, mention: String?, onReached: () -> Unit) {
+    if (mention == null) return
+    LaunchedEffect(mention) {
+        snapshotFlow { list.layoutInfo.visibleItemsInfo.any { it.key == mention } }.first { it }
+        onReached()
+    }
+}
+
 /** The way to the next message that names the person and that they have not read. */
 @Composable
 private fun MentionJump(onJump: () -> Unit) {
@@ -231,4 +242,5 @@ data class ConversationView(
     val onFocusShown: () -> Unit,
     val onNewest: suspend () -> Unit,
     val onMention: (String) -> Unit,
+    val onMentionReached: () -> Unit,
 )
