@@ -21,10 +21,10 @@ import uniffi.buccanet_ffi.SystemEvent
 private const val HOUR = 3_600
 private const val DAY = 24 * HOUR
 
-/** A disappearing time in words: 24 hours, 7 days, 90 days. */
+/** A disappearing time in words: 24 hours, 7 days, 90 days; a day or less reads in hours. */
 @Composable
 fun disappearingWords(secs: Int): String = when {
-    secs % DAY == 0 -> pluralStringResource(R.plurals.duration_days, secs / DAY, secs / DAY)
+    secs > DAY && secs % DAY == 0 -> pluralStringResource(R.plurals.duration_days, secs / DAY, secs / DAY)
     else -> pluralStringResource(R.plurals.duration_hours, secs / HOUR, secs / HOUR)
 }
 

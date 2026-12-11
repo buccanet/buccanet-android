@@ -82,7 +82,8 @@ class TimelineTest {
 
     @Test
     fun aJumpHoldsTheWindowAndLetsNewMessagesWait() {
-        val newest = Timeline("r").withPage(MessagePage(listOf(message("y", 90u), message("z", 91u)), moreBefore = true))
+        val newest =
+            Timeline("r").withPage(MessagePage(listOf(message("y", 90u), message("z", 91u)), moreBefore = true))
         val window = newest.window(MessagePage(listOf(message("f", 10u), message("g", 11u)), moreBefore = true), "g")
         assertEquals(listOf("f", "g"), window.ids())
         assertEquals("g", window.focus)
@@ -97,5 +98,12 @@ class TimelineTest {
         val timeline = Timeline("r").took(message("a", 1u)).took(reply)
         val gone = timeline.changed(message("a", 1u).copy(deleted = true, text = ""))
         assertEquals(true, gone.items.last().replyTo?.deleted)
+    }
+
+    @Test
+    fun twoLinesOfOneCommitShareASeqAndBothStay() {
+        val page = MessagePage(listOf(message("described", 22u), message("disappearing", 22u)), moreBefore = false)
+        val timeline = Timeline("r").withPage(page).took(message("later", 23u))
+        assertEquals(listOf("described", "disappearing", "later"), timeline.ids())
     }
 }

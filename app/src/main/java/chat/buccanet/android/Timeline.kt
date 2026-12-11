@@ -38,13 +38,19 @@ data class Timeline(
     fun withPage(page: MessagePage): Timeline {
         val known = messages.map { it.id }.toSet()
         val fresh = page.messages.filter { it.id !in known }
-        val merged = (fresh + messages).distinctBy { it.seq }.sortedBy { it.seq }
+        // Lines of what happened to a room can share the seq of the commit that made them, so ids tell messages apart.
+        val merged = (fresh + messages).distinctBy { it.id }.sortedBy { it.seq }
         return copy(messages = merged, moreBefore = page.moreBefore, loaded = true)
     }
 
     /** Holds the window around a message the person jumped to in place of what it held. */
-    fun window(page: MessagePage, target: String): Timeline =
-        copy(messages = page.messages, outbox = emptyList(), moreBefore = page.moreBefore, detached = true, focus = target)
+    fun window(page: MessagePage, target: String): Timeline = copy(
+        messages = page.messages,
+        outbox = emptyList(),
+        moreBefore = page.moreBefore,
+        detached = true,
+        focus = target,
+    )
 
     /** Takes the outbox as the core lists it, after the messages events already brought. */
     fun withOutbox(queued: List<ChatMessage>): Timeline =
@@ -64,12 +70,13 @@ data class Timeline(
             return copy(outbox = waiting)
         }
         val waiting = outbox.filterNot { it.id == message.id }
-        val existing = messages.firstOrNull { it.id == message.id || it.seq == message.seq }
+        val existing = messages.firstOrNull { it.id == message.id }
         if (existing != null) {
             val kept = message.copy(delivery = furthest(existing.delivery, message.delivery))
             return copy(messages = messages.map { if (it === existing) kept else it }, outbox = waiting)
         }
         val at = messages.indexOfFirst { it.seq > message.seq }.let { if (it < 0) messages.size else it }
+        // A message of the same seq as others, such as a second line of one commit, goes after them.
         return copy(messages = messages.take(at) + message + messages.drop(at), outbox = waiting)
     }
 
