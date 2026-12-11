@@ -66,14 +66,15 @@ class InfoRoutes(val onBack: () -> Unit, val onMessage: (String) -> Unit)
  */
 @Composable
 fun RoomInfoScreen(session: Session, room: RoomInfo, title: String, routes: InfoRoutes) {
-    var member by remember { mutableStateOf<MemberInfo?>(null) }
+    // The member's device id, so the sheet follows the room's live state, such as a verification just made.
+    var member by remember { mutableStateOf<String?>(null) }
     var editing by remember { mutableStateOf(false) }
     var leaving by remember { mutableStateOf(false) }
     Dialog(onDismissRequest = routes.onBack, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             LazyColumn(Modifier.fillMaxSize().testTag("room-info")) {
                 item(key = "top") { InfoTop(session, room, title, routes.onBack, onEdit = { editing = true }) }
-                members(room, onMember = { member = it })
+                members(room, onMember = { member = it.deviceId })
                 item(key = "shared") { SharedSection(session, room.roomId, routes.onMessage) }
                 item(key = "notifications") { RoomNotifications(session, room) }
                 item(key = "settings") { RoomSettingsSection(session, room) }
@@ -88,7 +89,9 @@ fun RoomInfoScreen(session: Session, room: RoomInfo, title: String, routes: Info
             }
         }
     }
-    member?.let { MemberSheet(session, room.roomId, it, onDismiss = { member = null }) }
+    room.members.firstOrNull { it.deviceId == member }?.let {
+        MemberSheet(session, room.roomId, it, onDismiss = { member = null })
+    }
     if (leaving) {
         LeaveDialog(
             title,

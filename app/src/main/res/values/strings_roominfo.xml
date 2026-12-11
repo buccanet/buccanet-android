@@ -33,8 +33,8 @@
     <string name="safety_verify">Mark as verified</string>
     <string name="safety_unverify">Clear verified</string>
     <string name="safety_verified">Verified</string>
-    <string name="member_report_note">Reporting sends this person’s name and the messages you choose to the relay’s operator for review. It blocks nobody.</string>
-    <string name="member_block_note">Blocking stops this person’s messages and invitations on all your devices.</string>
+    <string name="member_report_note">Reporting sends this person’s name, a reason and the messages you choose for review. The report asks whether to block them too.</string>
+    <string name="member_block_note">Blocking takes this person out of your contacts and deletes their invitations on all your devices.</string>
     <string name="leave_room">Leave room</string>
     <string name="leave_title">Leave %1$s?</string>
     <string name="leave_body">You stop receiving its messages and can no longer write there. Its history leaves this phone. Coming back needs a new invitation.</string>

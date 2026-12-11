@@ -32,8 +32,8 @@
     <string name="safety_verify">Marquer comme vérifié</string>
     <string name="safety_unverify">Retirer la vérification</string>
     <string name="safety_verified">Vérifié</string>
-    <string name="member_report_note">Signaler envoie le nom de cette personne et les messages que vous choisissez à l’opérateur du relais, pour examen. Personne n’est bloqué.</string>
-    <string name="member_block_note">Bloquer arrête les messages et les invitations de cette personne sur tous vos appareils.</string>
+    <string name="member_report_note">Signaler envoie pour examen le nom de cette personne, un motif et les messages que vous choisissez. Le signalement demande s’il faut aussi la bloquer.</string>
+    <string name="member_block_note">Bloquer retire cette personne de vos contacts et supprime ses invitations sur tous vos appareils.</string>
     <string name="leave_room">Quitter le salon</string>
     <string name="leave_title">Quitter %1$s ?</string>
     <string name="leave_body">Vous ne recevez plus ses messages et ne pouvez plus y écrire. Son historique quitte ce téléphone. Revenir demande une nouvelle invitation.</string>
