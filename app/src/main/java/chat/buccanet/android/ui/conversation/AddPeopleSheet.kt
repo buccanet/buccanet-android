@@ -1,16 +1,12 @@
 package chat.buccanet.android.ui.conversation
 
 import android.content.res.Resources
-import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -24,26 +20,21 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
 import chat.buccanet.android.R
 import chat.buccanet.android.Session
-import chat.buccanet.android.ui.AiLabel
-import chat.buccanet.android.ui.Avatar
-import chat.buccanet.android.ui.face
+import chat.buccanet.android.ui.contacts.ContactPickRow
+import chat.buccanet.android.ui.contacts.PickerNote
+import chat.buccanet.android.ui.contacts.matching
 import chat.buccanet.android.ui.theme.ActionButton
 import chat.buccanet.android.ui.theme.Spacing
 import chat.buccanet.android.ui.theme.commandLabel
 import kotlinx.coroutines.launch
 import uniffi.buccanet_ffi.Contact
-import uniffi.buccanet_ffi.DeviceKind
 import uniffi.buccanet_ffi.RoomInfo
 
 /** The contacts a room can invite: not blocked, and not in the room already. */
@@ -51,13 +42,6 @@ fun invitable(contacts: List<Contact>, room: RoomInfo): List<Contact> {
     val inRoom = room.members.mapNotNull { it.personId }.toSet()
     return contacts.filter { !it.blocked && it.personId !in inRoom }
 }
-
-/** The contacts whose name holds [query], in any case; all of them for an empty query. */
-fun matching(contacts: List<Contact>, query: String): List<Contact> =
-    contacts.filter { query.isBlank() || it.name.contains(query.trim(), ignoreCase = true) }
-
-/** The avatar of a contact on offer. */
-private val PickAvatar = 40.dp
 
 /**
  * The names of a list as a sentence writes them: `Gil, Ada and Noa`. [lastPair] joins the last two names, as
@@ -97,13 +81,14 @@ fun AddPeopleSheet(session: Session, room: RoomInfo, title: String, onDismiss: (
             SheetTitle(stringResource(R.string.members_add_people_title, title))
             if (candidates.isEmpty()) {
                 val noContacts = state.contacts.isEmpty()
-                EmptyPicker(
+                PickerNote(
                     if (noContacts) R.string.members_add_people_no_contacts else R.string.members_add_people_all_in,
                 )
                 return@Column
             }
             OutlinedTextField(
-                query, { query = it },
+                query,
+                { query = it },
                 Modifier.fillMaxWidth().padding(horizontal = Spacing.L).testTag("people-search"),
                 label = { Text(stringResource(R.string.members_add_people_search)) },
                 singleLine = true,
@@ -122,35 +107,13 @@ private class PeoplePicker(val candidates: List<Contact>, val picked: Set<String
 @Composable
 private fun PickList(picker: PeoplePicker, shown: List<Contact>, modifier: Modifier) {
     if (shown.isEmpty()) {
-        EmptyPicker(R.string.members_add_people_no_match)
+        PickerNote(R.string.members_add_people_no_match)
         return
     }
     LazyColumn(modifier) {
         items(shown, key = { it.personId }) { contact ->
-            PickRow(contact, contact.personId in picker.picked, onToggle = { picker.onToggle(contact.personId) })
+            ContactPickRow(contact, contact.personId in picker.picked, onToggle = { picker.onToggle(contact.personId) })
         }
-    }
-}
-
-/** A contact to pick: the whole row toggles, and the checkbox shows the state. */
-@Composable
-private fun PickRow(contact: Contact, checked: Boolean, onToggle: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().toggleable(checked, role = Role.Checkbox, onValueChange = { onToggle() })
-            .padding(horizontal = Spacing.L, vertical = Spacing.S).testTag("pick-contact"),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.M),
-    ) {
-        Avatar(contact.face(), PickAvatar)
-        Row(
-            Modifier.weight(1f),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Spacing.S),
-        ) {
-            Text(contact.name, style = MaterialTheme.typography.titleMedium, maxLines = 1)
-            if (contact.kind == DeviceKind.AGENT) AiLabel()
-        }
-        Checkbox(checked, onCheckedChange = null)
     }
 }
 
@@ -170,8 +133,14 @@ private fun InviteButton(session: Session, room: RoomInfo, picker: PeoplePicker,
         busy = true
         scope.launch {
             runCatching { session.people.inviteContacts(room.roomId, chosen.map { it.personId }) }
-                .onSuccess { session.notify(invitedNotice(resources, chosen.map { it.name })); onDone() }
-                .onFailure { session.fail(it); busy = false }
+                .onSuccess {
+                    session.notify(invitedNotice(resources, chosen.map { it.name }))
+                    onDone()
+                }
+                .onFailure {
+                    session.fail(it)
+                    busy = false
+                }
         }
     }
     ActionButton(
@@ -180,15 +149,4 @@ private fun InviteButton(session: Session, room: RoomInfo, picker: PeoplePicker,
         busy = busy,
         modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.L).testTag("invite-picked"),
     ) { Text(commandLabel(label)) }
-}
-
-@Composable
-private fun EmptyPicker(@StringRes text: Int) {
-    Text(
-        stringResource(text),
-        Modifier.fillMaxWidth().padding(Spacing.XL),
-        style = MaterialTheme.typography.bodyLarge,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        textAlign = TextAlign.Center,
-    )
 }

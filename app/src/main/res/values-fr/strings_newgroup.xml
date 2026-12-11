@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="newgroup_step">Étape %1$d sur %2$d : %3$s</string>
+    <string name="newgroup_people">Personnes</string>
+    <string name="newgroup_details">Nom et photo</string>
+    <string name="newgroup_no_contacts">Vous n\'avez pas encore de contacts. Créez le salon maintenant et invitez des personnes avec son lien d\'invitation.</string>
+    <string name="newgroup_nobody_yet">Choisissez qui inviter. Vous pourrez aussi ajouter des personnes une fois le salon créé.</string>
+    <string name="newgroup_remove_person">Retirer %1$s</string>
+    <string name="newgroup_description">Description (facultative)</string>
+    <string name="newgroup_photo_add">Ajouter une photo</string>
+    <string name="newgroup_photo_remove">Retirer la photo</string>
+    <string name="newgroup_name_needed">Donnez un nom au salon pour continuer.</string>
+    <string name="newgroup_next">Suivant</string>
+    <string name="newgroup_create">Créer le salon</string>
+</resources>

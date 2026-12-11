@@ -26,7 +26,6 @@ import uniffi.buccanet_ffi.DeviceKind
 import uniffi.buccanet_ffi.Invitation
 import uniffi.buccanet_ffi.PendingJoin
 import uniffi.buccanet_ffi.RoomInfo
-import uniffi.buccanet_ffi.defaultRoomPolicy
 import chat.buccanet.android.media.VoiceDrafts
 import chat.buccanet.android.media.VoicePlayer
 
@@ -308,14 +307,6 @@ class Session(
                 mutable.update { it.copy(rooms = it.rooms.map { r -> if (r.roomId == roomId) read else r }) }
             }
             .onFailure { android.util.Log.w("buccanet", "marking read failed", it) }
-    }
-
-    suspend fun createRoom(title: String, approval: Boolean, maxMembers: UInt): RoomInfo? {
-        val policy = core { defaultRoomPolicy() }.copy(approval = approval, maxMembers = maxMembers)
-        val instance = client ?: return null
-        val room = core { instance.createRoom(title.ifBlank { null }, policy) }
-        refreshRooms()
-        return room
     }
 
     suspend fun invite(roomId: String): String {

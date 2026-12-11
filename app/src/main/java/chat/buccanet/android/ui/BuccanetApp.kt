@@ -40,6 +40,7 @@ import chat.buccanet.android.Status
 import chat.buccanet.android.ui.conversation.Conversation
 import chat.buccanet.android.ui.friends.AddFriendScreen
 import chat.buccanet.android.ui.profile.ProfileScreen
+import chat.buccanet.android.ui.newgroup.NewGroupScreen
 import chat.buccanet.android.ui.starred.StarredScreen
 import chat.buccanet.android.ui.wallpaper.LocalWallpapers
 import chat.buccanet.android.ui.wallpaper.WallpaperStore
@@ -144,12 +145,13 @@ private fun OverScreen(
         Over.ADD_FRIEND -> AddFriendScreen(session, onBack = onBack, onOpen = open)
         Over.STARRED -> StarredScreen(session, onBack = onBack, onOpen = openAt)
         Over.ARCHIVED -> ArchivedScreen(session, onBack = onBack, onOpen = open)
+        Over.NEW_GROUP -> NewGroupScreen(session, onBack = onBack, onCreated = open)
         null -> Unit
     }
 }
 
 /** The screens over the room list, each left with back. */
-private enum class Over { PROFILE, ADD_FRIEND, STARRED, ARCHIVED }
+private enum class Over { PROFILE, ADD_FRIEND, STARRED, ARCHIVED, NEW_GROUP }
 
 /**
  * The room list, one room, the profile or Add a friend; back returns to the room list, on the tab
@@ -200,6 +202,7 @@ private fun Chats(session: Session) {
                 onAddFriend = { over = Over.ADD_FRIEND },
                 onStarred = { over = Over.STARRED },
                 onArchive = { over = Over.ARCHIVED },
+                onNewGroup = { over = Over.NEW_GROUP },
                 onMessage = openAt,
                 onContact = { contact ->
                     session.launch { session.people.openDirect(contact.personId)?.roomId?.let(open) }

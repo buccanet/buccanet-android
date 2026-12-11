@@ -52,10 +52,6 @@ val DisappearingChoices = listOf(0u, 86_400u, 604_800u, 7_776_000u)
  */
 @Composable
 fun RoomSettingsSection(session: Session, room: RoomInfo) {
-    val change = { edit: SettingsEdit ->
-        session.launch { session.gatherings.settings(room.roomId, edit) }
-        Unit
-    }
     Column(Modifier.fillMaxWidth().padding(bottom = Spacing.XL)) {
         SectionTitle(stringResource(R.string.info_settings))
         if (!room.admin) {
@@ -65,39 +61,49 @@ fun RoomSettingsSection(session: Session, room: RoomInfo) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        Choice(R.string.info_everyone_writes, !room.adminsOnly, room.admin, "setting-everyone") {
-            change(SettingsEdit(false, null, null))
+        val settings = RoomSettings(room.adminsOnly, room.disappearingSecs, room.shareHistory)
+        SettingsChoices(settings, enabled = room.admin) { edit ->
+            session.launch { session.gatherings.settings(room.roomId, edit) }
         }
-        Choice(R.string.info_admins_write, room.adminsOnly, room.admin, "setting-admins-only") {
-            change(SettingsEdit(true, null, null))
+    }
+}
+
+/** Who writes in a room, how long its new messages last and whether new members receive its history. */
+data class RoomSettings(val adminsOnly: Boolean, val disappearingSecs: UInt, val shareHistory: Boolean)
+
+/**
+ * The controls of a room's settings, as they stand; each choice hands over an edit that carries only the setting it
+ * changes.
+ */
+@Composable
+fun SettingsChoices(settings: RoomSettings, enabled: Boolean, onChange: (SettingsEdit) -> Unit) {
+    Choice(R.string.info_everyone_writes, !settings.adminsOnly, enabled, "setting-everyone") {
+        onChange(SettingsEdit(false, null, null))
+    }
+    Choice(R.string.info_admins_write, settings.adminsOnly, enabled, "setting-admins-only") {
+        onChange(SettingsEdit(true, null, null))
+    }
+    Text(
+        stringResource(R.string.info_disappearing),
+        Modifier.padding(start = Spacing.L, top = Spacing.M),
+        style = MaterialTheme.typography.titleSmall,
+    )
+    DisappearingChoices.forEach { secs ->
+        val words = if (secs == 0u) stringResource(R.string.info_disappearing_off) else disappearingWords(secs.toInt())
+        ChoiceWords(words, settings.disappearingSecs == secs, enabled, "setting-disappearing-$secs") {
+            onChange(SettingsEdit(null, secs, null))
         }
-        Text(
-            stringResource(R.string.info_disappearing),
-            Modifier.padding(start = Spacing.L, top = Spacing.M),
-            style = MaterialTheme.typography.titleSmall,
-        )
-        DisappearingChoices.forEach { secs ->
-            val words = if (secs ==
-                0u
-            ) {
-                stringResource(R.string.info_disappearing_off)
-            } else {
-                disappearingWords(secs.toInt())
+    }
+    Row(
+        Modifier.fillMaxWidth()
+            .toggleable(settings.shareHistory, enabled = enabled, role = Role.Switch) {
+                onChange(SettingsEdit(null, null, it))
             }
-            ChoiceWords(words, room.disappearingSecs == secs, room.admin, "setting-disappearing-$secs") {
-                change(SettingsEdit(null, secs, null))
-            }
-        }
-        Row(
-            Modifier.fillMaxWidth().toggleable(room.shareHistory, enabled = room.admin, role = Role.Switch) {
-                change(SettingsEdit(null, null, it))
-            }
-                .padding(horizontal = Spacing.L, vertical = Spacing.M).testTag("setting-history"),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(stringResource(R.string.info_history), Modifier.weight(1f))
-            Switch(room.shareHistory, onCheckedChange = null, enabled = room.admin)
-        }
+            .padding(horizontal = Spacing.L, vertical = Spacing.M).testTag("setting-history"),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(stringResource(R.string.info_history), Modifier.weight(1f))
+        Switch(settings.shareHistory, onCheckedChange = null, enabled = enabled)
     }
 }
 

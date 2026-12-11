@@ -80,6 +80,7 @@ class HomeRoutes(
     val onAddFriend: () -> Unit,
     val onStarred: () -> Unit,
     val onArchive: () -> Unit,
+    val onNewGroup: () -> Unit,
     val onMessage: (String, String) -> Unit,
     val onContact: (Contact) -> Unit,
     val rooms: RoomListPosition,
@@ -93,7 +94,6 @@ class HomeRoutes(
 fun Home(session: Session, routes: HomeRoutes, tab: HomeTab, onTab: (HomeTab) -> Unit) {
     val state by session.state.collectAsState()
     var dialog by remember { mutableStateOf<Pair<LinkKind, String>?>(null) }
-    var creating by remember { mutableStateOf(false) }
     var appearance by remember { mutableStateOf(false) }
     TakeRequests(session, state, onTab = onTab, onLink = { dialog = it })
     Scaffold(
@@ -112,7 +112,7 @@ fun Home(session: Session, routes: HomeRoutes, tab: HomeTab, onTab: (HomeTab) ->
                 HomeNavigation(tab, onSelect = onTab)
             }
         },
-        floatingActionButton = { if (tab == HomeTab.CHATS) NewRoomButton(onClick = { creating = true }) },
+        floatingActionButton = { if (tab == HomeTab.CHATS) NewRoomButton(onClick = routes.onNewGroup) },
         snackbarHost = { NoticeHost(session) },
     ) { padding ->
         Box(Modifier.padding(padding).consumeWindowInsets(padding).fillMaxSize()) {
@@ -130,12 +130,6 @@ fun Home(session: Session, routes: HomeRoutes, tab: HomeTab, onTab: (HomeTab) ->
         }
     }
     LinkDialog(session, dialog, onDismiss = { dialog = null })
-    if (creating) {
-        NewRoomDialog(session, onDismiss = { creating = false }, onCreated = {
-            creating = false
-            routes.onOpen(it)
-        })
-    }
     if (appearance) AppearanceDialog(onDismiss = { appearance = false })
 }
 

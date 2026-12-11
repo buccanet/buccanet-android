@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="newgroup_step">Step %1$d of %2$d: %3$s</string>
+    <string name="newgroup_people">People</string>
+    <string name="newgroup_details">Name and photo</string>
+    <string name="newgroup_no_contacts">You have no contacts yet. Create the room now and invite people from its invite link.</string>
+    <string name="newgroup_nobody_yet">Choose who to invite. You can also add people once the room exists.</string>
+    <string name="newgroup_remove_person">Remove %1$s</string>
+    <string name="newgroup_description">Description (optional)</string>
+    <string name="newgroup_photo_add">Add a photo</string>
+    <string name="newgroup_photo_remove">Remove the photo</string>
+    <string name="newgroup_name_needed">Give the room a name to go on.</string>
+    <string name="newgroup_next">Next</string>
+    <string name="newgroup_create">Create room</string>
+</resources>

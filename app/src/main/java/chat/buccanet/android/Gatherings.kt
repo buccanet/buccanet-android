@@ -1,5 +1,8 @@
 package chat.buccanet.android
 
+import uniffi.buccanet_ffi.defaultRoomPolicy
+import uniffi.buccanet_ffi.RoomPolicy
+import uniffi.buccanet_ffi.GroupDraft
 import uniffi.buccanet_ffi.BuccanetClient
 import uniffi.buccanet_ffi.ChatMessage
 import uniffi.buccanet_ffi.EventInfo
@@ -8,9 +11,13 @@ import uniffi.buccanet_ffi.RsvpAnswer
 import uniffi.buccanet_ffi.SettingsEdit
 import uniffi.buccanet_ffi.SharedKind
 
+/** The most members a room made on this phone takes. */
+private const val ROOM_MAX_MEMBERS = 32u
+
 /**
  * What a room gathers beyond texts and how its admins run it: polls and events with one answer per person, the
- * room's settings, description and photo, what was shared in it, and the safety numbers that check its members.
+ * making of a group, the room's settings, description and photo, what was shared in it, and the safety numbers that
+ * check its members.
  */
 class Gatherings internal constructor(private val session: Session) {
     private val conversations get() = session.conversations
@@ -31,6 +38,18 @@ class Gatherings internal constructor(private val session: Session) {
     /** Changes an event, or cancels it with `cancelled` set; every member's card follows. */
     suspend fun updateEvent(message: ChatMessage, event: EventInfo) =
         changed { it.updateEvent(message.roomId, message.id, event) }
+
+    /**
+     * Makes a group from what the person chose step by step, given the policy a new room starts from. The core checks
+     * everything before the room exists and invites the persons through their mailboxes.
+     */
+    suspend fun createGroup(draft: (RoomPolicy) -> GroupDraft): RoomInfo? {
+        val instance = session.client ?: return null
+        val policy = session.core { defaultRoomPolicy() }.copy(maxMembers = ROOM_MAX_MEMBERS)
+        val room = session.core { instance.createGroup(draft(policy)) }
+        session.refreshRooms()
+        return room
+    }
 
     /** Changes the settings only admins change; a null field keeps its setting. */
     suspend fun settings(roomId: String, edit: SettingsEdit) = room { it.setRoomSettings(roomId, edit) }
