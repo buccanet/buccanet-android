@@ -142,7 +142,12 @@ private fun PenRow(pen: Color, onPen: (Color) -> Unit, canUndo: Boolean, onUndo:
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Pens.forEach { color ->
-            val ring = if (color == pen) Modifier.border(3.dp, Color.White, CircleShape) else Modifier
+            // Every pen has an outline, so the black one shows on the black screen; the chosen one a thicker white ring.
+            val ring = if (color == pen) {
+                Modifier.border(3.dp, Color.White, CircleShape)
+            } else {
+                Modifier.border(1.dp, Color.Gray, CircleShape)
+            }
             Box(
                 Modifier.size(32.dp).then(ring).padding(4.dp).background(color, CircleShape)
                     .clickable { onPen(color) }.testTag("pen"),

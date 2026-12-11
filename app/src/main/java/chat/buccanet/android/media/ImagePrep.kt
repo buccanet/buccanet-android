@@ -44,7 +44,9 @@ fun sampleSize(width: Int, height: Int, target: Int): Int {
  */
 fun decodeUpright(resolver: ContentResolver, uri: Uri, longest: Int): Bitmap? {
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-    resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) } ?: return null
+    // A bounds only decode returns no bitmap; the size lands in the options.
+    val source = resolver.openInputStream(uri) ?: return null
+    source.use { BitmapFactory.decodeStream(it, null, bounds) }
     if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
     val options =
         BitmapFactory.Options().apply { inSampleSize = sampleSize(bounds.outWidth, bounds.outHeight, longest) }
