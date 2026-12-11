@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- App shell and session notices -->
+    <string name="app_failed_title">Impossible d\'ouvrir cet appareil</string>
+    <string name="app_try_again">Réessayer</string>
+    <string name="app_forgotten">Le relais ne connaît plus cet appareil. Ses clés sont mises de côté sur ce téléphone, et vous pouvez créer un nouvel appareil.</string>
+    <string name="app_join_requested">Demande envoyée. Le salon apparaîtra quand un administrateur vous aura accepté.</string>
+    <string name="app_join_declined">Votre demande pour rejoindre le salon a été refusée.</string>
+    <string name="app_asked_to_join">Demande envoyée. La discussion s\'ouvrira quand %1$s vous aura accepté.</string>
+    <plurals name="app_history_shared">
+        <item quantity="one">%1$s a partagé %2$d message plus ancien.</item>
+        <item quantity="many">%1$s a partagé %2$d messages plus anciens.</item>
+        <item quantity="other">%1$s a partagé %2$d messages plus anciens.</item>
+    </plurals>
+    <string name="notice_close">Fermer</string>
+
+    <!-- The link to the relay -->
+    <string name="connection_connecting">Connexion…</string>
+    <string name="connection_offline">En attente du réseau</string>
+
+    <!-- Notifications -->
+    <string name="alert_channel_joins">Demandes d\'accès</string>
+    <string name="alert_channel_messages">Messages</string>
+    <string name="alert_device_join_title">Un appareil demande à rejoindre vos appareils</string>
+    <string name="alert_device_join_body">%1$s affiche le code %2$s. Ouvrez Appareils pour l\'accepter.</string>
+    <string name="alert_join_title">%1$s demande à rejoindre le salon</string>
+    <string name="alert_join_body">Ouvrez %1$s pour accepter ou refuser la demande.</string>
+    <string name="alert_join_body_unnamed">Ouvrez votre salon pour accepter ou refuser la demande.</string>
+    <string name="alert_message_in_room">%1$s dans %2$s</string>
+
+    <!-- Home -->
+    <string name="home_tab_chats">Discussions</string>
+    <string name="home_tab_contacts">Contacts</string>
+    <string name="home_tab_devices">Appareils</string>
+    <string name="home_join">Rejoindre</string>
+    <string name="home_profile">Votre profil</string>
+    <string name="home_more">Plus d\'options</string>
+    <string name="home_appearance">Apparence</string>
+    <string name="home_new_room">Nouveau salon</string>
+
+    <!-- Room list -->
+    <string name="rooms_invitations">Invitations</string>
+    <string name="rooms_chats">Discussions</string>
+    <string name="rooms_empty_title">Aucune discussion pour l\'instant</string>
+    <string name="rooms_empty_body">Créez un salon avec Nouveau salon, ou rejoignez-en un avec un lien d\'invitation.</string>
+    <string name="rooms_device_waiting">%1$s demande à devenir l\'un de vos appareils. Ouvrez Appareils pour comparer son code.</string>
+    <string name="rooms_untitled">Salon sans nom</string>
+    <string name="rooms_draft_prefix">"Brouillon : "</string>
+    <string name="rooms_you_prefix">"Vous : "</string>
+    <string name="rooms_author_prefix">"%1$s : "</string>
+    <plurals name="rooms_members">
+        <item quantity="one">%d membre</item>
+        <item quantity="many">%d membres</item>
+        <item quantity="other">%d membres</item>
+    </plurals>
+
+    <!-- Dates -->
+    <string name="time_today">Aujourd\'hui</string>
+    <string name="time_yesterday">Hier</string>
+
+    <!-- Conversation -->
+    <string name="conversation_untitled">Salon sans nom</string>
+    <string name="conversation_back">Retour aux discussions</string>
+    <string name="conversation_show_members">Afficher les membres</string>
+    <string name="conversation_members_details">Membres et détails du salon</string>
+    <plurals name="conversation_members_count">
+        <item quantity="one">%d membre</item>
+        <item quantity="many">%d membres</item>
+        <item quantity="other">%d membres</item>
+    </plurals>
+    <string name="conversation_more">Plus d\'options</string>
+    <string name="conversation_members">Membres</string>
+    <string name="conversation_add_people">Ajouter des personnes</string>
+    <string name="conversation_invite_people">Inviter des personnes</string>
+    <string name="conversation_appearance">Apparence</string>
+    <string name="conversation_only_you">Vous seul</string>
+    <string name="conversation_you">vous</string>
+    <string name="conversation_typing_one">%1$s écrit…</string>
+    <string name="conversation_typing_two">%1$s et %2$s écrivent…</string>
+    <plurals name="conversation_typing_many">
+        <item quantity="one">%d personne écrit…</item>
+        <item quantity="many">%d personnes écrivent…</item>
+        <item quantity="other">%d personnes écrivent…</item>
+    </plurals>
+    <string name="conversation_live_step">%1$s · %2$s</string>
+    <string name="conversation_live_working">%1$s s\'en occupe</string>
+    <string name="conversation_live_typing">%1$s écrit</string>
+    <string name="conversation_terminal_working">au travail</string>
+    <string name="conversation_empty_title">Aucun message pour l\'instant</string>
+    <string name="conversation_empty_body">Écrivez le premier ci-dessous. Le bouton + crée un lien d\'invitation pour les personnes et les agents.</string>
+    <string name="conversation_unread">Messages non lus</string>
+    <string name="conversation_jump_newest">Aller aux derniers messages</string>
+    <plurals name="conversation_new_messages">
+        <item quantity="one">%d nouveau message, aller aux derniers messages</item>
+        <item quantity="many">%d nouveaux messages, aller aux derniers messages</item>
+        <item quantity="other">%d nouveaux messages, aller aux derniers messages</item>
+    </plurals>
+    <string name="conversation_shared">Partagé</string>
+    <string name="conversation_placeholder">Écrire dans %1$s</string>
+    <string name="conversation_send">Envoyer</string>
+    <string name="conversation_invite">Inviter dans ce salon</string>
+    <string name="conversation_message_actions">Actions du message</string>
+    <string name="conversation_copy">Copier</string>
+    <string name="conversation_copied">Message copié.</string>
+    <string name="conversation_select_text">Sélectionner le texte</string>
+    <string name="conversation_done">OK</string>
+    <string name="conversation_report_message">Signaler le message</string>
+    <string name="conversation_not_sent">Non envoyé</string>
+    <string name="conversation_retry">Réessayer</string>
+    <string name="conversation_discard">Supprimer</string>
+
+    <!-- Ticks -->
+    <string name="tick_pending">En attente d\'envoi</string>
+    <string name="tick_sent">Envoyé</string>
+    <string name="tick_delivered">Distribué</string>
+    <string name="tick_read">Lu</string>
+    <string name="tick_failed">Non envoyé</string>
+    <string name="tick_word_pending">envoi</string>
+    <string name="tick_word_sent">envoyé</string>
+    <string name="tick_word_delivered">distribué</string>
+    <string name="tick_word_read">lu</string>
+    <string name="tick_word_failed">échec</string>
+</resources>

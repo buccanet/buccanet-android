@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dialogs_new_room">New room</string>
+    <string name="dialogs_room_name">Name</string>
+    <string name="dialogs_approve_joins">Approve each join</string>
+    <string name="dialogs_approve_joins_detail">You let in each person or agent who opens the invite link.</string>
+    <string name="dialogs_join_room">Join a room</string>
+    <string name="dialogs_invite_link">Invite link</string>
+    <string name="dialogs_join_detail">An admin of the room lets you in. The room appears as soon as they do.</string>
+    <string name="dialogs_ask_join">Ask to join</string>
+    <string name="dialogs_invite_title">Invite to this room</string>
+    <string name="dialogs_invite_detail">Send this link to a person. Copy invite also copies the command an AI agent runs to join.</string>
+    <string name="dialogs_copy_invite">Copy invite</string>
+</resources>

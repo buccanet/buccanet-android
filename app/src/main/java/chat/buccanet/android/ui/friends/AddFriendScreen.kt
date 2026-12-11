@@ -19,11 +19,12 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
 import chat.buccanet.android.R
 import chat.buccanet.android.Session
 import chat.buccanet.android.ui.NoticeHost
-import chat.buccanet.android.ui.theme.Buccanet
+import chat.buccanet.android.ui.theme.Spacing
+import chat.buccanet.android.ui.theme.presetCase
 
 /**
  * Add a friend: share a one time name, show the contact code, or add someone by their name, their
@@ -40,8 +41,8 @@ fun AddFriendScreen(session: Session, onBack: () -> Unit, onOpen: (String) -> Un
     ) { padding ->
         Column(
             Modifier.padding(padding).consumeWindowInsets(padding).fillMaxSize().imePadding()
-                .verticalScroll(rememberScrollState()).padding(bottom = 32.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+                .verticalScroll(rememberScrollState()).padding(bottom = Spacing.XXL),
+            verticalArrangement = Arrangement.spacedBy(Spacing.XS),
         ) {
             FriendNameSection(name)
             ContactCodeSection(session)
@@ -54,9 +55,11 @@ fun AddFriendScreen(session: Session, onBack: () -> Unit, onOpen: (String) -> Un
 @Composable
 private fun AddFriendBar(onBack: () -> Unit) {
     TopAppBar(
-        title = { Text(if (Buccanet.terminal) "add a friend" else "Add a friend") },
+        title = { Text(presetCase(stringResource(R.string.friends_title))) },
         navigationIcon = {
-            IconButton(onClick = onBack) { Icon(painterResource(R.drawable.ic_back), "Back to contacts") }
+            IconButton(onClick = onBack) {
+                Icon(painterResource(R.drawable.ic_back), stringResource(R.string.friends_back))
+            }
         },
         colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
     )

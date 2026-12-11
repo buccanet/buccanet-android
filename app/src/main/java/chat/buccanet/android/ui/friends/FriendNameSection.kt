@@ -3,6 +3,7 @@ package chat.buccanet.android.ui.friends
 import android.content.ClipData
 import android.content.Context
 import android.content.Intent
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -23,12 +24,14 @@ import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.toClipEntry
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
+import chat.buccanet.android.R
 import chat.buccanet.android.Session
 import chat.buccanet.android.failureText
 import chat.buccanet.android.ui.theme.JetBrainsMono
 import chat.buccanet.android.ui.theme.SecondaryButton
 import chat.buccanet.android.ui.theme.SectionTitle
+import chat.buccanet.android.ui.theme.Spacing
 import chat.buccanet.android.ui.theme.commandLabel
 import chat.buccanet.android.ui.theme.presetCase
 import java.time.Instant
@@ -44,7 +47,9 @@ class FriendName(private val session: Session, private val scope: CoroutineScope
         private set
     var busy by mutableStateOf(false)
         private set
-    var error by mutableStateOf<String?>(null)
+
+    /** The string resource id of why the last request for a name failed, or null. */
+    var error by mutableStateOf<Int?>(null)
         private set
 
     fun create() {
@@ -69,16 +74,19 @@ fun rememberFriendName(session: Session): FriendName {
 /** Share my name: a one time name such as @funnyMonkey, its countdown, and Copy and Share. */
 @Composable
 fun FriendNameSection(name: FriendName) {
-    SectionTitle("Your one time name")
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    SectionTitle(stringResource(R.string.friends_name_title))
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = Spacing.L),
+        verticalArrangement = Arrangement.spacedBy(Spacing.M),
+    ) {
         val handle = name.handle
         if (handle == null) {
-            Note("Get a name such as @funnyMonkey to say aloud or send. It adds you once, within 10 minutes.")
+            Note(stringResource(R.string.friends_name_intro))
             SecondaryButton(
                 onClick = name::create,
                 busy = name.busy,
                 modifier = Modifier.testTag("create-friend-name"),
-            ) { Text(commandLabel("Share my name")) }
+            ) { Text(commandLabel(stringResource(R.string.friends_name_share))) }
         } else {
             LiveName(handle, name)
         }
@@ -99,18 +107,18 @@ private fun LiveName(handle: Handle, name: FriendName) {
         color = if (left == null) colors.onSurfaceVariant else colors.primary,
     )
     if (left == null) {
-        Note("This name expired. A new one works for another 10 minutes.")
+        Note(stringResource(R.string.friends_name_expired))
         SecondaryButton(onClick = name::create, busy = name.busy, modifier = Modifier.testTag("new-friend-name")) {
-            Text(commandLabel("New name"))
+            Text(commandLabel(stringResource(R.string.friends_name_new)))
         }
         return
     }
     Text(
-        presetCase("Expires in $left"),
+        presetCase(stringResource(R.string.friends_name_expires_in, left)),
         Modifier.testTag("friend-name-countdown"),
         style = MaterialTheme.typography.titleSmall,
     )
-    Note("It works once, for 10 minutes: the first person who enters it adds you as a contact.")
+    Note(stringResource(R.string.friends_name_once))
     NameActions(handle.name)
 }
 
@@ -119,12 +127,12 @@ private fun NameActions(name: String) {
     val clipboard = LocalClipboard.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
         SecondaryButton(onClick = {
             scope.launch { clipboard.setClipEntry(ClipData.newPlainText("Buccanet friend name", name).toClipEntry()) }
-        }, modifier = Modifier.testTag("copy-friend-name")) { Text(commandLabel("Copy")) }
+        }, modifier = Modifier.testTag("copy-friend-name")) { Text(commandLabel(stringResource(R.string.common_copy))) }
         SecondaryButton(onClick = { shareName(context, name) }, modifier = Modifier.testTag("share-friend-name")) {
-            Text(commandLabel("Share"))
+            Text(commandLabel(stringResource(R.string.common_share)))
         }
     }
 }
@@ -133,8 +141,8 @@ private fun NameActions(name: String) {
 private fun shareName(context: Context, name: String) {
     val send = Intent(Intent.ACTION_SEND)
         .setType("text/plain")
-        .putExtra(Intent.EXTRA_TEXT, "Add me on Buccanet with the name $name within 10 minutes.")
-    context.startActivity(Intent.createChooser(send, "Share your name"))
+        .putExtra(Intent.EXTRA_TEXT, context.getString(R.string.friends_name_share_text, name))
+    context.startActivity(Intent.createChooser(send, context.getString(R.string.friends_name_share_title)))
 }
 
 /** The time a name has left, ticking each second until it expires. */
@@ -157,8 +165,8 @@ internal fun Note(text: String, modifier: Modifier = Modifier) {
     Text(text, modifier, style = MaterialTheme.typography.bodyMedium, color = muted)
 }
 
-/** Why the last action failed, next to its control. */
+/** Why the last action failed, next to its control, from the resource id of its sentence. */
 @Composable
-internal fun ErrorLine(text: String) {
-    Text(text, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+internal fun ErrorLine(@StringRes message: Int) {
+    Text(stringResource(message), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
 }

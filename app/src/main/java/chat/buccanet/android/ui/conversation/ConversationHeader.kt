@@ -31,11 +31,18 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import chat.buccanet.android.R
+import chat.buccanet.android.Session
 import chat.buccanet.android.ui.FaceStack
+import chat.buccanet.android.ui.connectionLine
 import chat.buccanet.android.ui.face
 import chat.buccanet.android.ui.theme.Buccanet
+import chat.buccanet.android.ui.theme.Spacing
+import chat.buccanet.android.ui.theme.presetCase
+import uniffi.buccanet_ffi.DeviceKind
 import uniffi.buccanet_ffi.RoomInfo
 
 /** The width kept free on each side of the title: the two actions on the right, mirrored on the left. */
@@ -50,24 +57,59 @@ class HeaderActions(
     val onAppearance: () -> Unit,
 )
 
+/** The line under the room name: the link to the relay while it is down, then who is typing, then the members. */
+class HeaderLine(val text: String, val status: Boolean)
+
+/**
+ * The line under the room name. Typing shows here, so the messages never move for it. The link to the relay comes
+ * first while it is down, since the person waits on it.
+ */
+@Composable
+fun headerLine(session: Session, room: RoomInfo, live: List<LiveMember>): HeaderLine {
+    connectionLine(session)?.let { return HeaderLine(it, status = true) }
+    val typing = live.filterNot { it.working }.map { it.name }
+    val text = when (typing.size) {
+        0 -> return HeaderLine(memberNames(room), status = false)
+        1 -> stringResource(R.string.conversation_typing_one, typing[0])
+        2 -> stringResource(R.string.conversation_typing_two, typing[0], typing[1])
+        else -> pluralStringResource(R.plurals.conversation_typing_many, typing.size, typing.size)
+    }
+    return HeaderLine(presetCase(text), status = true)
+}
+
+/** The names under the room title: the other members once each, then you. Terminal writes handles. */
+@Composable
+private fun memberNames(room: RoomInfo): String {
+    val terminal = Buccanet.terminal
+    val names = otherMembers(room).map { member ->
+        if (!terminal) member.name else handle(member.name) + if (member.kind == DeviceKind.AGENT) " [ai]" else ""
+    }
+    if (names.isEmpty()) return presetCase(stringResource(R.string.conversation_only_you))
+    return (names + presetCase(stringResource(R.string.conversation_you))).joinToString(", ")
+}
+
 /**
  * The room at a glance: back, a small stack of member faces above the centred room name and a
  * line of member names, then info and more. Terminal drops the faces for a members count.
  */
 @Composable
-fun ConversationHeader(room: RoomInfo, title: String, names: String, actions: HeaderActions) {
+fun ConversationHeader(room: RoomInfo, title: String, line: HeaderLine, actions: HeaderActions) {
     val terminal = Buccanet.terminal
     Surface(color = MaterialTheme.colorScheme.background) {
         Column(Modifier.windowInsetsPadding(TopAppBarDefaults.windowInsets)) {
-            Box(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 6.dp)) {
+            Box(Modifier.fillMaxWidth().padding(horizontal = Spacing.XS, vertical = Spacing.S)) {
                 IconButton(onClick = actions.onBack, modifier = Modifier.align(Alignment.TopStart)) {
-                    Icon(painterResource(R.drawable.ic_back), "Back to chats")
+                    Icon(painterResource(R.drawable.ic_back), stringResource(R.string.conversation_back))
                 }
                 RoomTitle(
-                    room, title, names,
+                    room, title, line,
                     Modifier.align(Alignment.TopCenter).padding(horizontal = SideSlot)
-                        .clickable(role = Role.Button, onClickLabel = "Show members", onClick = actions.onMembers)
-                        .padding(horizontal = 4.dp, vertical = 2.dp),
+                        .clickable(
+                            role = Role.Button,
+                            onClickLabel = stringResource(R.string.conversation_show_members),
+                            onClick = actions.onMembers,
+                        )
+                        .padding(horizontal = Spacing.XS, vertical = Spacing.XXS),
                 )
                 Row(Modifier.align(Alignment.TopEnd)) {
                     MembersButton(room, terminal, actions.onMembers)
@@ -81,26 +123,28 @@ fun ConversationHeader(room: RoomInfo, title: String, names: String, actions: He
 
 /** The member faces in Everyday, the room name, and the line of member names. */
 @Composable
-private fun RoomTitle(room: RoomInfo, title: String, names: String, modifier: Modifier) {
+private fun RoomTitle(room: RoomInfo, title: String, line: HeaderLine, modifier: Modifier) {
     val terminal = Buccanet.terminal
     Column(
         modifier,
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(2.dp),
+        verticalArrangement = Arrangement.spacedBy(Spacing.XXS),
     ) {
         if (!terminal) FaceStack(room.members.distinctBy { it.personId ?: it.deviceId }.map { it.face() })
         Text(
             title,
-            Modifier.padding(top = 4.dp).semantics { heading() },
+            Modifier.padding(top = Spacing.XS).semantics { heading() },
             style = if (terminal) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center,
         )
+        val colors = MaterialTheme.colorScheme
         Text(
-            names,
+            line.text,
+            Modifier.testTag("header-line"),
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = if (line.status) colors.primary else colors.onSurfaceVariant,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center,
@@ -112,14 +156,15 @@ private fun RoomTitle(room: RoomInfo, title: String, names: String, modifier: Mo
 private fun MembersButton(room: RoomInfo, terminal: Boolean, onMembers: () -> Unit) {
     if (!terminal) {
         IconButton(onClick = onMembers, modifier = Modifier.testTag("members")) {
-            Icon(painterResource(R.drawable.ic_info), "Members and room details")
+            Icon(painterResource(R.drawable.ic_info), stringResource(R.string.conversation_members_details))
         }
         return
     }
     val count = room.members.distinctBy { it.personId ?: it.deviceId }.size
     IconButton(onClick = onMembers, modifier = Modifier.testTag("members")) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(painterResource(R.drawable.ic_group), "$count members", tint = MaterialTheme.colorScheme.primary)
+            val label = pluralStringResource(R.plurals.conversation_members_count, count, count)
+            Icon(painterResource(R.drawable.ic_group), label, tint = MaterialTheme.colorScheme.primary)
             Text("$count", style = MaterialTheme.typography.labelMedium)
         }
     }
@@ -130,19 +175,28 @@ private fun MoreMenu(actions: HeaderActions) {
     var open by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { open = true }, modifier = Modifier.testTag("conversation-menu")) {
-            Icon(painterResource(R.drawable.ic_more), "More options")
+            Icon(painterResource(R.drawable.ic_more), stringResource(R.string.conversation_more))
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            DropdownMenuItem(text = { Text("Members") }, onClick = { open = false; actions.onMembers() })
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.conversation_members)) },
+                onClick = { open = false; actions.onMembers() },
+            )
             actions.onAddPeople?.let { onAddPeople ->
                 DropdownMenuItem(
-                    text = { Text("Add people") },
+                    text = { Text(stringResource(R.string.conversation_add_people)) },
                     onClick = { open = false; onAddPeople() },
                     modifier = Modifier.testTag("add-people"),
                 )
             }
-            DropdownMenuItem(text = { Text("Invite people") }, onClick = { open = false; actions.onInvite() })
-            DropdownMenuItem(text = { Text("Appearance") }, onClick = { open = false; actions.onAppearance() })
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.conversation_invite_people)) },
+                onClick = { open = false; actions.onInvite() },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.conversation_appearance)) },
+                onClick = { open = false; actions.onAppearance() },
+            )
         }
     }
 }

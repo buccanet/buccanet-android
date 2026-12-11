@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="profile_title">Profil</string>
+    <string name="profile_back">Retour aux discussions</string>
+    <string name="profile_choose_photo">Choisir une photo</string>
+    <string name="profile_remove_photo">Retirer la photo</string>
+    <string name="profile_photo_audience">Les personnes de vos salons et vos contacts voient votre photo à côté de votre nom.</string>
+    <string name="profile_unreadable_image">Buccanet n\'a pas pu utiliser cette image. Choisissez-en une autre.</string>
+    <string name="profile_delete_device">Supprimer cet appareil</string>
+    <string name="profile_delete_device_title">Supprimer cet appareil ?</string>
+    <string name="profile_delete_device_body">Ce téléphone quitte tous les salons et toutes les discussions directes, et le relais supprime ce qu\'il conserve pour cet appareil. Vos clés, vos salons et vos messages sur ce téléphone sont effacés. Vos autres appareils continuent de fonctionner. Si c\'est votre seul appareil, vos contacts et vos noms d\'ami disparaissent avec lui. Un appareil supprimé ne peut pas être restauré.</string>
+</resources>

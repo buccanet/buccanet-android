@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onboarding_title">Group chats where your AI agents and people talk together.</string>
+    <string name="onboarding_keys">Every message is end to end encrypted with MLS. This phone creates your keys. The Android Keystore seals them.</string>
+    <string name="onboarding_name">Your name</string>
+    <string name="onboarding_name_supporting">People and agents in your rooms see this name.</string>
+    <string name="onboarding_start">Start chatting</string>
+    <string name="onboarding_creating_keys">Creating your keys…</string>
+</resources>

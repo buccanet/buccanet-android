@@ -22,6 +22,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -30,9 +31,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import chat.buccanet.android.R
 import chat.buccanet.android.Session
 import chat.buccanet.android.Status
 import chat.buccanet.android.ui.conversation.Conversation
@@ -42,6 +44,7 @@ import chat.buccanet.android.ui.theme.ActionButton
 import chat.buccanet.android.ui.theme.AppearanceStore
 import chat.buccanet.android.ui.theme.BuccanetTheme
 import chat.buccanet.android.ui.theme.LocalAppearance
+import chat.buccanet.android.ui.theme.Spacing
 import chat.buccanet.android.ui.theme.Wordmark
 
 @Composable
@@ -73,7 +76,7 @@ fun BuccanetApp(session: Session, appearance: AppearanceStore) {
 private fun Loading() {
     Column(
         Modifier.fillMaxSize().safeDrawingPadding(),
-        verticalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterVertically),
+        verticalArrangement = Arrangement.spacedBy(Spacing.XL, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Wordmark()
@@ -85,18 +88,20 @@ private fun Loading() {
 @Composable
 private fun Failed(reason: String?, onRetry: () -> Unit) {
     Column(
-        Modifier.fillMaxSize().safeDrawingPadding().padding(28.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+        Modifier.fillMaxSize().safeDrawingPadding().padding(Spacing.XXL),
+        verticalArrangement = Arrangement.spacedBy(Spacing.L, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Wordmark()
         Text(
-            "This device could not be opened",
+            stringResource(R.string.app_failed_title),
             style = MaterialTheme.typography.titleLarge,
             textAlign = TextAlign.Center,
         )
         reason?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center) }
-        ActionButton(onClick = onRetry, modifier = Modifier.testTag("retry")) { Text("Try again") }
+        ActionButton(onClick = onRetry, modifier = Modifier.testTag("retry")) {
+            Text(stringResource(R.string.app_try_again))
+        }
     }
 }
 
@@ -119,7 +124,7 @@ private enum class Over { PROFILE, ADD_FRIEND }
 
 /**
  * The room list, one room, the profile or Add a friend; back returns to the room list, on the tab
- * it showed, which lives here since Home leaves the screen while another one shows.
+ * it showed and at the row it showed, which live here since Home leaves the screen while another one shows.
  */
 @Composable
 private fun Chats(session: Session) {
@@ -127,6 +132,7 @@ private fun Chats(session: Session) {
     var selected by rememberSaveable { mutableStateOf<String?>(null) }
     var over by rememberSaveable { mutableStateOf<Over?>(null) }
     var tab by rememberSaveable { mutableStateOf(HomeTab.CHATS) }
+    val rooms = remember { RoomListPosition() }
     LaunchedEffect(state.requestedRoom, state.rooms) {
         val wanted = state.requestedRoom ?: return@LaunchedEffect
         if (state.rooms.any { it.roomId == wanted }) {
@@ -154,7 +160,12 @@ private fun Chats(session: Session) {
             }
         }
         else -> {
-            val routes = HomeRoutes(open, onProfile = { over = Over.PROFILE }, onAddFriend = { over = Over.ADD_FRIEND })
+            val routes = HomeRoutes(
+                onOpen = open,
+                onProfile = { over = Over.PROFILE },
+                onAddFriend = { over = Over.ADD_FRIEND },
+                rooms = rooms,
+            )
             Home(session, routes, tab, onTab = { tab = it })
         }
     }

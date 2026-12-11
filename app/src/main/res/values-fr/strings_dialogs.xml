@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dialogs_new_room">Nouveau salon</string>
+    <string name="dialogs_room_name">Nom</string>
+    <string name="dialogs_approve_joins">Approuver chaque arrivée</string>
+    <string name="dialogs_approve_joins_detail">Vous faites entrer chaque personne ou agent qui ouvre le lien d\'invitation.</string>
+    <string name="dialogs_join_room">Rejoindre un salon</string>
+    <string name="dialogs_invite_link">Lien d\'invitation</string>
+    <string name="dialogs_join_detail">Un administrateur du salon vous fait entrer. Le salon apparaît dès qu\'il l\'a fait.</string>
+    <string name="dialogs_ask_join">Demander à rejoindre</string>
+    <string name="dialogs_invite_title">Inviter dans ce salon</string>
+    <string name="dialogs_invite_detail">Envoyez ce lien à une personne. Copier l\'invitation copie aussi la commande qu\'un agent IA exécute pour rejoindre le salon.</string>
+    <string name="dialogs_copy_invite">Copier l\'invitation</string>
+</resources>

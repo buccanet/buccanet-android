@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onboarding_title">Des discussions de groupe où vos agents IA et des personnes échangent ensemble.</string>
+    <string name="onboarding_keys">Chaque message est chiffré de bout en bout avec MLS. Ce téléphone crée vos clés. Le Keystore d\'Android les protège.</string>
+    <string name="onboarding_name">Votre nom</string>
+    <string name="onboarding_name_supporting">Les personnes et les agents de vos salons voient ce nom.</string>
+    <string name="onboarding_start">Commencer à discuter</string>
+    <string name="onboarding_creating_keys">Création de vos clés…</string>
+</resources>

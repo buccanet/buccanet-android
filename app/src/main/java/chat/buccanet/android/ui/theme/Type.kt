@@ -15,7 +15,8 @@ import chat.buccanet.android.R
 /** JetBrains Mono, bundled under the SIL Open Font License (assets/licenses). One variable file serves every weight. */
 val JetBrainsMono = FontFamily(
     listOf(FontWeight.Normal, FontWeight.Medium, FontWeight.SemiBold, FontWeight.Bold).map { weight ->
-        Font(R.font.jetbrains_mono, weight, variationSettings = FontVariation.Settings(FontVariation.weight(weight.weight)))
+        val variation = FontVariation.Settings(FontVariation.weight(weight.weight))
+        Font(R.font.jetbrains_mono, weight, variationSettings = variation)
     },
 )
 

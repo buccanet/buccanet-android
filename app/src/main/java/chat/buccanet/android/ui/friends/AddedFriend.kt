@@ -14,13 +14,17 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import chat.buccanet.android.R
 import chat.buccanet.android.Session
 import chat.buccanet.android.ui.AiLabel
 import chat.buccanet.android.ui.Avatar
+import chat.buccanet.android.ui.contacts.ContactAvatarSize
 import chat.buccanet.android.ui.face
 import chat.buccanet.android.ui.theme.ActionButton
 import chat.buccanet.android.ui.theme.Buccanet
+import chat.buccanet.android.ui.theme.Spacing
 import chat.buccanet.android.ui.theme.commandLabel
 import kotlinx.coroutines.launch
 import uniffi.buccanet_ffi.Contact
@@ -38,20 +42,20 @@ fun AddedFriend(session: Session, contact: Contact, onOpen: (String) -> Unit, mo
         border = if (terminal) BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)) else null,
     ) {
         Row(
-            Modifier.padding(14.dp),
+            Modifier.padding(Spacing.L),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.M),
         ) {
-            Avatar(contact.face(), 44.dp)
+            Avatar(contact.face(), ContactAvatarSize)
             Column(Modifier.weight(1f)) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.S),
                 ) {
                     Text(contact.name, style = MaterialTheme.typography.titleMedium, maxLines = 1)
                     if (contact.kind == DeviceKind.AGENT) AiLabel()
                 }
-                Note("is now one of your contacts")
+                Note(stringResource(R.string.friends_added_note))
             }
             ActionButton(onClick = {
                 scope.launch {
@@ -59,7 +63,9 @@ fun AddedFriend(session: Session, contact: Contact, onOpen: (String) -> Unit, mo
                         .onSuccess { room -> room?.let { onOpen(it.roomId) } }
                         .onFailure { session.fail(it) }
                 }
-            }, modifier = Modifier.testTag("message-friend")) { Text(commandLabel("Message")) }
+            }, modifier = Modifier.testTag("message-friend")) {
+                Text(commandLabel(stringResource(R.string.common_message)))
+            }
         }
     }
 }

@@ -28,17 +28,24 @@ private suspend fun Session.notifies(message: ChatMessage): Boolean {
 private fun Session.announceJoin(request: PendingJoin) {
     val code = request.code
     if (code != null) {
-        alerts.joinRequest("A device asks to join your devices", "${request.name} shows the code $code. Open Devices to let it in.", request.roomId, request.requestId)
+        val title = context.getString(R.string.alert_device_join_title)
+        val body = context.getString(R.string.alert_device_join_body, request.name, code)
+        alerts.joinRequest(title, body, request.roomId, request.requestId)
         return
     }
-    alerts.joinRequest("${request.name} asks to join", "Open ${roomName(request.roomId) ?: "your room"} to let them in or decline.", request.roomId, request.requestId)
+    val title = context.getString(R.string.alert_join_title, request.name)
+    val room = roomName(request.roomId)
+    val body = room?.let { context.getString(R.string.alert_join_body, it) }
+        ?: context.getString(R.string.alert_join_body_unnamed)
+    alerts.joinRequest(title, body, request.roomId, request.requestId)
 }
 
 /** A direct chat is titled by the author alone; a room by the author and its name. */
 private fun Session.announceMessage(message: ChatMessage) {
     val room = state.value.rooms.firstOrNull { it.roomId == message.roomId }
     val name = room?.takeIf { it.peer == null }?.let { roomName(it.roomId) }
-    val title = name?.let { "${message.authorName} in $it" } ?: message.authorName
+    val title = name?.let { context.getString(R.string.alert_message_in_room, message.authorName, it) }
+        ?: message.authorName
     alerts.message(title, message.text, message.roomId, "${message.roomId}/${message.seq}")
 }
 

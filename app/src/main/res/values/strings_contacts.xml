@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="contacts_add_friend">Add a friend</string>
+    <string name="contacts_copy_link">Copy my link</string>
+    <string name="contacts_link_copied">Contact link copied. Whoever opens it can add you and message you.</string>
+    <string name="contacts_empty">No contacts yet. Add a friend here, or add someone from a room\'s member list.</string>
+    <plurals name="contacts_devices">
+        <item quantity="one">%d device</item>
+        <item quantity="other">%d devices</item>
+    </plurals>
+    <string name="contacts_more">More for %1$s</string>
+    <string name="contacts_report">Report…</string>
+    <string name="contacts_add_title">Add a contact</string>
+    <string name="contacts_link_label">Contact link</string>
+    <string name="contacts_add_note">A contact can message you, and their invitations open without asking you first.</string>
+    <string name="contacts_block_title">Block %1$s?</string>
+    <string name="contacts_block_body">%1$s leaves your contacts until you unblock them from Contacts. Invitations from %1$s to rooms and direct chats are deleted on arrival. Rooms you share stay as they are. %1$s\'s messages there still show.</string>
+    <string name="contacts_blocked_notice">%1$s is blocked. Invitations from %1$s are deleted on arrival.</string>
+    <string name="contacts_unblocked_notice">%1$s is unblocked. Their invitations reach you again.</string>
+    <string name="contacts_blocked_title">Blocked</string>
+    <string name="contacts_blocked_note">Invitations from %1$s are deleted on arrival</string>
+</resources>

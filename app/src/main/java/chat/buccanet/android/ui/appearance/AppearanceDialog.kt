@@ -25,28 +25,42 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import chat.buccanet.android.R
 import chat.buccanet.android.ui.theme.LocalAppearance
 import chat.buccanet.android.ui.theme.Preset
+import chat.buccanet.android.ui.theme.Spacing
 import chat.buccanet.android.ui.theme.palette
 
-/** Picks the preset; the whole app changes at once and the choice is kept. */
+// These dimensions draw a preset's thumbnail: its frame, its corner radius and the width of its two lines.
+private val SwatchWidth = 56.dp
+private val SwatchHeight = 44.dp
+private val SwatchRadius = 10.dp
+private val AgentLineWidth = 30.dp
+private val OwnLineWidth = 26.dp
+
+/** Picks the preset. The whole app changes at once and keeps the choice. */
 @Composable
 fun AppearanceDialog(onDismiss: () -> Unit) {
     val store = LocalAppearance.current
     val chosen by store.preset.collectAsState()
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Appearance") },
+        title = { Text(stringResource(R.string.appearance_title)) },
         text = {
-            Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
                 Preset.entries.forEach { preset ->
                     PresetOption(preset, selected = preset == chosen, onSelect = { store.choose(preset) })
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss, modifier = Modifier.testTag("appearance-done")) { Text("Done") } },
+        confirmButton = {
+            TextButton(onClick = onDismiss, modifier = Modifier.testTag("appearance-done")) {
+                Text(stringResource(R.string.common_done))
+            }
+        },
     )
 }
 
@@ -55,34 +69,41 @@ private fun PresetOption(preset: Preset, selected: Boolean, onSelect: () -> Unit
     Row(
         Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small)
             .selectable(selected = selected, role = Role.RadioButton, onClick = onSelect)
-            .padding(vertical = 10.dp).testTag("preset-${preset.name.lowercase()}"),
+            .padding(vertical = Spacing.S).testTag("preset-${preset.name.lowercase()}"),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.M),
     ) {
         RadioButton(selected = selected, onClick = null)
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(preset.label, style = MaterialTheme.typography.titleMedium)
-            Text(preset.summary, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.XXS)) {
+            Text(stringResource(preset.label), style = MaterialTheme.typography.titleMedium)
+            Text(
+                stringResource(preset.summary),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
         PresetSwatch(preset)
     }
 }
 
-/** A thumbnail of the preset: its ground, an agent's line and one of mine. */
+/** Draws a thumbnail of the preset with its ground, an agent's line and one of mine. */
 @Composable
 private fun PresetSwatch(preset: Preset) {
     val palette = palette(preset, isSystemInDarkTheme())
     val terminal = preset == Preset.TERMINAL
     val bar = RoundedCornerShape(if (terminal) 1.dp else 6.dp)
-    val frame = RoundedCornerShape(10.dp)
+    val frame = RoundedCornerShape(SwatchRadius)
     val line = if (terminal) 5.dp else 10.dp
     Column(
-        Modifier.size(width = 56.dp, height = 44.dp).clip(frame).background(palette.scheme.background)
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, frame).padding(7.dp),
-        verticalArrangement = Arrangement.spacedBy(5.dp),
+        Modifier.size(width = SwatchWidth, height = SwatchHeight).clip(frame).background(palette.scheme.background)
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, frame).padding(Spacing.S),
+        verticalArrangement = Arrangement.spacedBy(Spacing.XS),
     ) {
         val agent = if (terminal) palette.accents.agentInk else palette.accents.agentBubble
-        Box(Modifier.size(width = 30.dp, height = line).background(agent, bar))
-        Box(Modifier.align(if (terminal) Alignment.Start else Alignment.End).size(width = 26.dp, height = line).background(palette.accents.action, bar))
+        Box(Modifier.size(width = AgentLineWidth, height = line).background(agent, bar))
+        Box(
+            Modifier.align(if (terminal) Alignment.Start else Alignment.End)
+                .size(width = OwnLineWidth, height = line).background(palette.accents.action, bar),
+        )
     }
 }

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="friends_title">Ajouter un ami</string>
+    <string name="friends_back">Retour aux contacts</string>
+    <string name="friends_name_title">Votre nom à usage unique</string>
+    <string name="friends_name_intro">Obtenez un nom comme @funnyMonkey à dire à voix haute ou à envoyer. Il permet de vous ajouter une seule fois, dans les 10 minutes.</string>
+    <string name="friends_name_share">Partager mon nom</string>
+    <string name="friends_name_expired">Ce nom a expiré. Un nouveau nom reste valable 10 minutes.</string>
+    <string name="friends_name_new">Nouveau nom</string>
+    <string name="friends_name_expires_in">Expire dans %1$s</string>
+    <string name="friends_name_once">Il ne sert qu\'une fois, pendant 10 minutes : la première personne qui le saisit vous ajoute à ses contacts.</string>
+    <string name="friends_name_share_text">Ajoutez-moi sur Buccanet avec le nom %1$s dans les 10 minutes.</string>
+    <string name="friends_name_share_title">Partager votre nom</string>
+    <string name="friends_code_title">Mon code</string>
+    <string name="friends_code_note">Un ami scanne ce code avec Scanner un code dans son application. Ce code et votre lien de contact sont la façon la plus confidentielle de vous ajouter, car le relais ne voit pas ce qu\'ils contiennent.</string>
+    <string name="friends_code_description">Votre code de contact</string>
+    <string name="friends_add_by_name_title">Ajouter par nom</string>
+    <string name="friends_input_label">Nom d\'ami ou lien de contact</string>
+    <string name="friends_scan_code">Scanner un code</string>
+    <string name="friends_scanner_unavailable">Le scanner de code n\'est pas disponible sur ce téléphone. Demandez à votre ami son lien ou son nom.</string>
+    <string name="friends_code_no_link">Ce code ne contient aucun lien de contact Buccanet.</string>
+    <string name="friends_already_contact">Cette personne fait déjà partie de vos contacts.</string>
+    <string name="friends_added_note">fait désormais partie de vos contacts</string>
+</resources>

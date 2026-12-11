@@ -12,7 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
+import chat.buccanet.android.ui.theme.Spacing
 
 /**
  * What a conversation's sheets keep clear of: the sides and the navigation bar, so the last row
@@ -24,6 +24,6 @@ val SheetInsets: WindowInsets
 /** The title atop a conversation's sheet, read as a heading by TalkBack. */
 @Composable
 fun SheetTitle(text: String) {
-    val title = Modifier.padding(horizontal = 16.dp).semantics { heading() }
+    val title = Modifier.padding(horizontal = Spacing.L).semantics { heading() }
     Text(text, title, style = MaterialTheme.typography.titleLarge)
 }

@@ -1,6 +1,7 @@
 package chat.buccanet.android.ui.devices
 
 import android.content.ClipData
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.AlertDialog
@@ -18,31 +19,43 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.toClipEntry
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
+import chat.buccanet.android.R
 import chat.buccanet.android.Session
 import chat.buccanet.android.failureText
 import chat.buccanet.android.ui.theme.ActionButton
 import chat.buccanet.android.ui.theme.JetBrainsMono
+import chat.buccanet.android.ui.theme.Spacing
 import kotlinx.coroutines.launch
 
 /** Makes a link that adds a new device to this person, and copies it. */
 @Composable
 fun LinkDeviceDialog(session: Session, onDismiss: () -> Unit) {
     var link by remember { mutableStateOf<String?>(null) }
-    var error by remember { mutableStateOf<String?>(null) }
+    var error by remember { mutableStateOf<Int?>(null) }
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
-    LaunchedEffect(Unit) { runCatching { session.people.linkDevice() }.onSuccess { link = it }.onFailure { error = failureText(it) } }
+    LaunchedEffect(Unit) {
+        runCatching { session.people.linkDevice() }.onSuccess { link = it }.onFailure { error = failureText(it) }
+    }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Link a device") },
+        title = { Text(stringResource(R.string.devices_link_title)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Open this link on the new device. It shows a code: let it in from Devices when the code there matches.")
-                link?.let { Text(it, fontFamily = JetBrainsMono, style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("device-link")) }
-                error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                Text(stringResource(R.string.devices_link_body))
+                link?.let {
+                    Text(
+                        it,
+                        fontFamily = JetBrainsMono,
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.testTag("device-link"),
+                    )
+                }
+                ErrorLine(error)
             }
         },
         confirmButton = {
@@ -52,9 +65,11 @@ fun LinkDeviceDialog(session: Session, onDismiss: () -> Unit) {
                     clipboard.setClipEntry(ClipData.newPlainText("Buccanet device link", value).toClipEntry())
                     onDismiss()
                 }
-            }, enabled = link != null, modifier = Modifier.testTag("copy-device-link")) { Text("Copy link") }
+            }, enabled = link != null, modifier = Modifier.testTag("copy-device-link")) {
+                Text(stringResource(R.string.devices_copy_link))
+            }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Close") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_close)) } },
     )
 }
 
@@ -67,38 +82,65 @@ fun JoinAsDeviceDialog(session: Session, initial: String, onDismiss: () -> Unit)
     val state by session.state.collectAsState()
     var link by remember { mutableStateOf(initial) }
     var code by remember { mutableStateOf<String?>(null) }
-    var error by remember { mutableStateOf<String?>(null) }
+    var error by remember { mutableStateOf<Int?>(null) }
     val scope = rememberCoroutineScope()
+    val resources = LocalResources.current
     val alone = remember { state.devices.size }
     LaunchedEffect(code, state.devices.size) {
         if (code != null && state.devices.size > alone) {
-            session.notify("This phone is now one of your devices, with your contacts and direct chats.")
+            session.notify(resources.getString(R.string.devices_joined_notice))
             onDismiss()
         }
     }
+    val title = if (code == null) R.string.devices_join_title else R.string.devices_check_code_title
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (code == null) "Join as a device" else "Check this code") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                val shown = code
-                if (shown == null) {
-                    OutlinedTextField(link, { link = it }, label = { Text("Device link") }, singleLine = true, modifier = Modifier.testTag("device-link-input"))
-                    Text("This phone becomes a device of the person who made the link.", style = MaterialTheme.typography.bodySmall)
-                } else {
-                    Text(shown, fontFamily = JetBrainsMono, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.testTag("device-code"))
-                    Text("Your other device shows the same code: let this one in there. Keep this screen open.")
-                }
-                error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-            }
-        },
+        title = { Text(stringResource(title)) },
+        text = { JoinAsDeviceBody(link, onLink = { link = it }, code = code, error = error) },
         confirmButton = {
             if (code == null) {
                 ActionButton(onClick = {
-                    scope.launch { runCatching { session.people.joinAsDevice(link.trim()) }.onSuccess { code = it }.onFailure { error = failureText(it) } }
-                }, enabled = link.isNotBlank(), modifier = Modifier.testTag("ask-device")) { Text("Join") }
+                    scope.launch {
+                        runCatching { session.people.joinAsDevice(link.trim()) }
+                            .onSuccess { code = it }
+                            .onFailure { error = failureText(it) }
+                    }
+                }, enabled = link.isNotBlank(), modifier = Modifier.testTag("ask-device")) {
+                    Text(stringResource(R.string.devices_join))
+                }
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Close") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_close)) } },
     )
+}
+
+/** The device link field before asking, then the code to compare with the other device. */
+@Composable
+private fun JoinAsDeviceBody(link: String, onLink: (String) -> Unit, code: String?, @StringRes error: Int?) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+        if (code == null) {
+            OutlinedTextField(
+                link, onLink,
+                label = { Text(stringResource(R.string.devices_link_label)) },
+                singleLine = true,
+                modifier = Modifier.testTag("device-link-input"),
+            )
+            Text(stringResource(R.string.devices_join_body), style = MaterialTheme.typography.bodySmall)
+        } else {
+            Text(
+                code,
+                fontFamily = JetBrainsMono,
+                style = MaterialTheme.typography.headlineMedium,
+                modifier = Modifier.testTag("device-code"),
+            )
+            Text(stringResource(R.string.devices_check_code_body))
+        }
+        ErrorLine(error)
+    }
+}
+
+/** The failure of the last try, in the error colour, when there is one. */
+@Composable
+private fun ErrorLine(@StringRes error: Int?) {
+    error?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error) }
 }

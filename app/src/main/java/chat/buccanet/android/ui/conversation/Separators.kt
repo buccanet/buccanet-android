@@ -1,0 +1,78 @@
+package chat.buccanet.android.ui.conversation
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import chat.buccanet.android.R
+import chat.buccanet.android.ui.theme.Spacing
+import chat.buccanet.android.ui.theme.presetCase
+
+/** A centred label between two hairlines, read as a heading by TalkBack. */
+@Composable
+private fun LabelledRule(label: String, ink: Color, rule: Color, modifier: Modifier) {
+    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        HorizontalDivider(Modifier.weight(1f), color = rule)
+        Text(
+            presetCase(label),
+            Modifier.padding(horizontal = Spacing.M).semantics { heading() },
+            style = MaterialTheme.typography.labelLarge,
+            color = ink,
+        )
+        HorizontalDivider(Modifier.weight(1f), color = rule)
+    }
+}
+
+/** The day the messages under it were written. */
+@Composable
+fun DaySeparator(label: String) {
+    val colors = MaterialTheme.colorScheme
+    val space = Modifier.padding(top = Spacing.L, bottom = Spacing.XXS)
+    LabelledRule(label, colors.onSurfaceVariant, colors.outlineVariant, space)
+}
+
+/** Where the messages the person had not read start when the room opened. It stays until the room closes. */
+@Composable
+fun UnreadSeparator() {
+    val colors = MaterialTheme.colorScheme
+    LabelledRule(
+        stringResource(R.string.conversation_unread),
+        colors.primary,
+        colors.primary,
+        Modifier.padding(top = Spacing.L, bottom = Spacing.XXS).testTag("unread-separator"),
+    )
+}
+
+@Composable
+fun EmptyConversation(modifier: Modifier) {
+    Column(
+        modifier.fillMaxWidth().padding(Spacing.XXL),
+        verticalArrangement = Arrangement.spacedBy(Spacing.S, Alignment.CenterVertically),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            stringResource(R.string.conversation_empty_title),
+            style = MaterialTheme.typography.titleMedium,
+            textAlign = TextAlign.Center,
+        )
+        Text(
+            stringResource(R.string.conversation_empty_body),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+    }
+}

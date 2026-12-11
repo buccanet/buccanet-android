@@ -1,5 +1,6 @@
 package chat.buccanet.android.ui.conversation
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -15,20 +16,22 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.unit.dp
+import chat.buccanet.android.R
 import chat.buccanet.android.Session
 import chat.buccanet.android.ui.theme.SectionTitle
+import chat.buccanet.android.ui.theme.Spacing
 import kotlinx.coroutines.launch
 import uniffi.buccanet_ffi.NotificationLevel
 import uniffi.buccanet_ffi.RoomInfo
 
-/** The words of each choice, in the order the sheet lists them. */
-private val LEVELS = listOf(
-    NotificationLevel.EVERY to "Every message",
-    NotificationLevel.TEN_MINUTES to "At most one every 10 minutes",
-    NotificationLevel.HOURLY to "At most one an hour",
-    NotificationLevel.OFF to "Off",
+/** The resource id of each choice's words, in the order the sheet lists them. */
+private val LEVELS: List<Pair<NotificationLevel, Int>> = listOf(
+    NotificationLevel.EVERY to R.string.members_notifications_every,
+    NotificationLevel.TEN_MINUTES to R.string.members_notifications_ten_minutes,
+    NotificationLevel.HOURLY to R.string.members_notifications_hourly,
+    NotificationLevel.OFF to R.string.members_notifications_off,
 )
 
 /** How often the room notifies this phone, closed app included; the relay keeps to it for each wake. */
@@ -36,31 +39,35 @@ private val LEVELS = listOf(
 fun RoomNotifications(session: Session, room: RoomInfo) {
     val scope = rememberCoroutineScope()
     Column(Modifier.fillMaxWidth()) {
-        SectionTitle("Notifications")
+        SectionTitle(stringResource(R.string.members_notifications_title))
         Column(Modifier.selectableGroup()) {
             LEVELS.forEach { (level, label) ->
                 val choose = {
-                    scope.launch { runCatching { session.push.setRoomNotifications(room.roomId, level) }.onFailure { session.fail(it) } }
+                    scope.launch {
+                        runCatching { session.push.setRoomNotifications(room.roomId, level) }
+                            .onFailure { session.fail(it) }
+                    }
                     Unit
                 }
-                LevelRow(label, selected = room.notifications == level, onSelect = choose, tag = "notifications-${level.name.lowercase()}")
+                val tag = "notifications-${level.name.lowercase()}"
+                LevelRow(label, selected = room.notifications == level, onSelect = choose, tag = tag)
             }
         }
     }
 }
 
 @Composable
-private fun LevelRow(label: String, selected: Boolean, onSelect: () -> Unit, tag: String) {
+private fun LevelRow(@StringRes label: Int, selected: Boolean, onSelect: () -> Unit, tag: String) {
     Row(
         Modifier
             .fillMaxWidth()
             .selectable(selected = selected, role = Role.RadioButton, onClick = onSelect)
-            .padding(horizontal = 16.dp, vertical = 4.dp)
+            .padding(horizontal = Spacing.L, vertical = Spacing.XS)
             .testTag(tag),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.S),
     ) {
         RadioButton(selected = selected, onClick = null)
-        Text(label, style = MaterialTheme.typography.bodyLarge)
+        Text(stringResource(label), style = MaterialTheme.typography.bodyLarge)
     }
 }

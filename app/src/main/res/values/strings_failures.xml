@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="failure_network">Buccanet can\'t reach the relay right now. It keeps trying and catches up when you\'re back online.</string>
+    <string name="failure_relay_unavailable">The relay isn\'t answering right now. Try again in a moment.</string>
+    <string name="failure_room_full">This room is full.</string>
+    <string name="failure_rate_limited">Too many tries for now. Try again in a while.</string>
+    <string name="failure_already_member">You\'re already in this room.</string>
+    <string name="failure_handle_unknown">That name was used, expired or mistyped. Ask your friend for a new one: a name works once, for 10 minutes.</string>
+    <string name="failure_generic">That didn\'t work. Try again.</string>
+</resources>

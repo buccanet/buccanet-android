@@ -21,10 +21,14 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
+import chat.buccanet.android.ui.theme.Spacing
 
 /** The share of the line the prompt may take: most of it while the draft is empty, 40 % once the person types. */
 private const val PROMPT_SHARE_EMPTY = 0.85f
 private const val PROMPT_SHARE_TYPING = 0.4f
+
+/** The prompt's outline fades while the field is not focused. */
+private const val UNFOCUSED_ALPHA = 0.6f
 
 /**
  * The Terminal composer's field: `me@room ›` then the draft. The draft gets the rest of the line
@@ -32,24 +36,25 @@ private const val PROMPT_SHARE_TYPING = 0.4f
  * field, so a tap on the prompt starts typing.
  */
 @Composable
-fun PromptField(outbox: Outbox, prompt: String, modifier: Modifier = Modifier) {
+fun PromptField(composition: Composition, prompt: String, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     val style = MaterialTheme.typography.bodyLarge
-    val share = if (outbox.draft.text.isEmpty()) PROMPT_SHARE_EMPTY else PROMPT_SHARE_TYPING
+    val share = if (composition.input.text.isEmpty()) PROMPT_SHARE_EMPTY else PROMPT_SHARE_TYPING
     BasicTextField(
-        state = outbox.draft,
-        modifier = modifier.testTag("composer"),
+        state = composition.input,
+        modifier = modifier.sendsOnEnter(composition).testTag("composer"),
         textStyle = style.copy(color = colors.onSurface),
         keyboardOptions = Keyboard,
         lineLimits = ComposerLines,
         interactionSource = interaction,
         cursorBrush = SolidColor(colors.primary),
         decorator = { field ->
+            val outline = colors.primary.copy(alpha = if (focused) 1f else UNFOCUSED_ALPHA)
             Box(
-                Modifier.border(1.dp, colors.primary.copy(alpha = if (focused) 1f else 0.6f), MaterialTheme.shapes.small)
-                    .heightIn(min = 56.dp).padding(horizontal = 14.dp, vertical = 16.dp),
+                Modifier.border(1.dp, outline, MaterialTheme.shapes.small)
+                    .heightIn(min = 56.dp).padding(horizontal = Spacing.M, vertical = Spacing.L),
                 contentAlignment = Alignment.CenterStart,
             ) {
                 PromptLine(share, prompt = { Prompt(prompt) }, field = field)
@@ -64,7 +69,14 @@ private fun Prompt(prompt: String) {
     val colors = MaterialTheme.colorScheme
     val style = MaterialTheme.typography.bodyLarge
     Row {
-        Text(prompt, Modifier.weight(1f, fill = false), color = colors.primary, style = style, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(
+            prompt,
+            Modifier.weight(1f, fill = false),
+            color = colors.primary,
+            style = style,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
         Text(" › ", color = colors.primary, style = style, maxLines = 1)
     }
 }

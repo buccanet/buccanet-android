@@ -1,6 +1,7 @@
 package chat.buccanet.android.ui.friends
 
 import android.content.ClipData
+import androidx.annotation.StringRes
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,22 +24,31 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.toClipEntry
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import chat.buccanet.android.R
 import chat.buccanet.android.Session
 import chat.buccanet.android.failureText
 import chat.buccanet.android.ui.theme.Buccanet
 import chat.buccanet.android.ui.theme.SecondaryButton
 import chat.buccanet.android.ui.theme.SectionTitle
+import chat.buccanet.android.ui.theme.Spacing
 import chat.buccanet.android.ui.theme.commandLabel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+/** The widest the code tile grows on a large screen. */
+private val CodeTileMaxWidth = 280.dp
+
+/** The corner radius of the code tile in Everyday. */
+private val CodeTileRadius = 16.dp
+
 /** The contact link and its QR code, once the core made the link; or why it could not. */
 private sealed interface CodeState {
     data object Loading : CodeState
     class Ready(val link: String, val matrix: QrMatrix) : CodeState
-    class Failed(val reason: String) : CodeState
+    class Failed(@StringRes val reason: Int) : CodeState
 }
 
 /**
@@ -53,18 +63,14 @@ fun ContactCodeSection(session: Session) {
             onFailure = { CodeState.Failed(failureText(it)) },
         )
     }
-    SectionTitle("My code")
+    SectionTitle(stringResource(R.string.friends_code_title))
     Column(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+        Modifier.fillMaxWidth().padding(horizontal = Spacing.L),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(Spacing.M),
     ) {
         CodeTile(code)
-        Note(
-            "A friend scans this code with Scan a code in their app. " +
-                "This code and your contact link are the most private way to add you, " +
-                "since the relay doesn't see what they carry.",
-        )
+        Note(stringResource(R.string.friends_code_note))
         (code as? CodeState.Ready)?.let { CopyLink(session, it.link) }
     }
 }
@@ -72,16 +78,25 @@ fun ContactCodeSection(session: Session) {
 /** The square that holds the code: a spinner while the link is made, the failure, or the code. */
 @Composable
 private fun CodeTile(code: CodeState) {
-    val shape = if (Buccanet.terminal) MaterialTheme.shapes.small else RoundedCornerShape(16.dp)
+    val shape = if (Buccanet.terminal) MaterialTheme.shapes.small else RoundedCornerShape(CodeTileRadius)
     val frame = if (Buccanet.terminal) Modifier.border(1.dp, MaterialTheme.colorScheme.primary, shape) else Modifier
     Box(
-        Modifier.widthIn(max = 280.dp).fillMaxWidth().aspectRatio(1f).then(frame).clip(shape).testTag("contact-code"),
+        Modifier.widthIn(max = CodeTileMaxWidth).fillMaxWidth().aspectRatio(1f).then(frame).clip(shape)
+            .testTag("contact-code"),
         contentAlignment = Alignment.Center,
     ) {
         when (code) {
             CodeState.Loading -> CircularProgressIndicator()
-            is CodeState.Failed -> Text(code.reason, Modifier.padding(16.dp), color = MaterialTheme.colorScheme.error)
-            is CodeState.Ready -> QrCode(code.matrix, "Your contact code", Modifier.fillMaxWidth().aspectRatio(1f))
+            is CodeState.Failed -> Text(
+                stringResource(code.reason),
+                Modifier.padding(Spacing.L),
+                color = MaterialTheme.colorScheme.error,
+            )
+            is CodeState.Ready -> QrCode(
+                code.matrix,
+                stringResource(R.string.friends_code_description),
+                Modifier.fillMaxWidth().aspectRatio(1f),
+            )
         }
     }
 }
@@ -89,11 +104,14 @@ private fun CodeTile(code: CodeState) {
 @Composable
 private fun CopyLink(session: Session, link: String) {
     val clipboard = LocalClipboard.current
+    val copied = stringResource(R.string.contacts_link_copied)
     val scope = rememberCoroutineScope()
     SecondaryButton(onClick = {
         scope.launch {
             clipboard.setClipEntry(ClipData.newPlainText("Buccanet contact link", link).toClipEntry())
-            session.notify("Contact link copied. Whoever opens it can add you and message you.")
+            session.notify(copied)
         }
-    }, modifier = Modifier.testTag("copy-code-link")) { Text(commandLabel("Copy my link")) }
+    }, modifier = Modifier.testTag("copy-code-link")) {
+        Text(commandLabel(stringResource(R.string.contacts_copy_link)))
+    }
 }

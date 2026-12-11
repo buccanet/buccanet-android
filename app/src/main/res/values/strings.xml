@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The words of the app shell, the room list, the conversation and the notifications. Each screen family keeps its
+     own strings_<area>.xml beside this file, and values-fr holds the French of every one. -->
+<resources>
+    <!-- App shell and session notices -->
+    <string name="app_failed_title">This device could not be opened</string>
+    <string name="app_try_again">Try again</string>
+    <string name="app_forgotten">The relay no longer knows this device. Its keys are set aside on this phone, and you can create a new device.</string>
+    <string name="app_join_requested">Join requested. The room appears once an admin lets you in.</string>
+    <string name="app_join_declined">Your request to join was declined.</string>
+    <string name="app_asked_to_join">Asked to join. The chat opens once %1$s lets you in.</string>
+    <plurals name="app_history_shared">
+        <item quantity="one">%1$s shared %2$d earlier message.</item>
+        <item quantity="other">%1$s shared %2$d earlier messages.</item>
+    </plurals>
+    <string name="notice_close">Close</string>
+
+    <!-- The link to the relay -->
+    <string name="connection_connecting">Connecting…</string>
+    <string name="connection_offline">Waiting for network</string>
+
+    <!-- Notifications -->
+    <string name="alert_channel_joins">Join requests</string>
+    <string name="alert_channel_messages">Messages</string>
+    <string name="alert_device_join_title">A device asks to join your devices</string>
+    <string name="alert_device_join_body">%1$s shows the code %2$s. Open Devices to let it in.</string>
+    <string name="alert_join_title">%1$s asks to join</string>
+    <string name="alert_join_body">Open %1$s to let them in or decline.</string>
+    <string name="alert_join_body_unnamed">Open your room to let them in or decline.</string>
+    <string name="alert_message_in_room">%1$s in %2$s</string>
+
+    <!-- Home -->
+    <string name="home_tab_chats">Chats</string>
+    <string name="home_tab_contacts">Contacts</string>
+    <string name="home_tab_devices">Devices</string>
+    <string name="home_join">Join</string>
+    <string name="home_profile">Your profile</string>
+    <string name="home_more">More options</string>
+    <string name="home_appearance">Appearance</string>
+    <string name="home_new_room">New room</string>
+
+    <!-- Room list -->
+    <string name="rooms_invitations">Invitations</string>
+    <string name="rooms_chats">Chats</string>
+    <string name="rooms_empty_title">No chats yet</string>
+    <string name="rooms_empty_body">Create a room with New room, or join one with an invite link.</string>
+    <string name="rooms_device_waiting">%1$s asks to be one of your devices. Open Devices to compare its code.</string>
+    <string name="rooms_untitled">Untitled room</string>
+    <string name="rooms_draft_prefix">"Draft: "</string>
+    <string name="rooms_you_prefix">"You: "</string>
+    <string name="rooms_author_prefix">"%1$s: "</string>
+    <plurals name="rooms_members">
+        <item quantity="one">%d member</item>
+        <item quantity="other">%d members</item>
+    </plurals>
+
+    <!-- Dates -->
+    <string name="time_today">Today</string>
+    <string name="time_yesterday">Yesterday</string>
+
+    <!-- Conversation -->
+    <string name="conversation_untitled">Untitled room</string>
+    <string name="conversation_back">Back to chats</string>
+    <string name="conversation_show_members">Show members</string>
+    <string name="conversation_members_details">Members and room details</string>
+    <plurals name="conversation_members_count">
+        <item quantity="one">%d member</item>
+        <item quantity="other">%d members</item>
+    </plurals>
+    <string name="conversation_more">More options</string>
+    <string name="conversation_members">Members</string>
+    <string name="conversation_add_people">Add people</string>
+    <string name="conversation_invite_people">Invite people</string>
+    <string name="conversation_appearance">Appearance</string>
+    <string name="conversation_only_you">Only you</string>
+    <string name="conversation_you">you</string>
+    <string name="conversation_typing_one">%1$s is typing…</string>
+    <string name="conversation_typing_two">%1$s and %2$s are typing…</string>
+    <plurals name="conversation_typing_many">
+        <item quantity="one">%d person is typing…</item>
+        <item quantity="other">%d people are typing…</item>
+    </plurals>
+    <string name="conversation_live_step">%1$s · %2$s</string>
+    <string name="conversation_live_working">%1$s is working on it</string>
+    <string name="conversation_live_typing">%1$s is typing</string>
+    <string name="conversation_terminal_working">working on it</string>
+    <string name="conversation_empty_title">No messages yet</string>
+    <string name="conversation_empty_body">Write the first one below. The + button makes an invite link for people and agents.</string>
+    <string name="conversation_unread">Unread messages</string>
+    <string name="conversation_jump_newest">Go to the newest messages</string>
+    <plurals name="conversation_new_messages">
+        <item quantity="one">%d new message, go to the newest</item>
+        <item quantity="other">%d new messages, go to the newest</item>
+    </plurals>
+    <string name="conversation_shared">Shared</string>
+    <string name="conversation_placeholder">Message %1$s</string>
+    <string name="conversation_send">Send</string>
+    <string name="conversation_invite">Invite to this room</string>
+    <string name="conversation_message_actions">Message actions</string>
+    <string name="conversation_copy">Copy</string>
+    <string name="conversation_copied">Message copied.</string>
+    <string name="conversation_select_text">Select text</string>
+    <string name="conversation_done">Done</string>
+    <string name="conversation_report_message">Report message</string>
+    <string name="conversation_not_sent">Not sent</string>
+    <string name="conversation_retry">Retry</string>
+    <string name="conversation_discard">Discard</string>
+
+    <!-- Ticks: what TalkBack reads, and the word a Terminal line writes -->
+    <string name="tick_pending">Waiting to send</string>
+    <string name="tick_sent">Sent</string>
+    <string name="tick_delivered">Delivered</string>
+    <string name="tick_read">Read</string>
+    <string name="tick_failed">Not sent</string>
+    <string name="tick_word_pending">sending</string>
+    <string name="tick_word_sent">sent</string>
+    <string name="tick_word_delivered">delivered</string>
+    <string name="tick_word_read">read</string>
+    <string name="tick_word_failed">failed</string>
+</resources>

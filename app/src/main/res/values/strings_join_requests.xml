@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="join_requests_waiting_header">Waiting to join</string>
+    <string name="join_requests_waiting_for_admin">Waiting for you or another admin</string>
+    <string name="join_requests_would_like_to_join_room">%1$s would like to join %2$s</string>
+    <string name="join_requests_would_like_to_join">%1$s would like to join</string>
+    <string name="join_requests_wants_to_join">%1$s wants to join</string>
+    <string name="join_requests_your_room">your room</string>
+    <string name="join_requests_hide">Hide this request</string>
+    <string name="join_requests_let_them_in">Let them in</string>
+    <string name="join_requests_let_in">Let in</string>
+    <plurals name="join_requests_more_waiting">
+        <item quantity="one">%1$d more waiting to join</item>
+        <item quantity="other">%1$d more waiting to join</item>
+    </plurals>
+</resources>

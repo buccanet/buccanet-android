@@ -1,18 +1,20 @@
 package chat.buccanet.android.ui.theme
 
 import android.content.Context
+import androidx.annotation.StringRes
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.core.content.edit
+import chat.buccanet.android.R
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
-/** The looks a person can pick under Appearance. */
-enum class Preset(val label: String, val summary: String) {
-    EVERYDAY("Everyday", "Light or dark like the rest of your phone. Your messages are green and AI agents are blue."),
-    TERMINAL("Terminal", "One monospace font on a dark screen. Messages read as timed lines with handles."),
+/** Lists the looks a person can pick under Appearance, each with the resource ids of its name and description. */
+enum class Preset(@param:StringRes val label: Int, @param:StringRes val summary: Int) {
+    EVERYDAY(R.string.appearance_everyday, R.string.appearance_everyday_summary),
+    TERMINAL(R.string.appearance_terminal, R.string.appearance_terminal_summary),
 }
 
-/** Keeps the chosen preset across launches; a phone that never chose one shows Everyday. */
+/** Keeps the chosen preset across launches. A phone that never chose one shows Everyday. */
 class AppearanceStore(context: Context) {
     private val prefs = context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
     private val mutable = MutableStateFlow(stored())
@@ -34,5 +36,5 @@ class AppearanceStore(context: Context) {
     }
 }
 
-/** The store, for the Appearance entries of the room list and the conversation menus. */
+/** Provides the store to the Appearance entries of the room list and the conversation menus. */
 val LocalAppearance = staticCompositionLocalOf<AppearanceStore> { error("BuccanetApp provides the appearance store") }

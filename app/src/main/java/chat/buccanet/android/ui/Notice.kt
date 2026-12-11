@@ -20,10 +20,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import chat.buccanet.android.R
 import chat.buccanet.android.Session
 import chat.buccanet.android.ui.theme.Buccanet
+import chat.buccanet.android.ui.theme.Spacing
 
 /**
  * The session's notice as a snackbar: what an action did, or why it failed. It stays until the
@@ -54,9 +56,11 @@ private fun NoticeBar(data: SnackbarData) {
     val ink = if (terminal) colors.onSurface else colors.inverseOnSurface
     val outline = if (terminal) Modifier.border(1.dp, colors.primary, shape) else Modifier
     Snackbar(
-        modifier = Modifier.padding(12.dp).then(outline).testTag("notice"),
+        modifier = Modifier.padding(Spacing.M).then(outline).testTag("notice"),
         dismissAction = {
-            IconButton(onClick = data::dismiss) { Icon(painterResource(R.drawable.ic_close), "Close") }
+            IconButton(onClick = data::dismiss) {
+                Icon(painterResource(R.drawable.ic_close), stringResource(R.string.notice_close))
+            }
         },
         shape = shape,
         containerColor = if (terminal) colors.surfaceContainerHigh else colors.inverseSurface,

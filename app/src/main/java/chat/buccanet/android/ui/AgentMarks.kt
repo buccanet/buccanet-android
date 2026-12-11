@@ -3,8 +3,8 @@ package chat.buccanet.android.ui
 import chat.buccanet.android.R
 
 /**
- * The eight agent marks, Material Symbols in the order the iPhone app uses. An agent's mark and its
- * hue (agentHue0 to agentHue7 of the palette) share one index.
+ * Lists the eight agent marks, Material Symbols in the order the iPhone app uses. An agent's mark and its hue
+ * (agentHue0 to agentHue7 of the palette) share one index.
  */
 val AgentMarks = listOf(
     R.drawable.ic_mark_auto_awesome,
@@ -17,6 +17,6 @@ val AgentMarks = listOf(
     R.drawable.ic_mark_science,
 )
 
-/** The index of an agent's mark and hue: the sum of the UTF-8 bytes of its device id, modulo 8. */
+/** Returns the index of an agent's mark and hue, which is the sum of the UTF-8 bytes of its device id modulo 8. */
 fun agentMarkIndex(deviceId: String): Int =
     deviceId.toByteArray(Charsets.UTF_8).sumOf { it.toInt() and 0xFF } % AgentMarks.size

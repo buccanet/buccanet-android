@@ -21,6 +21,7 @@ colors:
   light-action: "#8DC21F"
   light-on-action: "#172100"
   light-own-meta: "#2E3D05"
+  light-read-meta: "#0842A0"
   light-their-bubble: "#F0F0EE"
   light-agent-bubble: "#DCEBFF"
   light-agent-ink: "#1D5FC9"
@@ -77,6 +78,7 @@ colors:
   dark-action: "#8DC21F"
   dark-on-action: "#172100"
   dark-own-meta: "#2E3D05"
+  dark-read-meta: "#0842A0"
   dark-their-bubble: "#332D2B"
   dark-agent-bubble: "#22324A"
   dark-agent-ink: "#A8C8FF"
@@ -300,8 +302,9 @@ Each preset has a neutral ground, one green for the person and the action, and a
 1. **Fresh Signal Green** (`light-action`, `dark-action`; `Accents.action` and `Accents.ownBubble`): the fill of my bubbles, the main action button and the send button. Identical in light and dark.
 2. **Green Ink** (`light-on-action`; `Accents.onAction` and `onOwnBubble`): the text and icons on Fresh Signal Green. White on this green fails contrast; the dark ink passes.
 3. **Bubble Meta Olive** (`light-own-meta`; `Accents.ownMeta`): the time and ticks inside my bubble.
-4. **Deep Leaf Primary** (`light-primary`; `colorScheme.primary`): links, text buttons, icons, switches and the wordmark on light grounds, where the fresh green reads poorly as text. In dark, `primary` is Fresh Signal Green.
-5. **Phosphor** (`terminal-primary`; `Phosphor` in Palette.kt): Terminal's green for my handle and lines (`onOwnBubble`), the composer prompt, outlined commands and the join line. Terminal's `action` and `secondary` are Phosphor as well.
+4. **Read Tick Blue** (`light-read-meta`, `dark-read-meta`; `Accents.readMeta`): the two ticks of a text every other member read, on my green bubble. Terminal reads in its cyan.
+5. **Deep Leaf Primary** (`light-primary`; `colorScheme.primary`): links, text buttons, icons, switches and the wordmark on light grounds, where the fresh green reads poorly as text. In dark, `primary` is Fresh Signal Green.
+6. **Phosphor** (`terminal-primary`; `Phosphor` in Palette.kt): Terminal's green for my handle and lines (`onOwnBubble`), the composer prompt, outlined commands and the join line. Terminal's `action` and `secondary` are Phosphor as well.
 
 ### Secondary
 

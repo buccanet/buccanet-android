@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="faces_ai">IA</string>
+    <string name="faces_ai_command">[ia]</string>
+</resources>

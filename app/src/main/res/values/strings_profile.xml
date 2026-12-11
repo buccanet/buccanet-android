@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="profile_title">Profile</string>
+    <string name="profile_back">Back to chats</string>
+    <string name="profile_choose_photo">Choose photo</string>
+    <string name="profile_remove_photo">Remove photo</string>
+    <string name="profile_photo_audience">People in your rooms and your contacts see your photo next to your name.</string>
+    <string name="profile_unreadable_image">Buccanet couldn\'t use this image. Choose another one.</string>
+    <string name="profile_delete_device">Delete this device</string>
+    <string name="profile_delete_device_title">Delete this device?</string>
+    <string name="profile_delete_device_body">This phone leaves every room and direct chat, and the relay deletes what it holds for this device. Your keys, rooms and messages on this phone are erased. Your other devices keep working. When this is your only device, your contacts and friend names go with it. A deleted device can\'t be restored.</string>
+</resources>

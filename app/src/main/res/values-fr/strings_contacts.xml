@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="contacts_add_friend">Ajouter un ami</string>
+    <string name="contacts_copy_link">Copier mon lien</string>
+    <string name="contacts_link_copied">Lien de contact copié. Toute personne qui l\'ouvre peut vous ajouter et vous écrire.</string>
+    <string name="contacts_empty">Aucun contact pour l\'instant. Ajoutez un ami ici ou ajoutez quelqu\'un depuis la liste des membres d\'un salon.</string>
+    <plurals name="contacts_devices">
+        <item quantity="one">%d appareil</item>
+        <item quantity="many">%d d\'appareils</item>
+        <item quantity="other">%d appareils</item>
+    </plurals>
+    <string name="contacts_more">Plus d\'options pour %1$s</string>
+    <string name="contacts_report">Signaler…</string>
+    <string name="contacts_add_title">Ajouter un contact</string>
+    <string name="contacts_link_label">Lien de contact</string>
+    <string name="contacts_add_note">Un contact peut vous écrire, et ses invitations s\'ouvrent sans vous demander votre accord.</string>
+    <string name="contacts_block_title">Bloquer %1$s ?</string>
+    <string name="contacts_block_body">%1$s quitte vos contacts jusqu\'à son déblocage depuis Contacts. Les invitations de %1$s vers des salons et des discussions directes sont supprimées dès leur arrivée. Les salons que vous partagez restent inchangés. Les messages de %1$s y restent visibles.</string>
+    <string name="contacts_blocked_notice">Vous avez bloqué %1$s. Les invitations de %1$s sont supprimées dès leur arrivée.</string>
+    <string name="contacts_unblocked_notice">Vous avez débloqué %1$s. Ses invitations vous parviennent de nouveau.</string>
+    <string name="contacts_blocked_title">Bloqués</string>
+    <string name="contacts_blocked_note">Les invitations de %1$s sont supprimées dès leur arrivée</string>
+</resources>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="appearance_title">Appearance</string>
+    <string name="appearance_everyday">Everyday</string>
+    <string name="appearance_everyday_summary">Light or dark like the rest of your phone. Your messages are green and AI agents are blue.</string>
+    <string name="appearance_terminal">Terminal</string>
+    <string name="appearance_terminal_summary">One monospace font on a dark screen. Messages read as timed lines with handles.</string>
+</resources>

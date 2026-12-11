@@ -10,25 +10,22 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.withLink
+import androidx.compose.ui.text.fromHtml
+import chat.buccanet.android.R
 import chat.buccanet.android.ui.theme.commandLabel
 
 const val TERMS_URL = "https://buccanet.com/terms"
 const val PRIVACY_URL = "https://buccanet.com/privacy"
 
-/** The line under onboarding's Start chatting, whose Terms of Use opens the terms in the browser. */
+/** Writes the line under onboarding's Start chatting, whose Terms of Use opens the terms in the browser. */
 @Composable
 fun TermsAgreement(modifier: Modifier = Modifier) {
     val link = TextLinkStyles(SpanStyle(color = MaterialTheme.colorScheme.primary))
-    val text = buildAnnotatedString {
-        append("By continuing you agree to the ")
-        withLink(LinkAnnotation.Url(TERMS_URL, link)) { append("Terms of Use") }
-        append(".")
-    }
+    val text = AnnotatedString.fromHtml(stringResource(R.string.legal_agreement, TERMS_URL), linkStyles = link)
     Text(
         text,
         modifier.testTag("terms-agreement"),
@@ -37,16 +34,16 @@ fun TermsAgreement(modifier: Modifier = Modifier) {
     )
 }
 
-/** Terms of Use and Privacy Policy, each opened in the browser. */
+/** Offers the Terms of Use and the Privacy Policy, each opened in the browser. */
 @Composable
 fun LegalLinks(modifier: Modifier = Modifier) {
     val uri = LocalUriHandler.current
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
         TextButton(onClick = { uri.openUri(TERMS_URL) }, modifier = Modifier.testTag("terms")) {
-            Text(commandLabel("Terms of Use"))
+            Text(commandLabel(stringResource(R.string.legal_terms)))
         }
         TextButton(onClick = { uri.openUri(PRIVACY_URL) }, modifier = Modifier.testTag("privacy")) {
-            Text(commandLabel("Privacy Policy"))
+            Text(commandLabel(stringResource(R.string.legal_privacy)))
         }
     }
 }

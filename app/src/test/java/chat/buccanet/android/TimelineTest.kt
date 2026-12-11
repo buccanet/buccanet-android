@@ -1,0 +1,81 @@
+package chat.buccanet.android
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+import uniffi.buccanet_ffi.ChatMessage
+import uniffi.buccanet_ffi.Delivery
+import uniffi.buccanet_ffi.DeviceKind
+import uniffi.buccanet_ffi.MessagePage
+
+class TimelineTest {
+    private fun message(id: String, seq: ULong, own: Boolean = false, delivery: Delivery? = null) = ChatMessage(
+        roomId = "r",
+        id = id,
+        seq = seq,
+        senderDeviceId = if (own) "me" else "ada",
+        authorName = if (own) "Me" else "Ada",
+        authorKind = DeviceKind.HUMAN,
+        text = id,
+        at = "2026-12-11T10:00:00Z",
+        own = own,
+        shared = false,
+        mentions = emptyList(),
+        unreadable = false,
+        delivery = delivery,
+        failure = null,
+    )
+
+    private fun Timeline.ids() = items.map { it.id }
+
+    @Test
+    fun aQueuedTextKeepsItsPlaceAndIdUntilTheRelayTakesIt() {
+        val sent = Timeline("r").withPage(MessagePage(listOf(message("a", 1u)), moreBefore = false))
+            .took(message("mine", 0u, own = true, delivery = Delivery.PENDING))
+            .took(message("b", 2u))
+        assertEquals(listOf("a", "b", "mine"), sent.ids())
+        val taken = sent.took(message("mine", 3u, own = true, delivery = Delivery.SENT))
+        assertEquals(listOf("a", "b", "mine"), taken.ids())
+        assertEquals(Delivery.SENT, taken.items.last().delivery)
+        assertEquals(emptyList<ChatMessage>(), taken.outbox)
+    }
+
+    @Test
+    fun rapidSendsKeepTheOrderTheyWereWrittenIn() {
+        val sends = listOf("one", "two", "three")
+        val timeline = sends.fold(Timeline("r")) { t, id -> t.took(message(id, 0u, own = true)) }
+        assertEquals(listOf("one", "two", "three"), timeline.ids())
+    }
+
+    @Test
+    fun aLatePendingCopyNeverReplacesTheStoredText() {
+        val stored = Timeline("r").took(message("mine", 4u, own = true, delivery = Delivery.SENT))
+        val late = stored.took(message("mine", 0u, own = true, delivery = Delivery.PENDING))
+        assertEquals(listOf("mine"), late.ids())
+        assertEquals(4uL, late.items.single().seq)
+    }
+
+    @Test
+    fun ticksMoveForwardOnly() {
+        val read = Timeline("r").took(message("mine", 2u, own = true, delivery = Delivery.SENT)).delivered(2u, 2u)
+        assertEquals(Delivery.READ, read.items.single().delivery)
+        val older = read.delivered(2u, 0u).took(message("mine", 2u, own = true, delivery = Delivery.DELIVERED))
+        assertEquals(Delivery.READ, older.items.single().delivery)
+    }
+
+    @Test
+    fun anOlderPageJoinsAtTheTopWithoutDuplicates() {
+        val newest = Timeline("r").withPage(MessagePage(listOf(message("c", 3u), message("d", 4u)), moreBefore = true))
+        val older = listOf(message("a", 1u), message("b", 2u), message("c", 3u))
+        val both = newest.withPage(MessagePage(older, moreBefore = false))
+        assertEquals(listOf("a", "b", "c", "d"), both.ids())
+        assertEquals(false, both.moreBefore)
+    }
+
+    @Test
+    fun aRetriedTextReplacesItsFailedEntry() {
+        val failed = Timeline("r").took(message("mine", 0u, own = true, delivery = Delivery.FAILED))
+        val retried = failed.took(message("mine", 0u, own = true, delivery = Delivery.PENDING))
+        assertEquals(Delivery.PENDING, retried.outbox.single().delivery)
+        assertEquals(emptyList<ChatMessage>(), retried.discarded("mine").items)
+    }
+}

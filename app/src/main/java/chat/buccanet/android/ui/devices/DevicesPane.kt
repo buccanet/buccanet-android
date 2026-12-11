@@ -22,14 +22,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
 import chat.buccanet.android.R
 import chat.buccanet.android.Session
 import chat.buccanet.android.ui.theme.ActionButton
 import chat.buccanet.android.ui.theme.JetBrainsMono
 import chat.buccanet.android.ui.theme.SecondaryButton
 import chat.buccanet.android.ui.theme.SectionTitle
+import chat.buccanet.android.ui.theme.Spacing
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import uniffi.buccanet_ffi.DeviceInfo
@@ -46,20 +48,25 @@ fun DevicesPane(session: Session) {
     val waiting = state.pending.filter { it.code != null }
     LazyColumn(Modifier.fillMaxWidth()) {
         items(waiting, key = { it.requestId }) { request -> WaitingDevice(session, request, scope) }
-        item { SectionTitle("Your devices") }
+        item { SectionTitle(stringResource(R.string.devices_section_title)) }
         items(state.devices, key = { it.deviceId }) { device -> DeviceRow(session, device) }
         item {
-            Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                ActionButton(onClick = { linking = true }, modifier = Modifier.weight(1f).testTag("link-device")) { Text("Link a device") }
-                SecondaryButton(onClick = { joining = true }, modifier = Modifier.weight(1f).testTag("join-as-device")) {
-                    Text("Join as a device")
+            Row(Modifier.padding(Spacing.L), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                ActionButton(onClick = { linking = true }, modifier = Modifier.weight(1f).testTag("link-device")) {
+                    Text(stringResource(R.string.devices_link_title))
+                }
+                SecondaryButton(
+                    onClick = { joining = true },
+                    modifier = Modifier.weight(1f).testTag("join-as-device"),
+                ) {
+                    Text(stringResource(R.string.devices_join_title))
                 }
             }
         }
         item {
             Text(
-                "A linked device shares your contacts and direct chats. Link one from here, then let it in once both screens show the same code.",
-                Modifier.padding(horizontal = 16.dp),
+                stringResource(R.string.devices_explainer),
+                Modifier.padding(horizontal = Spacing.L),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -69,39 +76,52 @@ fun DevicesPane(session: Session) {
     if (joining) JoinAsDeviceDialog(session, "", onDismiss = { joining = false })
 }
 
+/** One of the person's devices, which the person can unlink unless it is this one. */
 @Composable
 private fun DeviceRow(session: Session, device: DeviceInfo) {
     val scope = rememberCoroutineScope()
     Row(
-        Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 6.dp, bottom = 6.dp).testTag("device"),
+        Modifier.fillMaxWidth()
+            .padding(start = Spacing.L, end = Spacing.S, top = Spacing.XS, bottom = Spacing.XS)
+            .testTag("device"),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.L),
     ) {
         Icon(painterResource(R.drawable.ic_devices), null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
+        Column(Modifier.weight(1f).padding(vertical = Spacing.S)) {
             Text(device.name, style = MaterialTheme.typography.titleMedium)
             if (device.thisDevice) {
-                Text("This device", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    stringResource(R.string.devices_this_device),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
         if (!device.thisDevice) {
             TextButton(onClick = {
                 scope.launch { runCatching { session.people.unlink(device) }.onFailure { session.fail(it) } }
-            }) { Text("Unlink") }
+            }) { Text(stringResource(R.string.devices_unlink)) }
         }
     }
 }
 
-/** A device asking to join the person: let it in only when its screen shows the same code. */
+/** A device asking to join the person, which the person lets in only when its screen shows the same code. */
 @Composable
 private fun WaitingDevice(session: Session, request: PendingJoin, scope: CoroutineScope) {
+    val resources = LocalResources.current
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         shape = MaterialTheme.shapes.large,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp).testTag("waiting-device"),
+        modifier = Modifier.fillMaxWidth()
+            .padding(horizontal = Spacing.M, vertical = Spacing.S)
+            .testTag("waiting-device"),
     ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("${request.name} asks to be one of your devices. Its screen shows", style = MaterialTheme.typography.bodyLarge)
+        Column(Modifier.padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            Text(
+                stringResource(R.string.devices_waiting_body, request.name),
+                style = MaterialTheme.typography.bodyLarge,
+            )
             Text(
                 request.code.orEmpty(),
                 fontFamily = JetBrainsMono,
@@ -112,10 +132,12 @@ private fun WaitingDevice(session: Session, request: PendingJoin, scope: Corouti
             ActionButton(onClick = {
                 scope.launch {
                     runCatching { session.people.letIn(request) }
-                        .onSuccess { session.notify("Let in. It becomes one of your devices in a moment.") }
+                        .onSuccess { session.notify(resources.getString(R.string.devices_let_in_notice)) }
                         .onFailure { session.fail(it) }
                 }
-            }, modifier = Modifier.fillMaxWidth().testTag("let-in-device")) { Text("The codes match, let it in") }
+            }, modifier = Modifier.fillMaxWidth().testTag("let-in-device")) {
+                Text(stringResource(R.string.devices_let_in))
+            }
         }
     }
 }

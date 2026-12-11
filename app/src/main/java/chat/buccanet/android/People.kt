@@ -138,7 +138,7 @@ class People internal constructor(private val session: Session) {
         val instance = session.client ?: return
         session.core { instance.acceptInvitation(invitation.letterId) }
         dropInvitation(invitation)
-        session.notify("Asked to join. The chat opens once ${invitation.name} lets you in.")
+        session.notify(R.string.app_asked_to_join, invitation.name)
     }
 
     suspend fun decline(invitation: Invitation) {

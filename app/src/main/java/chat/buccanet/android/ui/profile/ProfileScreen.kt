@@ -26,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import chat.buccanet.android.R
@@ -37,10 +38,14 @@ import chat.buccanet.android.ui.NoticeHost
 import chat.buccanet.android.ui.ownFace
 import chat.buccanet.android.ui.theme.ActionButton
 import chat.buccanet.android.ui.theme.SecondaryButton
+import chat.buccanet.android.ui.theme.Spacing
+
+/** The large avatar at the top of the profile. */
+private val IdentityAvatarSize = 128.dp
 
 /**
- * This person's photo and name, then this device: Choose photo opens the system photo picker, Remove photo takes it
- * away, Delete this device deletes the device, and the Terms of Use and the Privacy Policy open in the browser.
+ * Shows this person's photo and name, then this device. Choose photo opens the system photo picker, Remove photo takes
+ * it away, Delete this device deletes the device, and the Terms of Use and the Privacy Policy open in the browser.
  */
 @Composable
 fun ProfileScreen(session: Session, onBack: () -> Unit) {
@@ -54,47 +59,50 @@ fun ProfileScreen(session: Session, onBack: () -> Unit) {
     ) { padding ->
         Column(
             Modifier.padding(padding).consumeWindowInsets(padding).fillMaxSize().verticalScroll(rememberScrollState())
-                .padding(horizontal = 28.dp, vertical = 24.dp),
+                .padding(horizontal = Spacing.XL, vertical = Spacing.XL),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            verticalArrangement = Arrangement.spacedBy(Spacing.L),
         ) {
             Identity(state)
             ActionButton(
                 onClick = { picker.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) },
                 busy = editor.busy,
-                modifier = Modifier.fillMaxWidth().padding(top = 8.dp).testTag("choose-photo"),
-            ) { Text("Choose photo") }
+                modifier = Modifier.fillMaxWidth().padding(top = Spacing.S).testTag("choose-photo"),
+            ) { Text(stringResource(R.string.profile_choose_photo)) }
             if (state.ownPhoto != null) {
                 SecondaryButton(onClick = editor::remove, modifier = Modifier.fillMaxWidth().testTag("remove-photo")) {
-                    Text("Remove photo")
+                    Text(stringResource(R.string.profile_remove_photo))
                 }
             }
             DeleteDeviceSection(session)
-            LegalLinks(Modifier.padding(top = 8.dp))
+            LegalLinks(Modifier.padding(top = Spacing.S))
         }
     }
 }
 
-/** The large avatar, the name, and who sees the photo. */
+/** Shows the large avatar, the name, and who sees the photo. */
 @Composable
 private fun Identity(state: SessionState) {
-    Avatar(state.ownFace(), 128.dp)
+    Avatar(state.ownFace(), IdentityAvatarSize)
     Text(state.myName, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
     Text(
-        "People in your rooms and your contacts see your photo next to your name.",
+        stringResource(R.string.profile_photo_audience),
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         textAlign = TextAlign.Center,
     )
 }
 
+/** The profile's top bar, whose back arrow returns to the chats. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ProfileBar(onBack: () -> Unit) {
     TopAppBar(
-        title = { Text("Profile") },
+        title = { Text(stringResource(R.string.profile_title)) },
         navigationIcon = {
-            IconButton(onClick = onBack) { Icon(painterResource(R.drawable.ic_back), "Back to chats") }
+            IconButton(onClick = onBack) {
+                Icon(painterResource(R.drawable.ic_back), stringResource(R.string.profile_back))
+            }
         },
         colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
     )

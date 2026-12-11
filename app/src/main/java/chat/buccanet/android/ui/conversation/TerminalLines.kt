@@ -23,9 +23,10 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import chat.buccanet.android.ui.clockTime
+import androidx.compose.ui.res.stringResource
+import chat.buccanet.android.R
 import chat.buccanet.android.ui.theme.Buccanet
-import java.time.ZoneId
+import chat.buccanet.android.ui.theme.Spacing
 import uniffi.buccanet_ffi.DeviceKind
 
 private val TimeColumn = 50.dp
@@ -38,50 +39,47 @@ private fun inkOf(own: Boolean, kind: DeviceKind): Color = when {
     else -> MaterialTheme.colorScheme.onSurface
 }
 
-/** A message in the Terminal preset: a timed line, the handle on the first line of a run, no bubble. */
+/**
+ * A message in the Terminal preset: a timed line, the handle on the first line of a run, no bubble. My lines name
+ * their state after the handle, and a refused one offers retry and discard under it.
+ */
 @Composable
-fun TerminalMessage(row: MessageRow, readUpTo: ULong, myName: String) {
+fun TerminalMessage(row: MessageRow, time: String, myName: String, handlers: MessageHandlers) {
     val message = row.message
     val ink = inkOf(message.own, message.authorKind)
-    val time = if (message.shared) "shared" else clockTime(message.at, ZoneId.systemDefault(), twentyFour = true)
-    val status = when {
-        !message.own -> null
-        message.seq <= readUpTo -> "read"
-        else -> "sent"
-    }
-    TimedLine(time, Modifier.padding(top = if (row.firstInRun) 14.dp else 4.dp)) {
-        if (row.firstInRun) {
+    val tick = message.tick()
+    val shown = if (tick == Tick.PENDING) PENDING_TIME else time
+    TimedLine(shown, Modifier.padding(top = if (row.firstInRun) Spacing.M else Spacing.XS)) {
+        if (row.firstInRun || tick == Tick.FAILED) {
+            val status = tick?.let { stringResource(it.word) }
             HandleLine(if (message.own) myName else message.authorName, message.authorKind, ink, status)
         }
+        val text = rememberMessageText(message.text, message.unreadable, Buccanet.accents.agentInk)
         Text(
-            message.text,
+            text,
             style = MaterialTheme.typography.bodyLarge,
             color = if (message.unreadable) MaterialTheme.colorScheme.onSurfaceVariant else ink,
             fontStyle = if (message.unreadable) FontStyle.Italic else FontStyle.Normal,
         )
+        if (tick == Tick.FAILED) FailedActions({ handlers.onRetry(message) }, { handlers.onDiscard(message) })
     }
 }
 
-/** A text the relay has not taken yet. */
-@Composable
-fun TerminalSending(text: String, myName: String) {
-    TimedLine("··:··", Modifier.padding(top = 14.dp)) {
-        HandleLine(myName, DeviceKind.HUMAN, Buccanet.accents.onOwnBubble, "sending")
-        Text(text, style = MaterialTheme.typography.bodyLarge, color = Buccanet.accents.onOwnBubble)
-    }
-}
+/** The time column of a line still on the phone. */
+private const val PENDING_TIME = "··:··"
 
 /**
- * An agent at work or someone typing, as a running command: the step after ▶, then a block
- * cursor, as in `▶ drafting release notes…█`.
+ * An agent at work, as a running command: the step after ▶, then a block cursor, as in
+ * `▶ drafting release notes…█`.
  */
 @Composable
 fun TerminalLiveLine(member: LiveMember) {
     val ink = inkOf(own = false, kind = member.kind)
-    TimedLine("", Modifier.padding(top = 14.dp).testTag("live-line")) {
+    val command = member.step?.let(::terminalStep) ?: stringResource(R.string.conversation_terminal_working)
+    TimedLine("", Modifier.padding(top = Spacing.M).testTag("live-line")) {
         HandleLine(member.name, member.kind, ink, status = null)
         Text(
-            "▶ " + member.command() + "…" + CURSOR,
+            "▶ $command…$CURSOR",
             style = MaterialTheme.typography.bodyLarge,
             color = ink,
         )
@@ -95,10 +93,12 @@ private const val CURSOR = "█"
 private fun TimedLine(time: String, modifier: Modifier, content: @Composable () -> Unit) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     Row(modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
-        val column = Modifier.width(TimeColumn).padding(top = 2.dp)
+        val column = Modifier.width(TimeColumn).padding(top = Spacing.XXS)
         Text(time, column, style = MaterialTheme.typography.labelMedium, color = muted)
         Box(Modifier.width(1.dp).fillMaxHeight().background(MaterialTheme.colorScheme.outlineVariant))
-        Column(Modifier.padding(start = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) { content() }
+        Column(Modifier.padding(start = Spacing.M), verticalArrangement = Arrangement.spacedBy(Spacing.XXS)) {
+            content()
+        }
     }
 }
 

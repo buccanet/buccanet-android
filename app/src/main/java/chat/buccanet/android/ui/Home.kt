@@ -1,18 +1,22 @@
 package chat.buccanet.android.ui
 
 import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -31,6 +35,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -43,13 +48,14 @@ import chat.buccanet.android.ui.contacts.ContactsPane
 import chat.buccanet.android.ui.devices.DevicesPane
 import chat.buccanet.android.ui.devices.JoinAsDeviceDialog
 import chat.buccanet.android.ui.theme.Buccanet
+import chat.buccanet.android.ui.theme.Spacing
 import chat.buccanet.android.ui.theme.presetCase
 import chat.buccanet.android.ui.theme.Wordmark
 
-enum class HomeTab(val label: String, @param:DrawableRes val icon: Int) {
-    CHATS("Chats", R.drawable.ic_chats),
-    CONTACTS("Contacts", R.drawable.ic_contacts),
-    DEVICES("Devices", R.drawable.ic_devices),
+enum class HomeTab(@param:StringRes val label: Int, @param:DrawableRes val icon: Int) {
+    CHATS(R.string.home_tab_chats, R.drawable.ic_chats),
+    CONTACTS(R.string.home_tab_contacts, R.drawable.ic_contacts),
+    DEVICES(R.string.home_tab_devices, R.drawable.ic_devices),
 }
 
 /** What a link the app was opened with asks for, and the tab that takes it. */
@@ -62,8 +68,13 @@ fun linkKind(link: String): LinkKind? = when {
     else -> null
 }
 
-/** Where the room list leads: a room, the profile, and Add a friend. */
-class HomeRoutes(val onOpen: (String) -> Unit, val onProfile: () -> Unit, val onAddFriend: () -> Unit)
+/** Where the room list leads: a room, the profile, and Add a friend. [rooms] is where the room list stands. */
+class HomeRoutes(
+    val onOpen: (String) -> Unit,
+    val onProfile: () -> Unit,
+    val onAddFriend: () -> Unit,
+    val rooms: RoomListPosition,
+)
 
 /**
  * The rooms, the person's contacts and its devices, one destination each in the navigation bar.
@@ -83,7 +94,7 @@ fun Home(session: Session, routes: HomeRoutes, tab: HomeTab, onTab: (HomeTab) ->
                 onAppearance = { appearance = true },
                 onProfile = routes.onProfile,
             )
-            HomeBar(tab, state.ownFace(), actions)
+            HomeBar(tab, state.ownFace(), connectionLine(session), actions)
         },
         bottomBar = { HomeNavigation(tab, onSelect = onTab) },
         floatingActionButton = { if (tab == HomeTab.CHATS) NewRoomButton(onClick = { creating = true }) },
@@ -91,7 +102,7 @@ fun Home(session: Session, routes: HomeRoutes, tab: HomeTab, onTab: (HomeTab) ->
     ) { padding ->
         Box(Modifier.padding(padding).consumeWindowInsets(padding).fillMaxSize()) {
             when (tab) {
-                HomeTab.CHATS -> RoomsPane(session, routes.onOpen, onDevices = { onTab(HomeTab.DEVICES) })
+                HomeTab.CHATS -> RoomsPane(session, routes.rooms, routes.onOpen, onDevices = { onTab(HomeTab.DEVICES) })
                 HomeTab.CONTACTS -> ContactsPane(session, routes.onOpen, routes.onAddFriend)
                 HomeTab.DEVICES -> DevicesPane(session)
             }
@@ -131,21 +142,40 @@ private class HomeActions(val onJoin: () -> Unit, val onAppearance: () -> Unit, 
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun HomeBar(tab: HomeTab, own: Face, actions: HomeActions) {
+private fun HomeBar(tab: HomeTab, own: Face, connection: String?, actions: HomeActions) {
     TopAppBar(
-        title = { Wordmark() },
+        title = { HomeTitle(connection) },
         colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
         actions = {
+            val profile = stringResource(R.string.home_profile)
             if (tab == HomeTab.CHATS) {
-                TextButton(onClick = actions.onJoin, modifier = Modifier.testTag("join")) { Text("Join") }
+                TextButton(onClick = actions.onJoin, modifier = Modifier.testTag("join")) {
+                    Text(stringResource(R.string.home_join))
+                }
             }
             HomeMenu(actions.onAppearance)
             IconButton(
                 onClick = actions.onProfile,
-                modifier = Modifier.testTag("profile").semantics { contentDescription = "Your profile" },
+                modifier = Modifier.testTag("profile").semantics { contentDescription = profile },
             ) { Avatar(own, 32.dp) }
         },
     )
+}
+
+/** The wordmark, and under it the link to the relay while it is down. */
+@Composable
+private fun HomeTitle(connection: String?) {
+    Column {
+        Wordmark()
+        if (connection != null) {
+            Text(
+                presetCase(connection),
+                Modifier.testTag("connection"),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
 }
 
 @Composable
@@ -153,11 +183,11 @@ private fun HomeMenu(onAppearance: () -> Unit) {
     var menu by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { menu = true }, modifier = Modifier.testTag("home-menu")) {
-            Icon(painterResource(R.drawable.ic_more), "More options")
+            Icon(painterResource(R.drawable.ic_more), stringResource(R.string.home_more))
         }
         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
             DropdownMenuItem(
-                text = { Text("Appearance") },
+                text = { Text(stringResource(R.string.home_appearance)) },
                 onClick = { menu = false; onAppearance() },
                 modifier = Modifier.testTag("appearance"),
             )
@@ -173,7 +203,7 @@ private fun HomeNavigation(tab: HomeTab, onSelect: (HomeTab) -> Unit) {
                 selected = tab == entry,
                 onClick = { onSelect(entry) },
                 icon = { Icon(painterResource(entry.icon), null) },
-                label = { Text(presetCase(entry.label)) },
+                label = { TabLabel(presetCase(stringResource(entry.label))) },
                 modifier = Modifier.testTag("tab-${entry.name.lowercase()}"),
             )
         }
@@ -196,8 +226,8 @@ private fun NewRoomButton(onClick: () -> Unit) {
         contentColor = accents.onAction,
     ) {
         Icon(painterResource(R.drawable.ic_edit), null)
-        Spacer(Modifier.width(12.dp))
-        Text("New room")
+        Spacer(Modifier.width(Spacing.M))
+        Text(stringResource(R.string.home_new_room))
     }
 }
 
@@ -209,4 +239,18 @@ private fun LinkDialog(session: Session, dialog: Pair<LinkKind, String>?, onDism
         LinkKind.CONTACT -> AddContactDialog(session, link, onDismiss)
         LinkKind.DEVICE -> JoinAsDeviceDialog(session, link, onDismiss)
     }
+}
+
+/** A tab's label on one line: at the largest text sizes it shrinks to fit its tab rather than break a word. */
+@Composable
+private fun TabLabel(text: String) {
+    val style = LocalTextStyle.current
+    Text(
+        text,
+        maxLines = 1,
+        autoSize = TextAutoSize.StepBased(
+            minFontSize = MaterialTheme.typography.labelSmall.fontSize,
+            maxFontSize = style.fontSize,
+        ),
+    )
 }

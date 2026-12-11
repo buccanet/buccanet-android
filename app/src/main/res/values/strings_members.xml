@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="members_count">
+        <item quantity="one">%1$d member</item>
+        <item quantity="other">%1$d members</item>
+    </plurals>
+    <string name="members_status_working">Working on it</string>
+    <string name="members_status_online">Online</string>
+    <string name="members_status_away">Away</string>
+    <string name="members_status_admin">Admin</string>
+    <string name="members_name_you">%1$s (you)</string>
+    <string name="members_blocked">Blocked</string>
+    <string name="members_add_contact">Add contact</string>
+    <string name="members_direct_chat_ready">Direct chat with %1$s is in your chats.</string>
+    <string name="members_more_for">More for %1$s</string>
+    <string name="members_report">Report…</string>
+    <string name="members_hear_notifications">Hear notifications</string>
+    <string name="members_silence_notifications">Silence notifications</string>
+    <string name="members_privacy_note">Messages and names are end to end encrypted with MLS. The relay keeps sealed messages for 30 days and holds no member list.</string>
+    <string name="members_notifications_title">Notifications</string>
+    <string name="members_notifications_every">Every message</string>
+    <string name="members_notifications_ten_minutes">At most one every 10 minutes</string>
+    <string name="members_notifications_hourly">At most one an hour</string>
+    <string name="members_notifications_off">Off</string>
+    <string name="members_add_people_title">Add people to %1$s</string>
+    <string name="members_add_people_all_in">Every contact is in this room.</string>
+    <string name="members_add_people_no_contacts">No contacts yet. Add a friend from Contacts first.</string>
+    <string name="members_add_people_search">Search contacts</string>
+    <string name="members_add_people_no_match">No contact matches this search.</string>
+    <string name="members_invite">Invite</string>
+    <plurals name="members_invite_count">
+        <item quantity="one">Invite %1$d person</item>
+        <item quantity="other">Invite %1$d people</item>
+    </plurals>
+    <string name="members_names_last">%1$s and %2$s</string>
+    <plurals name="members_invited_notice">
+        <item quantity="one">Invitation sent to %1$s. The room lists them once they join.</item>
+        <item quantity="other">Invitations sent to %1$s. The room lists them once they join.</item>
+    </plurals>
+</resources>

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="devices_link_title">Associer un appareil</string>
+    <string name="devices_link_body">Ouvrez ce lien sur le nouvel appareil. Il affiche un code : acceptez-le depuis Appareils si le code affiché ici correspond.</string>
+    <string name="devices_copy_link">Copier le lien</string>
+    <string name="devices_join_title">Rejoindre comme appareil</string>
+    <string name="devices_check_code_title">Vérifiez ce code</string>
+    <string name="devices_link_label">Lien d\'appareil</string>
+    <string name="devices_join_body">Ce téléphone devient un appareil de la personne qui a créé le lien.</string>
+    <string name="devices_check_code_body">Votre autre appareil affiche le même code : acceptez ce téléphone depuis celui-ci. Laissez cet écran ouvert.</string>
+    <string name="devices_joined_notice">Ce téléphone fait désormais partie de vos appareils, avec vos contacts et vos discussions directes.</string>
+    <string name="devices_join">Rejoindre</string>
+    <string name="devices_section_title">Vos appareils</string>
+    <string name="devices_explainer">Un appareil associé partage vos contacts et vos discussions directes. Associez-en un ici, puis acceptez-le lorsque les deux écrans affichent le même code.</string>
+    <string name="devices_this_device">Cet appareil</string>
+    <string name="devices_unlink">Dissocier</string>
+    <string name="devices_waiting_body">%1$s demande à rejoindre vos appareils. Son écran affiche</string>
+    <string name="devices_let_in_notice">Appareil accepté. Il rejoint vos appareils dans un instant.</string>
+    <string name="devices_let_in">Codes identiques, accepter l\'appareil</string>
+</resources>

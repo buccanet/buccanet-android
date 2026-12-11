@@ -21,22 +21,29 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import chat.buccanet.android.R
 import chat.buccanet.android.Session
 import chat.buccanet.android.failureText
 import chat.buccanet.android.ui.theme.Buccanet
+import chat.buccanet.android.ui.theme.Spacing
 import chat.buccanet.android.ui.theme.commandLabel
 import kotlinx.coroutines.launch
 
-/** The deletion's progress: asking, running, and the failure of the last try. */
+/** The deletion's progress: whether the dialog asks, whether it runs, and the string id of the last failure. */
 private class Deletion {
     var asking by mutableStateOf(false)
     var busy by mutableStateOf(false)
-    var error by mutableStateOf<String?>(null)
+    var error by mutableStateOf<Int?>(null)
 }
 
+/** The spinner that stands in for the label while the device is being deleted. */
+private val SpinnerSize = 18.dp
+
 /**
- * Delete this device, the profile's destructive action: a button in `error`, then a dialog that says what goes.
+ * Shows Delete this device, the profile's destructive action, as a button in `error` that opens a dialog saying what
+ * goes.
  * Once the core has deleted the device, the session erases the phone's copy and onboarding shows.
  */
 @Composable
@@ -53,7 +60,7 @@ fun DeleteDeviceSection(session: Session) {
             }
         }
     }
-    Column(Modifier.fillMaxWidth().padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.fillMaxWidth().padding(top = Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         val error = MaterialTheme.colorScheme.error
         OutlinedButton(
             onClick = { deletion.asking = true },
@@ -63,10 +70,10 @@ fun DeleteDeviceSection(session: Session) {
             shape = if (Buccanet.terminal) MaterialTheme.shapes.small else ButtonDefaults.outlinedShape,
             modifier = Modifier.fillMaxWidth().testTag("delete-device"),
         ) {
-            if (deletion.busy) CircularProgressIndicator(Modifier.size(18.dp), color = error, strokeWidth = 2.dp)
-            else Text(commandLabel("Delete this device"))
+            if (deletion.busy) CircularProgressIndicator(Modifier.size(SpinnerSize), color = error, strokeWidth = 2.dp)
+            else Text(commandLabel(stringResource(R.string.profile_delete_device)))
         }
-        deletion.error?.let { Text(it, color = error, style = MaterialTheme.typography.bodySmall) }
+        deletion.error?.let { Text(stringResource(it), color = error, style = MaterialTheme.typography.bodySmall) }
     }
     if (deletion.asking) {
         DeleteDeviceDialog(onDelete = { deletion.asking = false; delete() }, onDismiss = { deletion.asking = false })
@@ -78,22 +85,17 @@ fun DeleteDeviceSection(session: Session) {
 private fun DeleteDeviceDialog(onDelete: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Delete this device?") },
-        text = {
-            Text(
-                "This phone leaves every room and direct chat, and the relay deletes what it holds for this device. " +
-                    "Your keys, rooms and messages on this phone are erased. Your other devices keep working. " +
-                    "When this is your only device, your contacts and friend names go with it. " +
-                    "A deleted device can't be restored.",
-            )
-        },
+        title = { Text(stringResource(R.string.profile_delete_device_title)) },
+        text = { Text(stringResource(R.string.profile_delete_device_body)) },
         confirmButton = {
             TextButton(
                 onClick = onDelete,
                 colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
                 modifier = Modifier.testTag("confirm-delete-device"),
-            ) { Text(commandLabel("Delete")) }
+            ) { Text(commandLabel(stringResource(R.string.common_delete))) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(commandLabel("Cancel")) } },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(commandLabel(stringResource(R.string.common_cancel))) }
+        },
     )
 }

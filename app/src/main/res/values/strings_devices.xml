@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="devices_link_title">Link a device</string>
+    <string name="devices_link_body">Open this link on the new device. It shows a code: let it in from Devices when the code there matches.</string>
+    <string name="devices_copy_link">Copy link</string>
+    <string name="devices_join_title">Join as a device</string>
+    <string name="devices_check_code_title">Check this code</string>
+    <string name="devices_link_label">Device link</string>
+    <string name="devices_join_body">This phone becomes a device of the person who made the link.</string>
+    <string name="devices_check_code_body">Your other device shows the same code: let this one in there. Keep this screen open.</string>
+    <string name="devices_joined_notice">This phone is now one of your devices, with your contacts and direct chats.</string>
+    <string name="devices_join">Join</string>
+    <string name="devices_section_title">Your devices</string>
+    <string name="devices_explainer">A linked device shares your contacts and direct chats. Link one from here, then let it in once both screens show the same code.</string>
+    <string name="devices_this_device">This device</string>
+    <string name="devices_unlink">Unlink</string>
+    <string name="devices_waiting_body">%1$s asks to be one of your devices. Its screen shows</string>
+    <string name="devices_let_in_notice">Let in. It becomes one of your devices in a moment.</string>
+    <string name="devices_let_in">The codes match, let it in</string>
+</resources>

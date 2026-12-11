@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="invitations_direct">%1$s vous invite à une discussion directe</string>
+    <string name="invitations_room">%1$s vous invite dans %2$s</string>
+    <string name="invitations_room_untitled">%1$s vous invite dans un salon</string>
+</resources>

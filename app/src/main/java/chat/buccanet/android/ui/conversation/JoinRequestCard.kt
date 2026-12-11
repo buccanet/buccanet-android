@@ -18,6 +18,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -28,13 +31,21 @@ import chat.buccanet.android.Session
 import chat.buccanet.android.ui.Avatar
 import chat.buccanet.android.ui.DismissJoin
 import chat.buccanet.android.ui.JoinAnswers
-import chat.buccanet.android.ui.WAITING_FOR_ADMIN
+import chat.buccanet.android.ui.JoinError
+import chat.buccanet.android.ui.WaitingForAdmin
 import chat.buccanet.android.ui.face
 import chat.buccanet.android.ui.rememberJoinDecision
 import chat.buccanet.android.ui.theme.Buccanet
+import chat.buccanet.android.ui.theme.Spacing
 import uniffi.buccanet_ffi.PendingJoin
 
 private const val SHOWN = 2
+
+/** The avatar of an Everyday card. */
+private val CardAvatar = 44.dp
+
+/** The person add mark that opens a Terminal line; the answers line up with the text beside it. */
+private val TerminalMark = 20.dp
 
 /**
  * The people asking to join this room, at the top of the conversation. Two cards at most; the rest
@@ -43,13 +54,19 @@ private const val SHOWN = 2
 @Composable
 fun JoinRequestCards(session: Session, waiting: List<PendingJoin>, onMore: () -> Unit) {
     if (waiting.isEmpty()) return
-    Column(Modifier.padding(horizontal = 12.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(
+        Modifier.padding(horizontal = Spacing.M, vertical = Spacing.S),
+        verticalArrangement = Arrangement.spacedBy(Spacing.S),
+    ) {
         waiting.take(SHOWN).forEach { request ->
             val dismiss = { session.dismissJoin(request.requestId) }
             if (Buccanet.terminal) TerminalJoinLine(session, request, dismiss) else JoinCard(session, request, dismiss)
         }
         if (waiting.size > SHOWN) {
-            TextButton(onClick = onMore) { Text("${waiting.size - SHOWN} more waiting to join") }
+            val more = waiting.size - SHOWN
+            TextButton(onClick = onMore) {
+                Text(pluralStringResource(R.plurals.join_requests_more_waiting, more, more))
+            }
         }
     }
 }
@@ -57,7 +74,6 @@ fun JoinRequestCards(session: Session, waiting: List<PendingJoin>, onMore: () ->
 @Composable
 private fun JoinCard(session: Session, request: PendingJoin, onDismiss: () -> Unit) {
     val decision = rememberJoinDecision(session, request)
-    val muted = MaterialTheme.colorScheme.onSurfaceVariant
     Surface(
         color = Buccanet.accents.joinCard,
         shape = MaterialTheme.shapes.large,
@@ -65,17 +81,27 @@ private fun JoinCard(session: Session, request: PendingJoin, onDismiss: () -> Un
         modifier = Modifier.fillMaxWidth().testTag("join-request"),
     ) {
         // The answers take the card's whole width, so Let them in stays on one line.
-        Column(Modifier.padding(start = 14.dp, top = 14.dp, end = 2.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Avatar(request.face(), 44.dp)
-                Column(Modifier.weight(1f).padding(top = 2.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text("${request.name} would like to join", style = MaterialTheme.typography.titleMedium)
-                    Text(WAITING_FOR_ADMIN, style = MaterialTheme.typography.bodyMedium, color = muted)
+        Column(
+            Modifier.padding(start = Spacing.L, top = Spacing.L, end = Spacing.XXS, bottom = Spacing.L),
+            verticalArrangement = Arrangement.spacedBy(Spacing.M),
+        ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
+                Avatar(request.face(), CardAvatar)
+                Column(
+                    Modifier.weight(1f).padding(top = Spacing.XXS),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.XXS),
+                ) {
+                    Text(
+                        stringResource(R.string.join_requests_would_like_to_join, request.name),
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    WaitingForAdmin()
                 }
-                DismissJoin(onDismiss, Modifier.offset(y = (-10).dp))
+                // The close button rises into the card's top padding, so its mark sits level with the name.
+                DismissJoin(onDismiss, Modifier.offset(y = -Spacing.M))
             }
-            JoinAnswers(decision, Modifier.align(Alignment.End).padding(end = 12.dp))
-            decision.error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+            JoinAnswers(decision, Modifier.align(Alignment.End).padding(end = Spacing.M))
+            JoinError(decision)
         }
     }
 }
@@ -90,23 +116,40 @@ private fun TerminalJoinLine(session: Session, request: PendingJoin, onDismiss: 
         border = BorderStroke(1.dp, colors.primary.copy(alpha = 0.5f)),
         modifier = Modifier.fillMaxWidth().testTag("join-request"),
     ) {
-        Column(Modifier.padding(start = 12.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Icon(painterResource(R.drawable.ic_person_add), null, Modifier.size(20.dp), tint = colors.primary)
-                Column(Modifier.weight(1f).padding(top = 12.dp)) {
-                    Text(
-                        buildAnnotatedString {
-                            withStyle(SpanStyle(color = colors.primary, fontWeight = FontWeight.Bold)) { append(handle(request.name)) }
-                            append(" wants to join")
-                        },
-                        style = MaterialTheme.typography.bodyLarge,
-                    )
-                    Text(WAITING_FOR_ADMIN, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+        Column(
+            Modifier.padding(start = Spacing.M, bottom = Spacing.M),
+            verticalArrangement = Arrangement.spacedBy(Spacing.S),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Spacing.S),
+            ) {
+                val mark = painterResource(R.drawable.ic_person_add)
+                Icon(mark, null, Modifier.size(TerminalMark), tint = colors.primary)
+                Column(Modifier.weight(1f).padding(top = Spacing.M)) {
+                    Text(wantsToJoin(request.name), style = MaterialTheme.typography.bodyLarge)
+                    WaitingForAdmin()
                 }
                 DismissJoin(onDismiss, Modifier.align(Alignment.Top))
             }
-            JoinAnswers(decision, Modifier.padding(start = 30.dp))
-            decision.error?.let { Text(it, color = colors.error, style = MaterialTheme.typography.bodySmall) }
+            JoinAnswers(decision, Modifier.padding(start = TerminalMark + Spacing.S))
+            JoinError(decision)
         }
     }
 }
+
+/** The Terminal line `maya wants to join`, with the handle set bold in the preset's green. */
+@Composable
+private fun wantsToJoin(name: String): AnnotatedString {
+    val template = stringResource(R.string.join_requests_wants_to_join)
+    val (before, after) = template.split(NAME_ARGUMENT, limit = 2).let { it.first() to it.getOrElse(1) { "" } }
+    val emphasis = SpanStyle(color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+    return buildAnnotatedString {
+        append(before)
+        withStyle(emphasis) { append(handle(name)) }
+        append(after)
+    }
+}
+
+/** The placeholder of the name in a format string, where the styled handle goes. */
+private const val NAME_ARGUMENT = "%1\$s"

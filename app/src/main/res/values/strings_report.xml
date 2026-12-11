@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="report_reason_spam">Spam</string>
+    <string name="report_reason_harassment">Harassment</string>
+    <string name="report_reason_sexual_content">Sexual content</string>
+    <string name="report_reason_violence">Violence</string>
+    <string name="report_reason_illegal_content">Illegal content</string>
+    <string name="report_reason_other">Other</string>
+    <string name="report_sent">Report sent. The Buccanet maintainers review it within 24 hours.</string>
+    <string name="report_sent_blocked">Report sent. The Buccanet maintainers review it within 24 hours. %1$s is blocked.</string>
+    <string name="report_sent_block_failed">Report sent. The Buccanet maintainers review it within 24 hours. %1$s could not be blocked. Try Block again.</string>
+    <string name="report_message_title">Report message</string>
+    <string name="report_person_title">Report %1$s</string>
+    <string name="report_intro">The Buccanet maintainers receive the reason and your words. %1$s is not told who reported them.</string>
+    <string name="report_intro_message">The Buccanet maintainers receive the reason, your words and this message. %1$s is not told who reported them.</string>
+    <string name="report_reason_title">Reason</string>
+    <string name="report_details_label">Details (optional)</string>
+    <string name="report_also_block">Also block %1$s</string>
+    <string name="report_send">Send report</string>
+</resources>

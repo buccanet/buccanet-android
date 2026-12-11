@@ -4,7 +4,6 @@ import chat.buccanet.android.ui.Face
 import chat.buccanet.android.ui.localTime
 import java.time.LocalDate
 import java.time.ZoneId
-import java.util.UUID
 import uniffi.buccanet_ffi.Activity
 import uniffi.buccanet_ffi.ChatMessage
 import uniffi.buccanet_ffi.DeviceKind
@@ -13,14 +12,24 @@ import uniffi.buccanet_ffi.Presence
 import uniffi.buccanet_ffi.RoomInfo
 
 /**
- * One message as the conversation lays it out. A run is the messages one sender wrote in a row on
- * one day; [day] is set on the message that opens a day.
+ * One message as the conversation lays it out. A run is the messages one sender wrote in a row on one day, and the
+ * unread separator starts a new one. [day] is set on the message that opens a day, [unreadStart] on the first message
+ * the person had not read when the room opened.
  */
-data class MessageRow(val message: ChatMessage, val firstInRun: Boolean, val lastInRun: Boolean, val day: LocalDate?)
+data class MessageRow(
+    val message: ChatMessage,
+    val firstInRun: Boolean,
+    val lastInRun: Boolean,
+    val day: LocalDate?,
+    val unreadStart: Boolean = false,
+)
 
-fun messageRows(messages: List<ChatMessage>, zone: ZoneId): List<MessageRow> {
+/** Lays the messages out in runs. The whole list is laid out again whenever a page or a message joins it. */
+fun messageRows(messages: List<ChatMessage>, zone: ZoneId, unreadFrom: ULong? = null): List<MessageRow> {
     val days = messages.map { localTime(it.at, zone).toLocalDate() }
-    fun sameRun(a: Int, b: Int) = days[a] == days[b] && messages[a].senderDeviceId == messages[b].senderDeviceId
+    val unreadIndex = unreadFrom?.let { seq -> messages.indexOfFirst { it.seq == seq } } ?: -1
+    fun sameRun(a: Int, b: Int) =
+        days[a] == days[b] && messages[a].senderDeviceId == messages[b].senderDeviceId && b != unreadIndex
     return messages.mapIndexed { index, message ->
         val opensDay = index == 0 || days[index] != days[index - 1]
         MessageRow(
@@ -28,20 +37,10 @@ fun messageRows(messages: List<ChatMessage>, zone: ZoneId): List<MessageRow> {
             firstInRun = index == 0 || !sameRun(index - 1, index),
             lastInRun = index == messages.lastIndex || !sameRun(index, index + 1),
             day = days[index].takeIf { opensDay },
+            unreadStart = index == unreadIndex,
         )
     }
 }
-
-/** The devices of the person using this phone in a room: this one and the others of the same person. */
-fun myDevices(room: RoomInfo, myDeviceId: String): Set<String> {
-    val person = room.members.firstOrNull { it.deviceId == myDeviceId }?.personId
-    val others = room.members.filter { person != null && it.personId == person }.map { it.deviceId }
-    return others.toSet() + myDeviceId
-}
-
-/** The furthest message someone else read; my texts up to it show as read. */
-fun readByOthers(activity: List<Activity>, mine: Set<String>): ULong =
-    activity.filter { it.deviceId !in mine }.maxOfOrNull { it.readSeq ?: 0UL } ?: 0UL
 
 /**
  * A member who is busy right now: an agent at work, or someone typing. [step] is what an agent at
@@ -62,24 +61,16 @@ fun LiveMember.face() = Face(name, kind, deviceId, photo)
 fun ChatMessage.authorFace(members: Map<String, MemberInfo>) =
     Face(authorName, authorKind, senderDeviceId, members[senderDeviceId]?.photo)
 
-fun liveMembers(room: RoomInfo, activity: List<Activity>, mine: Set<String>): List<LiveMember> =
-    activity.filter { it.deviceId !in mine && (it.presence == Presence.WORKING || it.typing) }.mapNotNull { busy ->
-        room.members.firstOrNull { it.deviceId == busy.deviceId }?.let { member ->
+/** The other members busy now, agents at work and people typing, none of the person's own devices. */
+fun liveMembers(room: RoomInfo, activity: List<Activity>): List<LiveMember> {
+    val others = room.members.filterNot { it.own }.associateBy { it.deviceId }
+    return activity.filter { it.presence == Presence.WORKING || it.typing }.mapNotNull { busy ->
+        others[busy.deviceId]?.let { member ->
             val working = busy.presence == Presence.WORKING
-            val step = busy.step.takeIf { working }
-            LiveMember(member.deviceId, member.name, member.kind, member.photo, working, step)
+            LiveMember(member.deviceId, member.name, member.kind, member.photo, working, busy.step.takeIf { working })
         }
     }
-
-/** What a live member's Everyday line says: `Claude · Drafting release notes` once an agent names its step. */
-fun LiveMember.status(): String = when {
-    step != null -> "$name · $step"
-    working -> "$name is working on it"
-    else -> "$name is typing"
 }
-
-/** What a live member's Terminal line runs: `drafting release notes`, `working on it` or `typing`. */
-fun LiveMember.command(): String = step?.let(::terminalStep) ?: if (working) "working on it" else "typing"
 
 /**
  * A step as a Terminal command: its first letter lowered unless it opens an acronym, as in
@@ -91,20 +82,12 @@ fun terminalStep(step: String): String {
     return if (acronym) trimmed else trimmed.replaceFirstChar { it.lowercaseChar() }
 }
 
-/** A text on its way to the relay, shown at the end of the conversation until the relay takes it. */
-class Outgoing(val text: String) {
-    val id = UUID.randomUUID().toString()
-}
-
-/** The names under the room title: the other members once each, then you. */
-fun memberNames(room: RoomInfo, mine: Set<String>, terminal: Boolean): String {
-    val others = room.members.filter { it.deviceId !in mine }.distinctBy { it.personId ?: it.deviceId }
-    val names = others.map { member ->
-        if (!terminal) member.name else handle(member.name) + if (member.kind == DeviceKind.AGENT) " [ai]" else ""
-    }
-    if (names.isEmpty()) return if (terminal) "only you" else "Only you"
-    return (names + "you").joinToString(", ")
-}
+/** The other members of a room once each, one entry per person. */
+fun otherMembers(room: RoomInfo): List<MemberInfo> =
+    room.members.filterNot { it.own }.distinctBy { it.personId ?: it.deviceId }
 
 /** A Terminal handle: the name in lowercase, its words joined. */
 fun handle(name: String): String = name.trim().lowercase().split(Regex("\\s+")).joinToString("-")
+
+/** A first name for a room list preview in a group: the first word of the member's name. */
+fun firstName(name: String): String = name.trim().substringBefore(' ').ifEmpty { name }

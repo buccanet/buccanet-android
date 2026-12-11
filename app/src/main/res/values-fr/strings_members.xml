@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="members_count">
+        <item quantity="one">%1$d membre</item>
+        <item quantity="many">%1$d membres</item>
+        <item quantity="other">%1$d membres</item>
+    </plurals>
+    <string name="members_status_working">En train de travailler</string>
+    <string name="members_status_online">En ligne</string>
+    <string name="members_status_away">Absent</string>
+    <string name="members_status_admin">Administrateur</string>
+    <string name="members_name_you">%1$s (vous)</string>
+    <string name="members_blocked">Bloqué</string>
+    <string name="members_add_contact">Ajouter aux contacts</string>
+    <string name="members_direct_chat_ready">La conversation privée avec %1$s se trouve dans vos discussions.</string>
+    <string name="members_more_for">Plus d\'options pour %1$s</string>
+    <string name="members_report">Signaler…</string>
+    <string name="members_hear_notifications">Réactiver les notifications</string>
+    <string name="members_silence_notifications">Mettre les notifications en sourdine</string>
+    <string name="members_privacy_note">Les messages et les noms sont chiffrés de bout en bout avec MLS. Le relais conserve les messages scellés pendant 30 jours et ne détient aucune liste de membres.</string>
+    <string name="members_notifications_title">Notifications</string>
+    <string name="members_notifications_every">Chaque message</string>
+    <string name="members_notifications_ten_minutes">Au plus une toutes les 10 minutes</string>
+    <string name="members_notifications_hourly">Au plus une par heure</string>
+    <string name="members_notifications_off">Désactivées</string>
+    <string name="members_add_people_title">Ajouter des personnes à %1$s</string>
+    <string name="members_add_people_all_in">Tous vos contacts sont déjà dans ce salon.</string>
+    <string name="members_add_people_no_contacts">Aucun contact pour l\'instant. Ajoutez d\'abord un ami depuis Contacts.</string>
+    <string name="members_add_people_search">Rechercher un contact</string>
+    <string name="members_add_people_no_match">Aucun contact ne correspond à cette recherche.</string>
+    <string name="members_invite">Inviter</string>
+    <plurals name="members_invite_count">
+        <item quantity="one">Inviter %1$d personne</item>
+        <item quantity="many">Inviter %1$d personnes</item>
+        <item quantity="other">Inviter %1$d personnes</item>
+    </plurals>
+    <string name="members_names_last">%1$s et %2$s</string>
+    <plurals name="members_invited_notice">
+        <item quantity="one">Invitation envoyée à %1$s. Le salon l\'affichera dès son arrivée.</item>
+        <item quantity="many">Invitations envoyées à %1$s. Le salon les affichera dès leur arrivée.</item>
+        <item quantity="other">Invitations envoyées à %1$s. Le salon les affichera dès leur arrivée.</item>
+    </plurals>
+</resources>

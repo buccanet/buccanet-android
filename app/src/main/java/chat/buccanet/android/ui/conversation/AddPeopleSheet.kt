@@ -1,5 +1,7 @@
 package chat.buccanet.android.ui.conversation
 
+import android.content.res.Resources
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -24,15 +26,20 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import chat.buccanet.android.R
 import chat.buccanet.android.Session
 import chat.buccanet.android.ui.AiLabel
 import chat.buccanet.android.ui.Avatar
 import chat.buccanet.android.ui.face
 import chat.buccanet.android.ui.theme.ActionButton
+import chat.buccanet.android.ui.theme.Spacing
 import chat.buccanet.android.ui.theme.commandLabel
 import kotlinx.coroutines.launch
 import uniffi.buccanet_ffi.Contact
@@ -49,11 +56,20 @@ fun invitable(contacts: List<Contact>, room: RoomInfo): List<Contact> {
 fun matching(contacts: List<Contact>, query: String): List<Contact> =
     contacts.filter { query.isBlank() || it.name.contains(query.trim(), ignoreCase = true) }
 
+/** The avatar of a contact on offer. */
+private val PickAvatar = 40.dp
+
+/**
+ * The names of a list as a sentence writes them: `Gil, Ada and Noa`. [lastPair] joins the last two names, as
+ * `%1$s and %2$s` does in English.
+ */
+fun listedNames(names: List<String>, lastPair: (String, String) -> String): String =
+    if (names.size == 1) names[0] else lastPair(names.dropLast(1).joinToString(", "), names.last())
+
 /** What the notice says once the invitations left: `Invitation sent to Gil.` */
-fun invitedNotice(names: List<String>): String {
-    val listed = if (names.size == 1) names[0] else names.dropLast(1).joinToString(", ") + " and " + names.last()
-    val noun = if (names.size == 1) "Invitation" else "Invitations"
-    return "$noun sent to $listed. The room lists them once they join."
+fun invitedNotice(resources: Resources, names: List<String>): String {
+    val listed = listedNames(names) { first, last -> resources.getString(R.string.members_names_last, first, last) }
+    return resources.getQuantityString(R.plurals.members_invited_notice, names.size, listed)
 }
 
 /**
@@ -74,16 +90,22 @@ fun AddPeopleSheet(session: Session, room: RoomInfo, title: String, onDismiss: (
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         contentWindowInsets = { SheetInsets },
     ) {
-        Column(Modifier.fillMaxWidth().padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            SheetTitle("Add people to $title")
+        Column(
+            Modifier.fillMaxWidth().padding(bottom = Spacing.L),
+            verticalArrangement = Arrangement.spacedBy(Spacing.M),
+        ) {
+            SheetTitle(stringResource(R.string.members_add_people_title, title))
             if (candidates.isEmpty()) {
-                EmptyPicker(if (state.contacts.isEmpty()) NO_CONTACTS else "Every contact is in this room.")
+                val noContacts = state.contacts.isEmpty()
+                EmptyPicker(
+                    if (noContacts) R.string.members_add_people_no_contacts else R.string.members_add_people_all_in,
+                )
                 return@Column
             }
             OutlinedTextField(
                 query, { query = it },
-                Modifier.fillMaxWidth().padding(horizontal = 16.dp).testTag("people-search"),
-                label = { Text("Search contacts") },
+                Modifier.fillMaxWidth().padding(horizontal = Spacing.L).testTag("people-search"),
+                label = { Text(stringResource(R.string.members_add_people_search)) },
                 singleLine = true,
             )
             PickList(picker, matching(candidates, query), Modifier.weight(1f, fill = false))
@@ -91,8 +113,6 @@ fun AddPeopleSheet(session: Session, room: RoomInfo, title: String, onDismiss: (
         }
     }
 }
-
-private const val NO_CONTACTS = "No contacts yet. Add a friend from Contacts first."
 
 private fun Set<String>.toggled(id: String): Set<String> = if (id in this) this - id else this + id
 
@@ -102,7 +122,7 @@ private class PeoplePicker(val candidates: List<Contact>, val picked: Set<String
 @Composable
 private fun PickList(picker: PeoplePicker, shown: List<Contact>, modifier: Modifier) {
     if (shown.isEmpty()) {
-        EmptyPicker("No contact matches this search.")
+        EmptyPicker(R.string.members_add_people_no_match)
         return
     }
     LazyColumn(modifier) {
@@ -117,15 +137,15 @@ private fun PickList(picker: PeoplePicker, shown: List<Contact>, modifier: Modif
 private fun PickRow(contact: Contact, checked: Boolean, onToggle: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().toggleable(checked, role = Role.Checkbox, onValueChange = { onToggle() })
-            .padding(horizontal = 16.dp, vertical = 8.dp).testTag("pick-contact"),
+            .padding(horizontal = Spacing.L, vertical = Spacing.S).testTag("pick-contact"),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.M),
     ) {
-        Avatar(contact.face(), 40.dp)
+        Avatar(contact.face(), PickAvatar)
         Row(
             Modifier.weight(1f),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.S),
         ) {
             Text(contact.name, style = MaterialTheme.typography.titleMedium, maxLines = 1)
             if (contact.kind == DeviceKind.AGENT) AiLabel()
@@ -138,14 +158,19 @@ private fun PickRow(contact: Contact, checked: Boolean, onToggle: () -> Unit) {
 @Composable
 private fun InviteButton(session: Session, room: RoomInfo, picker: PeoplePicker, onDone: () -> Unit) {
     val scope = rememberCoroutineScope()
+    val resources = LocalResources.current
     var busy by remember { mutableStateOf(false) }
     val chosen = picker.candidates.filter { it.personId in picker.picked }
-    val label = if (chosen.size > 1) "Invite ${chosen.size} people" else "Invite"
+    val label = if (chosen.size > 1) {
+        pluralStringResource(R.plurals.members_invite_count, chosen.size, chosen.size)
+    } else {
+        stringResource(R.string.members_invite)
+    }
     val invite = {
         busy = true
         scope.launch {
             runCatching { session.people.inviteContacts(room.roomId, chosen.map { it.personId }) }
-                .onSuccess { session.notify(invitedNotice(chosen.map { it.name })); onDone() }
+                .onSuccess { session.notify(invitedNotice(resources, chosen.map { it.name })); onDone() }
                 .onFailure { session.fail(it); busy = false }
         }
     }
@@ -153,15 +178,15 @@ private fun InviteButton(session: Session, room: RoomInfo, picker: PeoplePicker,
         onClick = { invite() },
         enabled = chosen.isNotEmpty(),
         busy = busy,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).testTag("invite-picked"),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.L).testTag("invite-picked"),
     ) { Text(commandLabel(label)) }
 }
 
 @Composable
-private fun EmptyPicker(text: String) {
+private fun EmptyPicker(@StringRes text: Int) {
     Text(
-        text,
-        Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 24.dp),
+        stringResource(text),
+        Modifier.fillMaxWidth().padding(Spacing.XL),
         style = MaterialTheme.typography.bodyLarge,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         textAlign = TextAlign.Center,

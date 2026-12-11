@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="appearance_title">Apparence</string>
+    <string name="appearance_everyday">Quotidien</string>
+    <string name="appearance_everyday_summary">Clair ou sombre comme le reste de votre téléphone. Vos messages sont verts et les agents IA sont bleus.</string>
+    <string name="appearance_terminal">Terminal</string>
+    <string name="appearance_terminal_summary">Une seule police à chasse fixe sur un écran sombre. Les messages s\'affichent en lignes horodatées avec des identifiants.</string>
+</resources>

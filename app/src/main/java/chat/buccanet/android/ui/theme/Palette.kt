@@ -17,6 +17,8 @@ data class Accents(
     val onOwnBubble: Color,
     /** The time and ticks inside my bubble. */
     val ownMeta: Color,
+    /** The two ticks of a text every other member read. */
+    val readMeta: Color,
     val theirBubble: Color,
     val agentBubble: Color,
     /** Agent text: names, the AI label and the working line. */
@@ -37,6 +39,7 @@ class Palette(val scheme: ColorScheme, val accents: Accents)
 private val Green = Color(0xFF8DC21F)
 private val GreenInk = Color(0xFF172100)
 private val GreenMeta = Color(0xFF2E3D05)
+private val ReadBlue = Color(0xFF0842A0)
 
 /** Violet, amber, teal, orange, blue, pink, sky and indigo, under the eight agent marks. */
 private val EverydayLightAgentHues = listOf(
@@ -107,6 +110,7 @@ val EverydayLight = Palette(
         ownBubble = Green,
         onOwnBubble = GreenInk,
         ownMeta = GreenMeta,
+        readMeta = ReadBlue,
         theirBubble = Color(0xFFF0F0EE),
         agentBubble = Color(0xFFDCEBFF),
         agentInk = Color(0xFF1D5FC9),
@@ -161,6 +165,7 @@ val EverydayDark = Palette(
         ownBubble = Green,
         onOwnBubble = GreenInk,
         ownMeta = GreenMeta,
+        readMeta = ReadBlue,
         theirBubble = Color(0xFF332D2B),
         agentBubble = Color(0xFF22324A),
         agentInk = Color(0xFFA8C8FF),
@@ -222,6 +227,7 @@ val Terminal = Palette(
         ownBubble = Ground,
         onOwnBubble = Phosphor,
         ownMeta = Color(0xFF8F988B),
+        readMeta = Cyan,
         theirBubble = Ground,
         agentBubble = Color(0xFF0E2226),
         agentInk = Cyan,

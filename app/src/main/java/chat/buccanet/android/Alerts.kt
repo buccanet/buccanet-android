@@ -22,9 +22,9 @@ class Alerts(private val context: Context) {
         manager.createNotificationChannelsCompat(
             listOf(
                 NotificationChannelCompat.Builder(JOINS, NotificationManagerCompat.IMPORTANCE_HIGH)
-                    .setName("Join requests").build(),
+                    .setName(context.getString(R.string.alert_channel_joins)).build(),
                 NotificationChannelCompat.Builder(MESSAGES, NotificationManagerCompat.IMPORTANCE_HIGH)
-                    .setName("Messages").build(),
+                    .setName(context.getString(R.string.alert_channel_messages)).build(),
             ),
         )
     }

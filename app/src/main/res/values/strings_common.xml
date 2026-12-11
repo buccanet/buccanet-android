@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="common_accept">Accept</string>
+    <string name="common_add">Add</string>
+    <string name="common_block">Block</string>
+    <string name="common_cancel">Cancel</string>
+    <string name="common_close">Close</string>
+    <string name="common_copy">Copy</string>
+    <string name="common_create">Create</string>
+    <string name="common_decline">Decline</string>
+    <string name="common_delete">Delete</string>
+    <string name="common_done">Done</string>
+    <string name="common_message">Message</string>
+    <string name="common_not_now">Not now</string>
+    <string name="common_remove">Remove</string>
+    <string name="common_share">Share</string>
+    <string name="common_unblock">Unblock</string>
+</resources>

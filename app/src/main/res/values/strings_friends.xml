@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="friends_title">Add a friend</string>
+    <string name="friends_back">Back to contacts</string>
+    <string name="friends_name_title">Your one time name</string>
+    <string name="friends_name_intro">Get a name such as @funnyMonkey to say aloud or send. It adds you once, within 10 minutes.</string>
+    <string name="friends_name_share">Share my name</string>
+    <string name="friends_name_expired">This name expired. A new one works for another 10 minutes.</string>
+    <string name="friends_name_new">New name</string>
+    <string name="friends_name_expires_in">Expires in %1$s</string>
+    <string name="friends_name_once">It works once, for 10 minutes: the first person who enters it adds you as a contact.</string>
+    <string name="friends_name_share_text">Add me on Buccanet with the name %1$s within 10 minutes.</string>
+    <string name="friends_name_share_title">Share your name</string>
+    <string name="friends_code_title">My code</string>
+    <string name="friends_code_note">A friend scans this code with Scan a code in their app. This code and your contact link are the most private way to add you, since the relay doesn\'t see what they carry.</string>
+    <string name="friends_code_description">Your contact code</string>
+    <string name="friends_add_by_name_title">Add by name</string>
+    <string name="friends_input_label">Friend name or contact link</string>
+    <string name="friends_scan_code">Scan a code</string>
+    <string name="friends_scanner_unavailable">The code scanner isn\'t available on this phone. Ask your friend for their link or name.</string>
+    <string name="friends_code_no_link">This code holds no Buccanet contact link.</string>
+    <string name="friends_already_contact">This person is already one of your contacts.</string>
+    <string name="friends_added_note">is now one of your contacts</string>
+</resources>

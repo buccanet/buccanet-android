@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The argument is the address of the Terms of Use, which the link opens. -->
+    <string name="legal_agreement"><![CDATA[En continuant, vous acceptez les <a href="%1$s">Conditions d\'utilisation</a>.]]></string>
+    <string name="legal_terms">Conditions d\'utilisation</string>
+    <string name="legal_privacy">Politique de confidentialité</string>
+</resources>
