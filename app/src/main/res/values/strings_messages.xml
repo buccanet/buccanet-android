@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Acting on messages: the menu, reactions, replies, edits, deletion, selection, forwarding, stars and pins. -->
+<resources>
+    <string name="message_reply">Reply</string>
+    <string name="message_copy">Copy</string>
+    <string name="message_forward">Forward</string>
+    <string name="message_star">Star</string>
+    <string name="message_unstar">Remove star</string>
+    <string name="message_pin">Pin</string>
+    <string name="message_unpin">Unpin</string>
+    <string name="message_edit">Edit</string>
+    <string name="message_info">Info</string>
+    <string name="message_select">Select</string>
+    <string name="message_select_text">Select text</string>
+    <string name="message_delete">Delete</string>
+    <string name="message_report">Report message</string>
+    <string name="message_more_reactions">More reactions</string>
+    <string name="message_reaction_add">React with %1$s</string>
+    <string name="message_reaction_remove">Take back %1$s</string>
+    <plurals name="message_reaction_count">
+        <item quantity="one">%1$s, %2$d reaction</item>
+        <item quantity="other">%1$s, %2$d reactions</item>
+    </plurals>
+    <string name="message_deleted">This message was deleted</string>
+    <string name="message_attachment">Attachment</string>
+    <string name="message_reply_cancel">Do not reply</string>
+    <string name="message_editing">Editing message</string>
+    <string name="message_edit_cancel">Cancel editing</string>
+    <string name="message_forwarded">Forwarded</string>
+    <string name="message_unsupported">Update Buccanet to see this message</string>
+    <string name="message_edited">Edited</string>
+    <string name="message_mark_disappearing">Disappears</string>
+    <string name="message_mark_pinned">Pinned</string>
+    <string name="message_mark_starred">Starred</string>
+    <string name="message_edit_refused">This message can no longer be edited. Your new text is back in the field.</string>
+    <string name="message_change_refused">The relay refused this change, and the message shows as it was.</string>
+    <string name="message_quote_missing">This message is not on this phone.</string>
+    <string name="mention_everyone_hint">Notifies every member</string>
+
+    <string name="emoji_search">Search emoji</string>
+    <string name="emoji_smileys">Smileys</string>
+    <string name="emoji_people">People</string>
+    <string name="emoji_nature">Animals and nature</string>
+    <string name="emoji_food">Food and drink</string>
+    <string name="emoji_activities">Activities</string>
+    <string name="emoji_travel">Travel and places</string>
+    <string name="emoji_objects">Objects</string>
+    <string name="emoji_symbols">Symbols</string>
+
+    <string name="reactions_title">Reactions</string>
+    <string name="reactions_all">All %1$d</string>
+    <string name="reactions_remove">Take back</string>
+
+    <string name="info_title">Message info</string>
+    <string name="info_read">Read by</string>
+    <string name="info_delivered">Delivered to</string>
+    <string name="info_waiting">On its way to</string>
+
+    <string name="pin_title">Pin this message</string>
+    <string name="pin_body">Every member sees it under the room name for:</string>
+    <string name="pin_day">24 hours</string>
+    <string name="pin_week">7 days</string>
+    <string name="pin_month">30 days</string>
+    <string name="pin_confirm">Pin</string>
+    <string name="pinned_one">Pinned message</string>
+    <string name="pinned_of">Pinned message %1$d of %2$d</string>
+
+    <plurals name="delete_title">
+        <item quantity="one">Delete this message?</item>
+        <item quantity="other">Delete %d messages?</item>
+    </plurals>
+    <string name="delete_body_both">Delete for me removes it from your devices only. Delete for everyone replaces it with “This message was deleted” for every member.</string>
+    <string name="delete_body_me">This removes it from your devices only. The other members keep their copy.</string>
+    <string name="delete_for_everyone">Delete for everyone</string>
+    <string name="delete_for_me">Delete for me</string>
+    <plurals name="delete_done">
+        <item quantity="one">Message deleted for you</item>
+        <item quantity="other">%d messages deleted for you</item>
+    </plurals>
+    <string name="delete_undo">Undo</string>
+
+    <plurals name="forward_title">
+        <item quantity="one">Forward the message</item>
+        <item quantity="other">Forward %d messages</item>
+    </plurals>
+    <string name="forward_search">Search rooms</string>
+    <plurals name="forward_send">
+        <item quantity="one">Send to %d room</item>
+        <item quantity="other">Send to %d rooms</item>
+    </plurals>
+
+    <string name="selection_close">Leave selection</string>
+    <plurals name="selection_count">
+        <item quantity="one">%d selected</item>
+        <item quantity="other">%d selected</item>
+    </plurals>
+
+    <string name="home_starred">Starred messages</string>
+    <string name="starred_title">Starred messages</string>
+    <string name="starred_room_gone">a room you left</string>
+    <string name="starred_where">%1$s in %2$s</string>
+    <string name="starred_empty_title">No starred messages</string>
+    <string name="starred_empty_body">Star a message from its menu to find it here later.</string>
+    <!-- What happened in a room -->
+    <string name="system_joined">%1$s joined</string>
+    <string name="system_left">%1$s left</string>
+    <string name="system_admin_added">%1$s is now an admin</string>
+    <string name="system_admin_removed">%1$s is no longer an admin</string>
+    <string name="system_title">The room is now called %1$s</string>
+    <string name="system_description">The room description changed</string>
+    <string name="system_photo">The room photo changed</string>
+    <string name="system_admins_only_on">Only admins can send messages now</string>
+    <string name="system_admins_only_off">Every member can send messages now</string>
+    <string name="system_disappearing_on">New messages disappear after %1$s</string>
+    <string name="system_disappearing_off">New messages no longer disappear</string>
+    <string name="system_history_on">New members now receive earlier messages</string>
+    <string name="system_history_off">New members no longer receive earlier messages</string>
+    <plurals name="duration_hours">
+        <item quantity="one">%d hour</item>
+        <item quantity="other">%d hours</item>
+    </plurals>
+    <plurals name="duration_days">
+        <item quantity="one">%d day</item>
+        <item quantity="other">%d days</item>
+    </plurals>
+</resources>

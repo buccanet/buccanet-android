@@ -13,11 +13,24 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import chat.buccanet.android.R
 import chat.buccanet.android.ui.conversation.firstName
+import chat.buccanet.android.ui.conversation.systemWords
+import uniffi.buccanet_ffi.ChatMessage
 import chat.buccanet.android.ui.theme.presetCase
 import uniffi.buccanet_ffi.RoomInfo
 
 /** A preview on one line: the line breaks of a message or a draft read as spaces. */
 private fun oneLine(text: String) = text.replace(Regex("\\s+"), " ").trim()
+
+/** What a message reads as in a preview: what happened, a deletion, or its text. */
+@Composable
+fun previewText(message: ChatMessage): String {
+    val event = message.system
+    return when {
+        event != null -> systemWords(event)
+        message.deleted -> stringResource(R.string.message_deleted)
+        else -> message.text
+    }
+}
 
 /**
  * The second line of a room row. A draft the person left shows first, marked Draft so it never reads as sent. Then the
@@ -31,14 +44,14 @@ fun RoomPreview(room: RoomInfo, modifier: Modifier = Modifier) {
     val draft = room.draft?.takeIf { it.isNotBlank() }
     val prefix = when {
         draft != null -> presetCase(stringResource(R.string.rooms_draft_prefix))
-        last == null -> null
+        last == null || last.system != null -> null
         last.own -> stringResource(R.string.rooms_you_prefix)
         room.peer == null -> stringResource(R.string.rooms_author_prefix, firstName(last.authorName))
         else -> null
     }
     val body = when {
         draft != null -> oneLine(draft)
-        last != null -> oneLine(last.text)
+        last != null -> oneLine(previewText(last))
         else -> pluralStringResource(R.plurals.rooms_members, room.members.size, room.members.size)
     }
     val text = buildAnnotatedString {

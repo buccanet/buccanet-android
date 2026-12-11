@@ -108,14 +108,14 @@ fun LoadOlderNearTop(list: LazyListState, onOlder: suspend () -> Unit) {
 
 /** The button back to the newest messages, with the count of those that came while the person read older ones. */
 @Composable
-fun JumpToNewest(follow: ListFollow, modifier: Modifier = Modifier) {
+fun JumpToNewest(follow: ListFollow, detached: Boolean, onNewest: suspend () -> Unit, modifier: Modifier = Modifier) {
     val scope = rememberCoroutineScope()
     val label = if (follow.unseen > 0) {
         pluralStringResource(R.plurals.conversation_new_messages, follow.unseen, follow.unseen)
     } else {
         stringResource(R.string.conversation_jump_newest)
     }
-    AnimatedVisibility(follow.showJump, modifier, enter = fadeIn() + scaleIn(), exit = fadeOut() + scaleOut()) {
+    AnimatedVisibility(follow.showJump || detached, modifier, enter = fadeIn() + scaleIn(), exit = fadeOut() + scaleOut()) {
         val colors = MaterialTheme.colorScheme
         BadgedBox(
             badge = {
@@ -127,7 +127,12 @@ fun JumpToNewest(follow: ListFollow, modifier: Modifier = Modifier) {
             },
         ) {
             SmallFloatingActionButton(
-                onClick = { scope.launch { follow.jumpToNewest() } },
+                onClick = {
+                    scope.launch {
+                        if (detached) onNewest()
+                        follow.jumpToNewest()
+                    }
+                },
                 modifier = Modifier.testTag("jump-newest").semantics { contentDescription = label },
                 containerColor = colors.surfaceContainerHigh,
                 contentColor = colors.onSurface,

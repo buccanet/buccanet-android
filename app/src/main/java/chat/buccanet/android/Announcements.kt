@@ -16,6 +16,7 @@ internal suspend fun Session.announce(event: ClientEvent) {
         is ClientEvent.Message -> if (!(foreground && onScreen == event.message.roomId) && notifies(event.message)) {
             announceMessage(event.message)
         }
+        is ClientEvent.ReactionReceived -> if (!(foreground && onScreen == event.roomId)) announceReaction(event)
         else -> Unit
     }
 }
@@ -47,6 +48,12 @@ private fun Session.announceMessage(message: ChatMessage) {
     val title = name?.let { context.getString(R.string.alert_message_in_room, message.authorName, it) }
         ?: message.authorName
     alerts.message(title, message.text, message.roomId, "${message.roomId}/${message.seq}")
+}
+
+/** Someone reacted to a message of the person, in a room that notifies it: who, with what, and on which message. */
+private fun Session.announceReaction(event: ClientEvent.ReactionReceived) {
+    val body = context.getString(R.string.alert_reaction, event.emoji, event.excerpt)
+    alerts.message(event.name, body, event.roomId, "${event.roomId}/reaction/${event.messageId}")
 }
 
 private fun Session.roomName(roomId: String): String? {

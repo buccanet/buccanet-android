@@ -18,6 +18,7 @@ import kotlinx.coroutines.withContext
 import uniffi.buccanet_ffi.Activity
 import uniffi.buccanet_ffi.BuccanetClient
 import uniffi.buccanet_ffi.BuccanetHost
+import uniffi.buccanet_ffi.ChatList
 import uniffi.buccanet_ffi.ClientEvent
 import uniffi.buccanet_ffi.Contact
 import uniffi.buccanet_ffi.DeviceInfo
@@ -30,6 +31,9 @@ import uniffi.buccanet_ffi.defaultRoomPolicy
 enum class Status { LOADING, NEEDS_DEVICE, READY, FAILED }
 
 private const val DEVICE_UNKNOWN = "device_unknown"
+
+/** The folder of filesDir that holds attachments and the older pages of each room's history. */
+private const val MEDIA_DIR = "media"
 
 /** Only the relay's device_unknown means the device is gone; any other failure keeps it. */
 private fun Throwable.isDeviceUnknown() = failureCode() == DEVICE_UNKNOWN
@@ -62,6 +66,12 @@ data class SessionState(
     val requestedRoom: String? = null,
     /** True when a notification about a waiting device asked for the Devices tab. */
     val requestedDevices: Boolean = false,
+    /** A message to bring into view once its room shows, as a starred message or a search result asks. */
+    val requestedMessage: String? = null,
+    /** The lists of rooms the person made, such as Work or Family. */
+    val lists: List<ChatList> = emptyList(),
+    /** Archived rooms stay in the archive when a message arrives. */
+    val keepArchived: Boolean = false,
 )
 
 /** A notification about a device waiting in the person's devices room asks for the Devices tab. */
@@ -95,6 +105,8 @@ class Session(
     val photos = Photos(this)
     val push = Push(this)
     val conversations = Conversations(this)
+    val changes = MessageChanges(this)
+    val organizer = Organizer(this)
     val connectivity = Connectivity(context)
 
     /** Asks for the room list again; a burst of messages folds into one reading of it. */
@@ -202,6 +214,9 @@ class Session(
      */
     private suspend fun start(instance: BuccanetClient) {
         client = instance
+        // The bytes of attachments and older pages of history live in the app's own folder, set before anything runs.
+        val media = java.io.File(context.filesDir, MEDIA_DIR).apply { mkdirs() }
+        core { instance.setMediaDir(media.path) }
         mutable.update { it.copy(status = Status.READY, myName = instance.name(), myDeviceId = instance.deviceId()) }
         // The rooms load first, so a notification the sync raises names its room, as one a push woke for does.
         refreshRooms()
@@ -214,6 +229,7 @@ class Session(
         loadAll(instance)
         runCatching { people.refresh() }.onFailure { android.util.Log.w("buccanet", "people wait for the relay", it) }
         photos.refreshOwn()
+        organizer.load()
         runLoop = scope.launch(Dispatchers.IO) { instance.run() }
         push.register()
     }
@@ -228,7 +244,10 @@ class Session(
         host?.retired = true
         runLoop?.cancel()
         client = null
-        core { store.erase() }
+        core {
+            store.erase()
+            java.io.File(context.filesDir, MEDIA_DIR).deleteRecursively()
+        }
         alerts.clearAll()
         mutable.value = SessionState(status = Status.NEEDS_DEVICE)
     }
@@ -337,6 +356,13 @@ class Session(
 
     /** Shows the room a notification named, once the rooms are loaded when the app starts from it. */
     fun show(roomId: String) = mutable.update { it.copy(requestedRoom = roomId).resolved() }
+
+    /** Opens a room at one of its messages. */
+    fun show(roomId: String, messageId: String) =
+        mutable.update { it.copy(requestedRoom = roomId, requestedMessage = messageId) }
+
+    /** The room on screen took the message it was asked to show. */
+    fun messageTaken() = mutable.update { it.copy(requestedMessage = null) }
 
     fun requestTaken() = mutable.update { it.copy(requestedRoom = null, requestedDevices = false) }
 

@@ -13,7 +13,7 @@ import uniffi.buccanet_ffi.RoomInfo
 
 /**
  * One message as the conversation lays it out. A run is the messages one sender wrote in a row on one day, and the
- * unread separator starts a new one. [day] is set on the message that opens a day, [unreadStart] on the first message
+ * unread separator or a line of what happened in the room starts a new one. [day] is set on the message that opens a day, [unreadStart] on the first message
  * the person had not read when the room opened.
  */
 data class MessageRow(
@@ -28,8 +28,9 @@ data class MessageRow(
 fun messageRows(messages: List<ChatMessage>, zone: ZoneId, unreadFrom: ULong? = null): List<MessageRow> {
     val days = messages.map { localTime(it.at, zone).toLocalDate() }
     val unreadIndex = unreadFrom?.let { seq -> messages.indexOfFirst { it.seq == seq } } ?: -1
-    fun sameRun(a: Int, b: Int) =
-        days[a] == days[b] && messages[a].senderDeviceId == messages[b].senderDeviceId && b != unreadIndex
+    fun sameRun(a: Int, b: Int) = days[a] == days[b] && b != unreadIndex &&
+        messages[a].system == null && messages[b].system == null &&
+        messages[a].senderDeviceId == messages[b].senderDeviceId
     return messages.mapIndexed { index, message ->
         val opensDay = index == 0 || days[index] != days[index - 1]
         MessageRow(

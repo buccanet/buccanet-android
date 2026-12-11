@@ -73,6 +73,7 @@ class HomeRoutes(
     val onOpen: (String) -> Unit,
     val onProfile: () -> Unit,
     val onAddFriend: () -> Unit,
+    val onStarred: () -> Unit,
     val rooms: RoomListPosition,
 )
 
@@ -93,6 +94,7 @@ fun Home(session: Session, routes: HomeRoutes, tab: HomeTab, onTab: (HomeTab) ->
                 onJoin = { dialog = LinkKind.ROOM to "" },
                 onAppearance = { appearance = true },
                 onProfile = routes.onProfile,
+                onStarred = routes.onStarred,
             )
             HomeBar(tab, state.ownFace(), connectionLine(session), actions)
         },
@@ -138,7 +140,12 @@ private fun TakeRequests(
 }
 
 /** What the room list's top bar opens. */
-private class HomeActions(val onJoin: () -> Unit, val onAppearance: () -> Unit, val onProfile: () -> Unit)
+private class HomeActions(
+    val onJoin: () -> Unit,
+    val onAppearance: () -> Unit,
+    val onProfile: () -> Unit,
+    val onStarred: () -> Unit,
+)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -153,7 +160,7 @@ private fun HomeBar(tab: HomeTab, own: Face, connection: String?, actions: HomeA
                     Text(stringResource(R.string.home_join))
                 }
             }
-            HomeMenu(actions.onAppearance)
+            HomeMenu(actions)
             IconButton(
                 onClick = actions.onProfile,
                 modifier = Modifier.testTag("profile").semantics { contentDescription = profile },
@@ -179,7 +186,7 @@ private fun HomeTitle(connection: String?) {
 }
 
 @Composable
-private fun HomeMenu(onAppearance: () -> Unit) {
+private fun HomeMenu(actions: HomeActions) {
     var menu by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { menu = true }, modifier = Modifier.testTag("home-menu")) {
@@ -187,8 +194,13 @@ private fun HomeMenu(onAppearance: () -> Unit) {
         }
         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
             DropdownMenuItem(
+                text = { Text(stringResource(R.string.home_starred)) },
+                onClick = { menu = false; actions.onStarred() },
+                modifier = Modifier.testTag("starred-messages"),
+            )
+            DropdownMenuItem(
                 text = { Text(stringResource(R.string.home_appearance)) },
-                onClick = { menu = false; onAppearance() },
+                onClick = { menu = false; actions.onAppearance() },
                 modifier = Modifier.testTag("appearance"),
             )
         }

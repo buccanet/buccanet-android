@@ -10,7 +10,10 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import chat.buccanet.android.ui.Face
+import androidx.compose.ui.graphics.Color
+import chat.buccanet.android.ui.conversation.BubbleView
 import chat.buccanet.android.ui.conversation.EverydayMessage
+import chat.buccanet.android.ui.conversation.TextLook
 import chat.buccanet.android.ui.conversation.MessageHandlers
 import chat.buccanet.android.ui.conversation.MessageRow
 import chat.buccanet.android.ui.theme.BuccanetTheme
@@ -32,28 +35,16 @@ class FailedTextUiTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private fun mine(delivery: Delivery, seq: ULong = 0u) = ChatMessage(
-        roomId = "room",
-        id = "text-$delivery",
-        seq = seq,
-        senderDeviceId = "me",
-        authorName = "Pixel",
-        authorKind = DeviceKind.HUMAN,
-        text = "Refused words stay here",
-        at = "2026-12-11T10:00:00Z",
-        own = true,
-        shared = false,
-        mentions = emptyList(),
-        unreadable = false,
-        delivery = delivery,
-        failure = if (delivery == Delivery.FAILED) "refused" else null,
-    )
+    private fun mine(delivery: Delivery, seq: ULong = 0u) =
+        testMessage("text-$delivery", seq, own = true, text = "Refused words stay here")
+            .copy(delivery = delivery, failure = if (delivery == Delivery.FAILED) "refused" else null)
 
     private fun show(message: ChatMessage, handlers: MessageHandlers) {
         compose.setContent {
             BuccanetTheme(Preset.EVERYDAY) {
                 val row = MessageRow(message, firstInRun = true, lastInRun = true, day = null)
-                EverydayMessage(row, Face("Pixel", DeviceKind.HUMAN, "me"), "10:00", 300.dp, handlers)
+                val look = TextLook(Color.Blue)
+                EverydayMessage(row, Face("Pixel", DeviceKind.HUMAN, "me"), "10:00", 300.dp, BubbleView(handlers, look, look))
             }
         }
     }
@@ -61,12 +52,10 @@ class FailedTextUiTest {
     @Test
     fun aRefusedTextOffersRetryAndDiscard() {
         val acted = mutableListOf<String>()
-        val handlers = MessageHandlers(
-            onReport = {},
-            onRetry = { acted += "retry ${it.id}" },
-            onDiscard = { acted += "discard ${it.id}" },
-            onCopied = {},
-        )
+        val handlers = object : RecordingHandlers() {
+            override fun onRetry(message: ChatMessage) { acted += "retry ${message.id}" }
+            override fun onDiscard(message: ChatMessage) { acted += "discard ${message.id}" }
+        }
         show(mine(Delivery.FAILED), handlers)
         compose.onNodeWithText("Refused words stay here").assertExists()
         compose.onNodeWithTag("retry-message").performClick()
@@ -76,7 +65,7 @@ class FailedTextUiTest {
 
     @Test
     fun aTextOnItsWayOffersNoRetry() {
-        show(mine(Delivery.PENDING), MessageHandlers({}, {}, {}, {}))
+        show(mine(Delivery.PENDING), RecordingHandlers())
         compose.onAllNodes(hasTestTag("failed")).assertCountEquals(0)
         compose.onAllNodesWithTag("tick").assertCountEquals(1)
     }

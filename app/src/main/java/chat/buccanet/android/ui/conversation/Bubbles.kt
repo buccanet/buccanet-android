@@ -3,9 +3,11 @@ package chat.buccanet.android.ui.conversation
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -57,12 +59,15 @@ private fun bubbleShape(own: Boolean, lastInRun: Boolean): RoundedCornerShape {
 fun bubbleTime(message: ChatMessage, clock: String): String =
     if (message.shared) stringResource(R.string.conversation_shared) else clock
 
+/** What every bubble of a room draws with: the gestures' handlers and the text looks of mine and the others'. */
+class BubbleView(val handlers: MessageHandlers, val own: TextLook, val theirs: TextLook)
+
 /** A message in the Everyday preset: mine on the right in green, the others on the left beside their avatar. */
 @Composable
-fun EverydayMessage(row: MessageRow, author: Face, time: String, cap: Dp, handlers: MessageHandlers) {
+fun EverydayMessage(row: MessageRow, author: Face, time: String, cap: Dp, view: BubbleView) {
     val message = row.message
     if (message.own) {
-        OwnBubble(row, time, cap, handlers)
+        OwnBubble(row, time, cap, view)
         return
     }
     val agent = message.authorKind == DeviceKind.AGENT
@@ -73,40 +78,48 @@ fun EverydayMessage(row: MessageRow, author: Face, time: String, cap: Dp, handle
             if (row.firstInRun) AuthorLine(message.authorName, agent)
             val accents = Buccanet.accents
             val colors = MaterialTheme.colorScheme
-            Bubble(
-                color = if (agent) accents.agentBubble else accents.theirBubble,
-                shape = bubbleShape(own = false, lastInRun = row.lastInRun),
-                cap = cap,
-            ) {
-                val text = rememberMessageText(message.text, message.unreadable, colors.primary)
-                TextWithMeta(text, colors.onSurface, message.unreadable) {
-                    BubbleMeta(time, tick = null, color = colors.onSurfaceVariant)
-                }
+            val ink = BubbleInk(colors.onSurface, colors.onSurfaceVariant, colors.primary, view.theirs)
+            Bubble(if (agent) accents.agentBubble else accents.theirBubble, bubbleShape(false, row.lastInRun), cap) {
+                BubbleBody(message, time, tick = null, ink, view.handlers)
             }
+            Reactions(message, view.handlers)
         }
     }
 }
 
-/** My text: its time and tick inside the bubble, and Retry and Discard under it once the relay refused it. */
+/** My message: its time and tick inside the bubble, and Retry and Discard under it once the relay refused it. */
 @Composable
-private fun OwnBubble(row: MessageRow, time: String, cap: Dp, handlers: MessageHandlers) {
+private fun OwnBubble(row: MessageRow, time: String, cap: Dp, view: BubbleView) {
     val message = row.message
     val accents = Buccanet.accents
     val tick = message.tick()
     Column(Modifier.fillMaxWidth().padding(top = gapAbove(row.firstInRun)), horizontalAlignment = Alignment.End) {
         Bubble(accents.ownBubble, bubbleShape(own = true, lastInRun = row.lastInRun), cap) {
-            val text = rememberMessageText(message.text, unreadable = false, linkColor = accents.onOwnBubble)
-            TextWithMeta(text, accents.onOwnBubble, unreadable = false) { BubbleMeta(time, tick, accents.ownMeta) }
+            val ink = BubbleInk(accents.onOwnBubble, accents.ownMeta, accents.onOwnBubble, view.own)
+            BubbleBody(message, time, tick, ink, view.handlers)
         }
-        if (tick == Tick.FAILED) FailedActions({ handlers.onRetry(message) }, { handlers.onDiscard(message) })
+        Reactions(message, view.handlers)
+        if (tick == Tick.FAILED) FailedActions({ view.handlers.onRetry(message) }, { view.handlers.onDiscard(message) })
     }
 }
 
+/** The pills of a message's reactions, tucked under its bubble. */
 @Composable
-private fun Bubble(color: Color, shape: RoundedCornerShape, cap: Dp, content: @Composable () -> Unit) {
+private fun Reactions(message: ChatMessage, handlers: MessageHandlers) {
+    if (message.reactions.isEmpty() || message.deleted) return
+    ReactionPills(
+        message.reactions,
+        onOpen = { handlers.onReactions(message) },
+        Modifier.offset(y = -Spacing.XS).padding(horizontal = Spacing.S),
+    )
+}
+
+@Composable
+private fun Bubble(color: Color, shape: RoundedCornerShape, cap: Dp, content: @Composable ColumnScope.() -> Unit) {
     Column(
         Modifier.widthIn(max = cap).background(color, shape)
             .padding(start = Spacing.M, end = Spacing.M, top = Spacing.S, bottom = Spacing.XS),
+        verticalArrangement = Arrangement.spacedBy(Spacing.XS),
     ) { content() }
 }
 

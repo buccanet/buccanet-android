@@ -3,6 +3,7 @@ package chat.buccanet.android
 import uniffi.buccanet_ffi.ChatMessage
 import uniffi.buccanet_ffi.Delivery
 import uniffi.buccanet_ffi.MessagePage
+import uniffi.buccanet_ffi.Quote
 
 /**
  * The part of one room's history the conversation on screen holds: the stored messages in seq order, oldest first,
@@ -19,6 +20,13 @@ data class Timeline(
     val moreBefore: Boolean = false,
     val loaded: Boolean = false,
     val unreadFrom: ULong? = null,
+    /**
+     * True while the timeline holds a window of older messages around a message the person jumped to, apart from the
+     * newest ones. New messages then wait for the jump back to the newest, which reads the room again.
+     */
+    val detached: Boolean = false,
+    /** The message a jump landed on, highlighted for a moment. */
+    val focus: String? = null,
 ) {
     /** Everything the conversation shows, oldest first. */
     val items: List<ChatMessage> get() = messages + outbox
@@ -34,6 +42,10 @@ data class Timeline(
         return copy(messages = merged, moreBefore = page.moreBefore, loaded = true)
     }
 
+    /** Holds the window around a message the person jumped to in place of what it held. */
+    fun window(page: MessagePage, target: String): Timeline =
+        copy(messages = page.messages, outbox = emptyList(), moreBefore = page.moreBefore, detached = true, focus = target)
+
     /** Takes the outbox as the core lists it, after the messages events already brought. */
     fun withOutbox(queued: List<ChatMessage>): Timeline =
         queued.fold(this) { timeline, message -> timeline.took(message) }
@@ -44,6 +56,7 @@ data class Timeline(
      * ticks never move back.
      */
     fun took(message: ChatMessage): Timeline {
+        if (detached && messages.none { it.id == message.id }) return this
         if (message.seq == 0UL) {
             if (messages.any { it.id == message.id }) return this
             val replaced = outbox.any { it.id == message.id }
@@ -75,7 +88,44 @@ data class Timeline(
 
     /** Drops a text the person discarded from the outbox. */
     fun discarded(messageId: String): Timeline = copy(outbox = outbox.filterNot { it.id == messageId })
+
+    /**
+     * Takes a changed message in place of the one of its id, as an edit, a reaction, a pin or a deletion for everyone
+     * brings it. Its place and its ticks stay, and the quotes of it follow; a message the timeline does not hold is
+     * left for its page.
+     */
+    fun changed(message: ChatMessage): Timeline {
+        val swap = { it: ChatMessage ->
+            when {
+                it.id == message.id -> message.copy(delivery = furthest(it.delivery, message.delivery))
+                it.replyTo?.id == message.id -> it.copy(replyTo = it.replyTo?.following(message))
+                else -> it
+            }
+        }
+        return copy(messages = messages.map(swap), outbox = outbox.map(swap))
+    }
+
+    /** Drops messages that left the room or that the person deleted for themselves, wherever they sit. */
+    fun removed(ids: Collection<String>): Timeline {
+        val gone = ids.toSet()
+        return copy(messages = messages.filterNot { it.id in gone }, outbox = outbox.filterNot { it.id in gone })
+    }
+
+    /** Moves the progress of one attachment's bytes, as a Transfer event counts its chunks. */
+    fun transferred(messageId: String, attachmentId: String, done: UInt, total: UInt): Timeline = changedBy(messageId) {
+        val moved = it.attachments.map { a -> if (a.id == attachmentId) a.copy(done = done, total = total) else a }
+        it.copy(attachments = moved)
+    }
+
+    private fun changedBy(messageId: String, change: (ChatMessage) -> ChatMessage): Timeline {
+        val swap = { it: ChatMessage -> if (it.id == messageId) change(it) else it }
+        return copy(messages = messages.map(swap), outbox = outbox.map(swap))
+    }
 }
+
+/** A quote follows the message it shows: an edit changes its excerpt, a deletion for everyone marks it deleted. */
+private fun Quote.following(message: ChatMessage): Quote =
+    copy(excerpt = if (message.deleted) "" else message.text, deleted = message.deleted)
 
 /** The order ticks move in; a failed text sits apart, before it is sent. */
 private fun Delivery?.rank(): Int = when (this) {

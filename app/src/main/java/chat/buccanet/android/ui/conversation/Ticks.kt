@@ -61,10 +61,25 @@ fun tickColor(tick: Tick): Color = when (tick) {
     else -> Buccanet.accents.ownMeta
 }
 
-/** The foot of a bubble: its time, then the tick of my texts in its fixed slot. */
+/** The small marks of a bubble's foot, the size of its time. */
+private val MarkSize = 12.dp
+
+/** The foot of a bubble: its marks, Edited, its time, then the tick of my texts in its fixed slot. */
 @Composable
-fun BubbleMeta(time: String, tick: Tick?, color: Color) {
+fun BubbleMeta(time: String, tick: Tick?, color: Color, marks: MetaMarks = MetaMarks()) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+        if (marks.disappearing) Mark(R.drawable.ic_timer, R.string.message_mark_disappearing, color, "mark-timer")
+        if (marks.pinned) Mark(R.drawable.ic_pin, R.string.message_mark_pinned, color, "mark-pin")
+        if (marks.starred) Mark(R.drawable.ic_star, R.string.message_mark_starred, color, "mark-star")
+        if (marks.edited) {
+            Text(
+                stringResource(R.string.message_edited),
+                Modifier.testTag("edited"),
+                style = MaterialTheme.typography.labelSmall,
+                color = color,
+                maxLines = 1,
+            )
+        }
         Text(time, style = MaterialTheme.typography.labelSmall, color = color, maxLines = 1)
         if (tick != null) {
             val tint = if (tick == Tick.FAILED && !Buccanet.terminal) Buccanet.accents.onOwnBubble else tickColor(tick)
@@ -76,6 +91,11 @@ fun BubbleMeta(time: String, tick: Tick?, color: Color) {
             )
         }
     }
+}
+
+@Composable
+private fun Mark(@DrawableRes icon: Int, @StringRes label: Int, color: Color, tag: String) {
+    Icon(painterResource(icon), stringResource(label), Modifier.size(MarkSize).testTag(tag), tint = color)
 }
 
 /** Under a text the relay refused: why, then Retry and Discard. The text itself stays in its bubble. */

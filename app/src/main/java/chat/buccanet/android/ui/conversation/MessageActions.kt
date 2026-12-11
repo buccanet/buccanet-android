@@ -1,15 +1,21 @@
 package chat.buccanet.android.ui.conversation
 
-import android.content.ClipData
-import android.os.Build
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -19,57 +25,130 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.ClipEntry
-import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.layout.positionOnScreen
+import androidx.compose.ui.unit.toSize
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
 import chat.buccanet.android.R
 import kotlinx.coroutines.launch
 import uniffi.buccanet_ffi.ChatMessage
+import kotlin.math.roundToInt
 
-/** What the actions of a message lead to. */
-class MessageHandlers(
-    val onReport: (ChatMessage) -> Unit,
-    val onRetry: (ChatMessage) -> Unit,
-    val onDiscard: (ChatMessage) -> Unit,
-    val onCopied: () -> Unit,
-)
+/** How far a bubble moves right before letting go answers it, and how far it may follow the finger at most. */
+private val ReplyThreshold = 56.dp
+private val ReplyReach = 88.dp
+
+/** Beyond the threshold the bubble follows the finger at this share of its move. */
+private const val RESISTANCE = 0.3f
+
+/** The tint of a selected message and of a message reached by a jump. */
+private const val SELECTED_ALPHA = 0.12f
+
+/** What the gestures on a message lead to; the conversation's [MessageInteraction] implements them. */
+interface MessageHandlers {
+    fun onPress(message: ChatMessage, bounds: Rect)
+    fun onDoubleTap(message: ChatMessage)
+    fun onSwipeReply(message: ChatMessage)
+    fun onTap(message: ChatMessage): Boolean
+    fun isSelected(message: ChatMessage): Boolean
+    fun onRetry(message: ChatMessage)
+    fun onDiscard(message: ChatMessage)
+    fun onQuote(message: ChatMessage)
+    fun onReactions(message: ChatMessage)
+    fun onMention(deviceId: String)
+}
 
 /**
- * A message whose long press opens its actions: Copy, Select text, and Report message on the messages of others.
- * The press gives a light haptic tick and the message stays tinted while its menu is open. TalkBack offers the same
- * menu as the message's long press action. A message this phone could not read has no actions.
+ * A message with its gestures. A long press opens its actions with a light tick, a double tap gives the first quick
+ * reaction, and a swipe to the right past the threshold answers it, with one tick as it crosses. While messages are
+ * being selected, a tap selects or leaves this one. TalkBack offers the actions as the long press action. A message
+ * this phone could not read, and a line of what happened in the room, take no gesture.
  */
 @Composable
-fun MessageActions(message: ChatMessage, handlers: MessageHandlers, content: @Composable () -> Unit) {
-    if (message.unreadable) {
+fun MessageGestures(message: ChatMessage, handlers: MessageHandlers, highlighted: Boolean, content: @Composable () -> Unit) {
+    if (message.unreadable || message.system != null) {
         content()
         return
     }
-    var open by remember { mutableStateOf(false) }
-    var selecting by remember { mutableStateOf(false) }
+    var bounds by remember { mutableStateOf(Rect.Zero) }
     val haptics = LocalHapticFeedback.current
     val label = stringResource(R.string.conversation_message_actions)
-    val press = Modifier.longPressFirst {
+    val open = {
         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-        open = true
-    }.semantics { onLongClick(label) { open = true; true } }
-    val pressed = MaterialTheme.colorScheme.onSurface.copy(alpha = PRESSED_ALPHA)
-    val tint = if (open) Modifier.background(pressed) else Modifier
-    Box(press.then(tint).testTag("message")) {
-        content()
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            MessageMenu(message, handlers, onSelect = { selecting = true }, onClose = { open = false })
-        }
+        handlers.onPress(message, bounds)
     }
-    if (selecting) SelectTextDialog(message.text, onDismiss = { selecting = false })
+    val press = Modifier.longPressFirst(open)
+        .pointerInput(message.id) {
+            detectTapGestures(
+                onTap = { handlers.onTap(message) },
+                onDoubleTap = { if (!handlers.onTap(message)) handlers.onDoubleTap(message) },
+            )
+        }
+        .semantics { onLongClick(label) { open(); true } }
+    val tint = MaterialTheme.colorScheme.primary.copy(alpha = SELECTED_ALPHA)
+    val marked = if (handlers.isSelected(message) || highlighted) Modifier.background(tint) else Modifier
+    SwipeToReply(message, handlers, marked.testTag("message")) {
+        Box(press.onGloballyPositioned { bounds = Rect(it.positionOnScreen(), it.size.toSize()) }) { content() }
+    }
+}
+
+/**
+ * The bubble follows a finger moving right, a reply arrow fading in behind it; past the threshold it resists, one tick
+ * marks the crossing, and letting go there answers the message. The bubble springs back either way. A vertical move
+ * stays a scroll, since the drag takes the gesture only once it is mostly horizontal.
+ */
+@Composable
+private fun SwipeToReply(message: ChatMessage, handlers: MessageHandlers, modifier: Modifier, content: @Composable () -> Unit) {
+    val density = LocalDensity.current
+    val threshold = with(density) { ReplyThreshold.toPx() }
+    val reach = with(density) { ReplyReach.toPx() }
+    val haptics = LocalHapticFeedback.current
+    val scope = rememberCoroutineScope()
+    val offset = remember { Animatable(0f) }
+    var crossed by remember { mutableStateOf(false) }
+    val state = rememberDraggableState { delta ->
+        val raw = offset.value + if (offset.value > threshold) delta * RESISTANCE else delta
+        val next = raw.coerceIn(0f, reach)
+        scope.launch { offset.snapTo(next) }
+        if (next >= threshold && !crossed) haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
+        crossed = next >= threshold
+    }
+    Box(
+        modifier.draggable(
+            state,
+            Orientation.Horizontal,
+            enabled = message.seq > 0UL && !message.deleted,
+            onDragStopped = {
+                if (crossed) handlers.onSwipeReply(message)
+                crossed = false
+                offset.animateTo(0f, spring())
+            },
+        ),
+    ) {
+        val shown = (offset.value / threshold).coerceIn(0f, 1f)
+        Icon(
+            painterResource(R.drawable.ic_reply),
+            null,
+            Modifier.align(Alignment.CenterStart).padding(start = 8.dp).size(24.dp).graphicsLayer { alpha = shown },
+            tint = MaterialTheme.colorScheme.primary,
+        )
+        Box(Modifier.offset { IntOffset(offset.value.roundToInt(), 0) }) { content() }
+    }
 }
 
 /**
@@ -97,40 +176,9 @@ private fun Modifier.longPressFirst(onLongPress: () -> Unit): Modifier = pointer
     }
 }
 
-/** The tint of a message while its menu is open. */
-private const val PRESSED_ALPHA = 0.08f
-
-@Composable
-private fun MessageMenu(message: ChatMessage, handlers: MessageHandlers, onSelect: () -> Unit, onClose: () -> Unit) {
-    val clipboard = LocalClipboard.current
-    val scope = rememberCoroutineScope()
-    DropdownMenuItem(
-        text = { Text(stringResource(R.string.conversation_copy)) },
-        modifier = Modifier.testTag("message-copy"),
-        onClick = {
-            onClose()
-            scope.launch { clipboard.setClipEntry(ClipEntry(ClipData.newPlainText(null, message.text))) }
-            // Android 13 and later confirm a copy themselves.
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) handlers.onCopied()
-        },
-    )
-    DropdownMenuItem(
-        text = { Text(stringResource(R.string.conversation_select_text)) },
-        modifier = Modifier.testTag("message-select"),
-        onClick = { onClose(); onSelect() },
-    )
-    if (!message.own) {
-        DropdownMenuItem(
-            text = { Text(stringResource(R.string.conversation_report_message)) },
-            modifier = Modifier.testTag("message-report"),
-            onClick = { onClose(); handlers.onReport(message) },
-        )
-    }
-}
-
 /** The text of one message with the system's selection handles, to copy a part of it. */
 @Composable
-private fun SelectTextDialog(text: String, onDismiss: () -> Unit) {
+fun SelectTextDialog(text: String, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.conversation_done)) } },

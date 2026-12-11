@@ -26,6 +26,7 @@
     <string name="alert_join_title">%1$s demande à rejoindre le salon</string>
     <string name="alert_join_body">Ouvrez %1$s pour accepter ou refuser la demande.</string>
     <string name="alert_join_body_unnamed">Ouvrez votre salon pour accepter ou refuser la demande.</string>
+    <string name="alert_reaction">A réagi %1$s à « %2$s »</string>
     <string name="alert_message_in_room">%1$s dans %2$s</string>
 
     <!-- Home -->

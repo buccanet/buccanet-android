@@ -4,26 +4,11 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 import uniffi.buccanet_ffi.ChatMessage
 import uniffi.buccanet_ffi.Delivery
-import uniffi.buccanet_ffi.DeviceKind
 import uniffi.buccanet_ffi.MessagePage
 
 class TimelineTest {
-    private fun message(id: String, seq: ULong, own: Boolean = false, delivery: Delivery? = null) = ChatMessage(
-        roomId = "r",
-        id = id,
-        seq = seq,
-        senderDeviceId = if (own) "me" else "ada",
-        authorName = if (own) "Me" else "Ada",
-        authorKind = DeviceKind.HUMAN,
-        text = id,
-        at = "2026-12-11T10:00:00Z",
-        own = own,
-        shared = false,
-        mentions = emptyList(),
-        unreadable = false,
-        delivery = delivery,
-        failure = null,
-    )
+    private fun message(id: String, seq: ULong, own: Boolean = false, delivery: Delivery? = null) =
+        chatMessage(id, seq, own, delivery)
 
     private fun Timeline.ids() = items.map { it.id }
 
@@ -77,5 +62,40 @@ class TimelineTest {
         val retried = failed.took(message("mine", 0u, own = true, delivery = Delivery.PENDING))
         assertEquals(Delivery.PENDING, retried.outbox.single().delivery)
         assertEquals(emptyList<ChatMessage>(), retried.discarded("mine").items)
+    }
+
+    @Test
+    fun aChangedMessageKeepsItsPlaceAndItsTicks() {
+        val read = Timeline("r").took(message("a", 1u, own = true, delivery = Delivery.READ)).took(message("b", 2u))
+        val edited = message("a", 1u, own = true, delivery = Delivery.SENT).copy(text = "new", editedAt = "now")
+        val changed = read.changed(edited)
+        assertEquals(listOf("a", "b"), changed.ids())
+        assertEquals("new", changed.items.first().text)
+        assertEquals(Delivery.READ, changed.items.first().delivery)
+    }
+
+    @Test
+    fun removedMessagesLeaveWhereverTheySit() {
+        val timeline = Timeline("r").took(message("a", 1u)).took(message("b", 2u)).took(message("q", 0u, own = true))
+        assertEquals(listOf("b"), timeline.removed(listOf("a", "q")).ids())
+    }
+
+    @Test
+    fun aJumpHoldsTheWindowAndLetsNewMessagesWait() {
+        val newest = Timeline("r").withPage(MessagePage(listOf(message("y", 90u), message("z", 91u)), moreBefore = true))
+        val window = newest.window(MessagePage(listOf(message("f", 10u), message("g", 11u)), moreBefore = true), "g")
+        assertEquals(listOf("f", "g"), window.ids())
+        assertEquals("g", window.focus)
+        assertEquals(listOf("f", "g"), window.took(message("new", 92u)).ids())
+        assertEquals("edited", window.changed(message("g", 11u).copy(text = "edited")).items.last().text)
+    }
+
+    @Test
+    fun aQuoteFollowsTheDeletionOfItsMessage() {
+        val quote = uniffi.buccanet_ffi.Quote("a", "Ada", "hello", available = true, deleted = false)
+        val reply = message("b", 2u, own = true).copy(replyTo = quote)
+        val timeline = Timeline("r").took(message("a", 1u)).took(reply)
+        val gone = timeline.changed(message("a", 1u).copy(deleted = true, text = ""))
+        assertEquals(true, gone.items.last().replyTo?.deleted)
     }
 }

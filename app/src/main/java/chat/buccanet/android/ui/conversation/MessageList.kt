@@ -19,6 +19,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.material3.MaterialTheme
+import kotlinx.coroutines.delay
 import chat.buccanet.android.Timeline
 import chat.buccanet.android.ui.DateWords
 import chat.buccanet.android.ui.clockTime
@@ -43,6 +45,8 @@ private class RowContext(
     val today: LocalDate,
     val zone: ZoneId,
     val myName: String,
+    val bubbles: BubbleView,
+    val focus: String?,
 )
 
 /**
@@ -64,6 +68,7 @@ fun MessageList(
     val follow = rememberListFollow(list, rows)
     LoadOlderNearTop(list, view.onOlder)
     OpenAtFirstUnread(list, timeline.loaded, rows, live.size)
+    ShowFocus(list, timeline, rows, live.size, view.onFocusShown)
     if (!timeline.loaded) return
     if (rows.isEmpty() && live.isEmpty()) {
         EmptyConversation(modifier.padding(top = view.top))
@@ -76,10 +81,12 @@ fun MessageList(
         today = rememberToday(zone),
         zone = zone,
         myName = view.myName,
+        bubbles = rememberBubbleView(room, view.handlers),
+        focus = timeline.focus,
     )
     Box(modifier) {
         Rows(list, rows, live, context, view)
-        JumpToNewest(follow, Modifier.align(Alignment.BottomEnd).padding(Spacing.L))
+        JumpToNewest(follow, timeline.detached, view.onNewest, Modifier.align(Alignment.BottomEnd).padding(Spacing.L))
     }
 }
 
@@ -105,28 +112,67 @@ private fun Rows(
                 if (terminal) TerminalLiveLine(it) else EverydayLiveLine(it)
             }
             items(rows.size, key = { rows[rows.lastIndex - it].message.id }) { reversed ->
-                MessageItem(rows[rows.lastIndex - reversed], context, cap, view.handlers)
+                MessageItem(rows[rows.lastIndex - reversed], context, cap)
             }
         }
     }
 }
 
 @Composable
-private fun MessageItem(row: MessageRow, context: RowContext, cap: Dp, handlers: MessageHandlers) {
+private fun MessageItem(row: MessageRow, context: RowContext, cap: Dp) {
     val message = row.message
     val time = bubbleTime(message, clockTime(message.at, context.zone, context.words))
+    val bubbles = context.bubbles
     Column {
         row.day?.let { DaySeparator(dayLabel(it, context.today, context.words)) }
         if (row.unreadStart) UnreadSeparator()
-        MessageActions(message, handlers) {
-            if (Buccanet.terminal) {
-                TerminalMessage(row, time, context.myName, handlers)
-            } else {
-                EverydayMessage(row, message.authorFace(context.members), time, cap, handlers)
+        val event = message.system
+        if (event != null) {
+            SystemLine(event, time)
+            return@Column
+        }
+        MessageGestures(message, bubbles.handlers, highlighted = message.id == context.focus) {
+            when {
+                Buccanet.terminal -> TerminalMessage(row, time, context.myName, bubbles)
+                else -> EverydayMessage(row, message.authorFace(context.members), time, cap, bubbles)
             }
         }
     }
 }
+
+/** The text looks of a room's bubbles: names of its members open them, in the link colour of each side. */
+@Composable
+private fun rememberBubbleView(room: RoomInfo, handlers: MessageHandlers): BubbleView {
+    val own = Buccanet.accents.onOwnBubble
+    val theirs = MaterialTheme.colorScheme.primary
+    return remember(room.members, handlers, own, theirs) {
+        val members = room.members.map { Mentionable(it.name, it.deviceId) }
+        BubbleView(
+            handlers,
+            own = TextLook(own, members, handlers::onMention),
+            theirs = TextLook(theirs, members, handlers::onMention),
+        )
+    }
+}
+
+/**
+ * Brings a message the person jumped to into the middle of the screen, then lets its highlight fade after a moment.
+ */
+@Composable
+private fun ShowFocus(list: LazyListState, timeline: Timeline, rows: List<MessageRow>, liveRows: Int, onShown: () -> Unit) {
+    val focus = timeline.focus ?: return
+    LaunchedEffect(focus, timeline.loaded) {
+        val at = rows.indexOfFirst { it.message.id == focus }
+        if (at < 0) return@LaunchedEffect
+        val index = liveRows + rows.lastIndex - at
+        list.scrollToItem(index, -list.layoutInfo.viewportSize.height / 3)
+        delay(FOCUS_MS)
+        onShown()
+    }
+}
+
+/** How long a message reached by a jump stays highlighted. */
+private const val FOCUS_MS = 1_600L
 
 /**
  * A room with unread messages opens with the unread separator near the top of the screen, so the person reads on
@@ -156,4 +202,6 @@ data class ConversationView(
     val myName: String,
     val handlers: MessageHandlers,
     val onOlder: suspend () -> Unit,
+    val onFocusShown: () -> Unit,
+    val onNewest: suspend () -> Unit,
 )

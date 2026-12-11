@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="message_reply">Répondre</string>
+    <string name="message_copy">Copier</string>
+    <string name="message_forward">Transférer</string>
+    <string name="message_star">Ajouter aux favoris</string>
+    <string name="message_unstar">Retirer des favoris</string>
+    <string name="message_pin">Épingler</string>
+    <string name="message_unpin">Désépingler</string>
+    <string name="message_edit">Modifier</string>
+    <string name="message_info">Infos</string>
+    <string name="message_select">Sélectionner</string>
+    <string name="message_select_text">Sélectionner le texte</string>
+    <string name="message_delete">Supprimer</string>
+    <string name="message_report">Signaler le message</string>
+    <string name="message_more_reactions">Plus de réactions</string>
+    <string name="message_reaction_add">Réagir avec %1$s</string>
+    <string name="message_reaction_remove">Retirer %1$s</string>
+    <plurals name="message_reaction_count">
+        <item quantity="one">%1$s, %2$d réaction</item>
+        <item quantity="many">%1$s, %2$d réactions</item>
+        <item quantity="other">%1$s, %2$d réactions</item>
+    </plurals>
+    <string name="message_deleted">Ce message a été supprimé</string>
+    <string name="message_attachment">Pièce jointe</string>
+    <string name="message_reply_cancel">Ne pas répondre</string>
+    <string name="message_editing">Modification du message</string>
+    <string name="message_edit_cancel">Annuler la modification</string>
+    <string name="message_forwarded">Transféré</string>
+    <string name="message_unsupported">Mettez Buccanet à jour pour voir ce message</string>
+    <string name="message_edited">Modifié</string>
+    <string name="message_mark_disappearing">Éphémère</string>
+    <string name="message_mark_pinned">Épinglé</string>
+    <string name="message_mark_starred">Favori</string>
+    <string name="message_edit_refused">Ce message ne peut plus être modifié. Votre nouveau texte est revenu dans le champ.</string>
+    <string name="message_change_refused">Le relais a refusé cette modification, et le message s’affiche comme avant.</string>
+    <string name="message_quote_missing">Ce message n’est pas sur ce téléphone.</string>
+    <string name="mention_everyone_hint">Prévient tous les membres</string>
+
+    <string name="emoji_search">Rechercher un emoji</string>
+    <string name="emoji_smileys">Smileys</string>
+    <string name="emoji_people">Personnes</string>
+    <string name="emoji_nature">Animaux et nature</string>
+    <string name="emoji_food">Nourriture et boissons</string>
+    <string name="emoji_activities">Activités</string>
+    <string name="emoji_travel">Voyages et lieux</string>
+    <string name="emoji_objects">Objets</string>
+    <string name="emoji_symbols">Symboles</string>
+
+    <string name="reactions_title">Réactions</string>
+    <string name="reactions_all">Toutes %1$d</string>
+    <string name="reactions_remove">Retirer</string>
+
+    <string name="info_title">Infos du message</string>
+    <string name="info_read">Lu par</string>
+    <string name="info_delivered">Distribué à</string>
+    <string name="info_waiting">En route vers</string>
+
+    <string name="pin_title">Épingler ce message</string>
+    <string name="pin_body">Chaque membre le voit sous le nom du salon pendant :</string>
+    <string name="pin_day">24 heures</string>
+    <string name="pin_week">7 jours</string>
+    <string name="pin_month">30 jours</string>
+    <string name="pin_confirm">Épingler</string>
+    <string name="pinned_one">Message épinglé</string>
+    <string name="pinned_of">Message épinglé %1$d sur %2$d</string>
+
+    <plurals name="delete_title">
+        <item quantity="one">Supprimer ce message ?</item>
+        <item quantity="many">Supprimer %d messages ?</item>
+        <item quantity="other">Supprimer %d messages ?</item>
+    </plurals>
+    <string name="delete_body_both">Supprimer pour moi le retire de vos appareils seulement. Supprimer pour tous le remplace par « Ce message a été supprimé » chez chaque membre.</string>
+    <string name="delete_body_me">Il disparaît de vos appareils seulement. Les autres membres gardent leur copie.</string>
+    <string name="delete_for_everyone">Supprimer pour tous</string>
+    <string name="delete_for_me">Supprimer pour moi</string>
+    <plurals name="delete_done">
+        <item quantity="one">Message supprimé pour vous</item>
+        <item quantity="many">%d messages supprimés pour vous</item>
+        <item quantity="other">%d messages supprimés pour vous</item>
+    </plurals>
+    <string name="delete_undo">Annuler</string>
+
+    <plurals name="forward_title">
+        <item quantity="one">Transférer le message</item>
+        <item quantity="many">Transférer %d messages</item>
+        <item quantity="other">Transférer %d messages</item>
+    </plurals>
+    <string name="forward_search">Rechercher un salon</string>
+    <plurals name="forward_send">
+        <item quantity="one">Envoyer à %d salon</item>
+        <item quantity="many">Envoyer à %d salons</item>
+        <item quantity="other">Envoyer à %d salons</item>
+    </plurals>
+
+    <string name="selection_close">Quitter la sélection</string>
+    <plurals name="selection_count">
+        <item quantity="one">%d sélectionné</item>
+        <item quantity="many">%d sélectionnés</item>
+        <item quantity="other">%d sélectionnés</item>
+    </plurals>
+
+    <string name="home_starred">Messages favoris</string>
+    <string name="starred_title">Messages favoris</string>
+    <string name="starred_room_gone">un salon que vous avez quitté</string>
+    <string name="starred_where">%1$s dans %2$s</string>
+    <string name="starred_empty_title">Aucun message favori</string>
+    <string name="starred_empty_body">Ajoutez un message aux favoris depuis son menu pour le retrouver ici.</string>
+    <string name="system_joined">%1$s a rejoint le salon</string>
+    <string name="system_left">%1$s a quitté le salon</string>
+    <string name="system_admin_added">%1$s est maintenant administrateur</string>
+    <string name="system_admin_removed">%1$s n’est plus administrateur</string>
+    <string name="system_title">Le salon s’appelle maintenant %1$s</string>
+    <string name="system_description">La description du salon a changé</string>
+    <string name="system_photo">La photo du salon a changé</string>
+    <string name="system_admins_only_on">Seuls les administrateurs peuvent maintenant écrire</string>
+    <string name="system_admins_only_off">Tous les membres peuvent maintenant écrire</string>
+    <string name="system_disappearing_on">Les nouveaux messages disparaissent après %1$s</string>
+    <string name="system_disappearing_off">Les nouveaux messages ne disparaissent plus</string>
+    <string name="system_history_on">Les nouveaux membres reçoivent maintenant les messages précédents</string>
+    <string name="system_history_off">Les nouveaux membres ne reçoivent plus les messages précédents</string>
+    <plurals name="duration_hours">
+        <item quantity="one">%d heure</item>
+        <item quantity="many">%d heures</item>
+        <item quantity="other">%d heures</item>
+    </plurals>
+    <plurals name="duration_days">
+        <item quantity="one">%d jour</item>
+        <item quantity="many">%d jours</item>
+        <item quantity="other">%d jours</item>
+    </plurals>
+</resources>

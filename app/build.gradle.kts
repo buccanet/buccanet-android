@@ -95,6 +95,14 @@ dependencies {
     implementation("com.google.zxing:core:3.5.4")
     // Scans a contact code through Play services, which needs no camera permission in the app.
     implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
+    // Locked rooms open after the phone's own biometric or screen lock check, which needs a FragmentActivity.
+    implementation("androidx.biometric:biometric:1.4.0")
+    implementation("androidx.fragment:fragment-ktx:1.9.1")
+    // Voice messages and videos play through ExoPlayer; videos are made H.264 within the size limit by Transformer.
+    implementation("androidx.media3:media3-exoplayer:1.11.1")
+    implementation("androidx.media3:media3-transformer:1.11.1")
+    implementation("androidx.media3:media3-effect:1.11.1")
+    implementation("androidx.media3:media3-common:1.11.1")
     // Push: Firebase Cloud Messaging wakes the closed app with an empty message (P4).
     implementation(platform("com.google.firebase:firebase-bom:35.3.0"))
     implementation("com.google.firebase:firebase-messaging")

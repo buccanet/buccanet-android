@@ -27,6 +27,7 @@
     <string name="alert_join_title">%1$s asks to join</string>
     <string name="alert_join_body">Open %1$s to let them in or decline.</string>
     <string name="alert_join_body_unnamed">Open your room to let them in or decline.</string>
+    <string name="alert_reaction">Reacted %1$s to “%2$s”</string>
     <string name="alert_message_in_room">%1$s in %2$s</string>
 
     <!-- Home -->

@@ -17,7 +17,10 @@ internal suspend fun Session.apply(event: ClientEvent) {
     announce(event)
     conversations.apply(event)
     when (event) {
-        is ClientEvent.Message, is ClientEvent.Outgoing, is ClientEvent.Delivery -> Unit
+        is ClientEvent.Message, is ClientEvent.Outgoing, is ClientEvent.Delivery, is ClientEvent.MessageUpdated,
+        is ClientEvent.MessagesRemoved, is ClientEvent.Transfer, is ClientEvent.ChangeRefused,
+        is ClientEvent.ReactionReceived -> Unit
+        is ClientEvent.ListsUpdated -> mutable.update { it.copy(lists = event.lists) }
         is ClientEvent.JoinRequested -> mutable.update {
             it.copy(pending = it.pending.filterNot { p -> p.requestId == event.request.requestId } + event.request)
         }

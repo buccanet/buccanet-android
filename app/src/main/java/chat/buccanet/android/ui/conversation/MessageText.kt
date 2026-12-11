@@ -4,6 +4,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalUriHandler
@@ -14,30 +15,83 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.Constraints
 import chat.buccanet.android.ui.theme.Spacing
 
+/** A member a text may name with `@`, and what a tap on the name opens. */
+class Mentionable(val name: String, val deviceId: String)
+
+/** What a bubble's text shows besides its words: links, names of members and the colours they take. */
+class TextLook(
+    val linkColor: Color,
+    val members: List<Mentionable> = emptyList(),
+    val onMention: (String) -> Unit = {},
+)
+
+/** The `@all` and `@everyone` an admin writes, as words of their own. */
+private val Everyone = Regex("""(?i)(?<![\w@])@(all|everyone)\b""")
+
 /**
- * A message's text with its web addresses, email addresses and phone numbers as links in [linkColor]. A tap on a link
- * opens it; a phone with no app for it leaves the text as it is.
+ * A message's text with its markup applied, its web addresses, email addresses and phone numbers as links, and the
+ * members it names highlighted. A tap on a link opens it; a tap on a name opens the member.
  */
-fun linkified(text: String, linkColor: Color, opener: UriHandler): AnnotatedString = buildAnnotatedString {
-    append(text)
-    val styles = TextLinkStyles(SpanStyle(color = linkColor, textDecoration = TextDecoration.Underline))
-    findLinks(text).forEach { link ->
-        val annotation = LinkAnnotation.Url(link.target, styles) { runCatching { opener.openUri(link.target) } }
-        addLink(annotation, link.start, link.end)
+fun styledText(text: String, look: TextLook, mentionsAll: Boolean, opener: UriHandler): AnnotatedString {
+    val literal = findLinks(text).map { it.start until it.end }
+    val markup = parseMarkup(text, literal)
+    val visible = markup.visible
+    return buildAnnotatedString {
+        append(visible)
+        markup.spans.forEach { addStyle(it.style.spanStyle(), it.start, it.end) }
+        val styles = TextLinkStyles(SpanStyle(color = look.linkColor, textDecoration = TextDecoration.Underline))
+        findLinks(visible).forEach { link ->
+            val annotation = LinkAnnotation.Url(link.target, styles) { runCatching { opener.openUri(link.target) } }
+            addLink(annotation, link.start, link.end)
+        }
+        val nameStyle = SpanStyle(color = look.linkColor, fontWeight = FontWeight.SemiBold)
+        val named = TextLinkStyles(nameStyle)
+        mentionsIn(visible, look.members).forEach { (range, deviceId) ->
+            addLink(LinkAnnotation.Clickable(deviceId, named) { look.onMention(deviceId) }, range.first, range.last + 1)
+        }
+        if (mentionsAll) {
+            Everyone.findAll(visible).forEach { addStyle(nameStyle, it.range.first, it.range.last + 1) }
+        }
     }
+}
+
+/** Where the text names each member with `@` and the member's full name, longer names first, as the core reads it. */
+fun mentionsIn(text: String, members: List<Mentionable>): List<Pair<IntRange, String>> {
+    val found = mutableListOf<Pair<IntRange, String>>()
+    members.filter { it.name.isNotBlank() }.sortedByDescending { it.name.length }.forEach { member ->
+        var from = 0
+        while (true) {
+            val at = text.indexOf("@${member.name}", from, ignoreCase = true)
+            if (at < 0) break
+            val end = at + member.name.length + 1
+            val whole = text.getOrNull(end)?.isLetterOrDigit() != true
+            if (whole && found.none { at <= it.first.last && it.first.first < end }) found += (at until end) to member.deviceId
+            from = end
+        }
+    }
+    return found.sortedBy { it.first.first }
+}
+
+private fun MarkStyle.spanStyle(): SpanStyle = when (this) {
+    MarkStyle.BOLD -> SpanStyle(fontWeight = FontWeight.Bold)
+    MarkStyle.ITALIC -> SpanStyle(fontStyle = FontStyle.Italic)
+    MarkStyle.STRIKE -> SpanStyle(textDecoration = TextDecoration.LineThrough)
+    MarkStyle.CODE -> SpanStyle(fontFamily = FontFamily.Monospace)
 }
 
 /** The text of a bubble. A message this phone could not decrypt reads as a dimmed notice without links. */
 @Composable
-fun rememberMessageText(text: String, unreadable: Boolean, linkColor: Color): AnnotatedString {
+fun rememberMessageText(text: String, unreadable: Boolean, look: TextLook, mentionsAll: Boolean = false): AnnotatedString {
     val opener = LocalUriHandler.current
-    return remember(text, unreadable, linkColor, opener) {
-        if (unreadable) AnnotatedString(text) else linkified(text, linkColor, opener)
+    return remember(text, unreadable, look, mentionsAll, opener) {
+        if (unreadable) AnnotatedString(text) else styledText(text, look, mentionsAll, opener)
     }
 }
 
@@ -47,7 +101,13 @@ fun rememberMessageText(text: String, unreadable: Boolean, linkColor: Color): An
  * out, emoji included.
  */
 @Composable
-fun TextWithMeta(text: AnnotatedString, color: Color, unreadable: Boolean, meta: @Composable () -> Unit) {
+fun TextWithMeta(
+    text: AnnotatedString,
+    color: Color,
+    unreadable: Boolean,
+    modifier: Modifier = Modifier,
+    meta: @Composable () -> Unit,
+) {
     val lastLayout = remember { arrayOfNulls<TextLayoutResult>(1) }
     val content = @Composable {
         Text(
@@ -59,7 +119,7 @@ fun TextWithMeta(text: AnnotatedString, color: Color, unreadable: Boolean, meta:
         )
         meta()
     }
-    Layout(content) { (textPart, metaPart), constraints ->
+    Layout(content, modifier) { (textPart, metaPart), constraints ->
         val shown = textPart.measure(constraints.copy(minWidth = 0))
         val foot = metaPart.measure(Constraints())
         val gap = Spacing.S.roundToPx()

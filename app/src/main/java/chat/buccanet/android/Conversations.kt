@@ -1,6 +1,8 @@
 package chat.buccanet.android
 
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -13,8 +15,20 @@ private const val PAGE = 50u
 /** The most messages the first page reads to reach the first unread one, the core's own page limit. */
 private const val FIRST_PAGE_MAX = 200u
 
-/** A text the person sent, waiting for its turn in the outbox, and what happens if the phone cannot keep it. */
-private class Queued(val roomId: String, val text: String, val onRefused: (Throwable) -> Unit)
+/** The messages a jump reads on each side of its target. */
+private const val WINDOW_RADIUS = 25u
+
+/** How many pages back a jump reads to reach a message before it holds the window around it alone. */
+private const val JUMP_PAGES = 4
+
+/**
+ * A text the person sent, waiting for its turn in the outbox, the message it answers, and what happens if the phone
+ * cannot keep it.
+ */
+private class Queued(val roomId: String, val text: String, val replyTo: String?, val onRefused: (Throwable) -> Unit)
+
+/** A change the relay refused: an edit brings its text back to the composer. */
+data class Refusal(val roomId: String, val messageId: String, val change: String, val text: String?, val reason: String)
 
 /**
  * The conversation on screen and what the person writes in it. The room opens on the history the phone holds,
@@ -27,13 +41,31 @@ class Conversations internal constructor(private val session: Session) {
     /** The history of the open room, or null while no room is open. */
     val timeline: StateFlow<Timeline?> = mutable
 
+    private val refusals = MutableSharedFlow<Refusal>(extraBufferCapacity = 8)
+    private val deliveryCount = MutableStateFlow(0)
+
+    /** Counts the Delivery events, so a message's info reads its receipts again as members receive and read it. */
+    val deliveries: StateFlow<Int> = deliveryCount
+
+    /** Changes the relay refused, for the composer of their room. */
+    val refused: SharedFlow<Refusal> = refusals
+
     /** One reader takes the texts in the order the send button was pressed, so rapid sends keep their order. */
     private val sends = Channel<Queued>(Channel.UNLIMITED)
 
     internal suspend fun runQueue() {
         for (queued in sends) {
             val instance = session.client ?: continue
-            runCatching { session.core { instance.queueText(queued.roomId, queued.text) } }
+            val reply = queued.replyTo
+            runCatching {
+                session.core {
+                    if (reply == null) {
+                        instance.queueText(queued.roomId, queued.text)
+                    } else {
+                        instance.queueReply(queued.roomId, queued.text, reply)
+                    }
+                }
+            }
                 .onSuccess { message -> took(message) }
                 .onFailure(queued.onRefused)
         }
@@ -71,10 +103,61 @@ class Conversations internal constructor(private val session: Session) {
         update(roomId) { it.withPage(page) }
     }
 
-    /** Puts a text in the outbox behind the ones sent before it. [onRefused] runs if the phone could not keep it. */
-    fun send(roomId: String, text: String, onRefused: (Throwable) -> Unit) {
-        sends.trySend(Queued(roomId, text, onRefused))
+    /**
+     * Puts a text in the outbox behind the ones sent before it, as an answer to [replyTo] when it names a message.
+     * [onRefused] runs if the phone could not keep it.
+     */
+    fun send(roomId: String, text: String, replyTo: String? = null, onRefused: (Throwable) -> Unit) {
+        sends.trySend(Queued(roomId, text, replyTo, onRefused))
     }
+
+    /**
+     * Brings a message into view: the timeline marks it when it holds it, reads a few older pages to reach it, and
+     * otherwise holds the window around it alone. False when the phone does not hold the message.
+     */
+    suspend fun jumpTo(roomId: String, messageId: String): Boolean {
+        val instance = session.client ?: return false
+        repeat(JUMP_PAGES) {
+            val current = mutable.value?.takeIf { it.roomId == roomId } ?: return false
+            if (current.items.any { it.id == messageId }) {
+                update(roomId) { it.copy(focus = messageId) }
+                return true
+            }
+            if (!current.moreBefore || current.detached) return@repeat
+            loadOlder(roomId)
+        }
+        if (mutable.value?.items?.any { it.id == messageId } == true) {
+            update(roomId) { it.copy(focus = messageId) }
+            return true
+        }
+        val page = runCatching { session.core { instance.messageWindow(roomId, messageId, WINDOW_RADIUS) } }
+            .getOrNull()?.takeIf { page -> page.messages.any { it.id == messageId } } ?: return false
+        update(roomId) { it.window(page, messageId) }
+        return true
+    }
+
+    /** The highlight of a message the person jumped to has faded. */
+    fun focusShown(roomId: String) = update(roomId) { it.copy(focus = null) }
+
+    /** Comes back from a window of older messages to the newest ones. */
+    suspend fun backToNewest(roomId: String) {
+        if (mutable.value?.takeIf { it.roomId == roomId }?.detached == true) open(roomId)
+    }
+
+    /** Takes a message a change returned, in place of the one of its id. */
+    internal fun changed(message: ChatMessage) {
+        update(message.roomId) { it.changed(message) }
+        session.roomsChanged()
+    }
+
+    /** Takes messages out of the open room, as a deletion for the person or a disappearing timer does. */
+    internal fun removed(roomId: String, ids: Collection<String>) {
+        update(roomId) { it.removed(ids) }
+        session.roomsChanged()
+    }
+
+    /** Puts back a message the person deleted for themselves and then took back, at its place by seq. */
+    internal fun restored(message: ChatMessage) = update(message.roomId) { it.took(message) }
 
     suspend fun retry(message: ChatMessage) {
         val instance = session.client ?: return
@@ -108,12 +191,23 @@ class Conversations internal constructor(private val session: Session) {
         when (event) {
             is ClientEvent.Message -> took(event.message)
             is ClientEvent.Outgoing -> took(event.message)
-            is ClientEvent.Delivery -> update(event.roomId) { it.delivered(event.deliveredSeq, event.readSeq) }
+            is ClientEvent.Delivery -> {
+                update(event.roomId) { it.delivered(event.deliveredSeq, event.readSeq) }
+                deliveryCount.update { it + 1 }
+            }
             // Shared history lands before the newest messages, so the open room reads its newest page again.
             is ClientEvent.HistoryImported -> if (mutable.value?.roomId == event.roomId) open(event.roomId)
+            is ClientEvent.MessageUpdated -> changed(event.message)
+            is ClientEvent.MessagesRemoved -> removed(event.roomId, event.ids)
+            is ClientEvent.Transfer -> update(event.roomId) {
+                it.transferred(event.messageId, event.attachmentId, event.done, event.total)
+            }
+            is ClientEvent.ChangeRefused -> refusals.tryEmit(event.refusal())
             else -> Unit
         }
     }
+
+    private fun ClientEvent.ChangeRefused.refusal() = Refusal(roomId, messageId, change, text, reason)
 
     private fun took(message: ChatMessage) {
         update(message.roomId) { it.took(message) }

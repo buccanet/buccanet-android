@@ -40,6 +40,7 @@ import chat.buccanet.android.Status
 import chat.buccanet.android.ui.conversation.Conversation
 import chat.buccanet.android.ui.friends.AddFriendScreen
 import chat.buccanet.android.ui.profile.ProfileScreen
+import chat.buccanet.android.ui.starred.StarredScreen
 import chat.buccanet.android.ui.theme.ActionButton
 import chat.buccanet.android.ui.theme.AppearanceStore
 import chat.buccanet.android.ui.theme.BuccanetTheme
@@ -120,7 +121,7 @@ private fun AskForNotifications() {
 }
 
 /** The screens over the room list, each left with back. */
-private enum class Over { PROFILE, ADD_FRIEND }
+private enum class Over { PROFILE, ADD_FRIEND, STARRED }
 
 /**
  * The room list, one room, the profile or Add a friend; back returns to the room list, on the tab
@@ -156,6 +157,10 @@ private fun Chats(session: Session) {
             when (over) {
                 Over.PROFILE -> ProfileScreen(session, onBack = { over = null })
                 Over.ADD_FRIEND -> AddFriendScreen(session, onBack = { over = null }, onOpen = open)
+                Over.STARRED -> StarredScreen(session, onBack = { over = null }, onOpen = { roomId, messageId ->
+                    session.show(roomId, messageId)
+                    open(roomId)
+                })
                 null -> Unit
             }
         }
@@ -164,6 +169,7 @@ private fun Chats(session: Session) {
                 onOpen = open,
                 onProfile = { over = Over.PROFILE },
                 onAddFriend = { over = Over.ADD_FRIEND },
+                onStarred = { over = Over.STARRED },
                 rooms = rooms,
             )
             Home(session, routes, tab, onTab = { tab = it })

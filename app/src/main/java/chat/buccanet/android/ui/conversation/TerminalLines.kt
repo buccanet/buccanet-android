@@ -19,7 +19,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
@@ -44,23 +43,25 @@ private fun inkOf(own: Boolean, kind: DeviceKind): Color = when {
  * their state after the handle, and a refused one offers retry and discard under it.
  */
 @Composable
-fun TerminalMessage(row: MessageRow, time: String, myName: String, handlers: MessageHandlers) {
+fun TerminalMessage(row: MessageRow, time: String, myName: String, view: BubbleView) {
     val message = row.message
     val ink = inkOf(message.own, message.authorKind)
     val tick = message.tick()
     val shown = if (tick == Tick.PENDING) PENDING_TIME else time
+    val handlers = view.handlers
     TimedLine(shown, Modifier.padding(top = if (row.firstInRun) Spacing.M else Spacing.XS)) {
         if (row.firstInRun || tick == Tick.FAILED) {
             val status = tick?.let { stringResource(it.word) }
             HandleLine(if (message.own) myName else message.authorName, message.authorKind, ink, status)
         }
-        val text = rememberMessageText(message.text, message.unreadable, Buccanet.accents.agentInk)
-        Text(
-            text,
-            style = MaterialTheme.typography.bodyLarge,
-            color = if (message.unreadable) MaterialTheme.colorScheme.onSurfaceVariant else ink,
-            fontStyle = if (message.unreadable) FontStyle.Italic else FontStyle.Normal,
-        )
+        val muted = MaterialTheme.colorScheme.onSurfaceVariant
+        val look = BubbleInk(ink, muted, Buccanet.accents.agentInk, if (message.own) view.own else view.theirs)
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.XXS)) {
+            BubbleBody(message, "", tick = null, look, handlers)
+        }
+        if (message.reactions.isNotEmpty() && !message.deleted) {
+            ReactionPills(message.reactions, onOpen = { handlers.onReactions(message) })
+        }
         if (tick == Tick.FAILED) FailedActions({ handlers.onRetry(message) }, { handlers.onDiscard(message) })
     }
 }

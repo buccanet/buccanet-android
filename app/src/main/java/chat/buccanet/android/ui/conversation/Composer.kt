@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import chat.buccanet.android.R
 import chat.buccanet.android.ui.theme.Buccanet
 import chat.buccanet.android.ui.theme.Spacing
+import uniffi.buccanet_ffi.RoomInfo
 
 internal val Keyboard = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences)
 
@@ -72,12 +73,25 @@ internal fun Modifier.sendsOnEnter(composition: Composition): Modifier = onPrevi
  * and the `me@room` prompt in Terminal.
  */
 @Composable
-fun Composer(composition: Composition, invites: Invites, prompt: String, modifier: Modifier = Modifier) {
-    if (Buccanet.terminal) {
-        TerminalComposer(composition, invites, prompt, modifier)
-    } else {
-        EverydayComposer(composition, invites, prompt, modifier)
+fun Composer(composition: Composition, room: RoomInfo, invites: Invites, prompt: String, modifier: Modifier = Modifier) {
+    Column(modifier) {
+        Mentions(composition, room)
+        ComposerContext(composition)
+        if (Buccanet.terminal) {
+            TerminalComposer(composition, invites, prompt, Modifier)
+        } else {
+            EverydayComposer(composition, invites, prompt, Modifier)
+        }
     }
+}
+
+/** The members the `@` word before the cursor may name, in a group. */
+@Composable
+private fun Mentions(composition: Composition, room: RoomInfo) {
+    val input = composition.input
+    val query = mentionQuery(input.text, input.selection.end).takeIf { input.selection.collapsed } ?: return
+    val choices = mentionChoices(room, query.word)
+    MentionPicker(choices, onPick = { composition.insertMention(query, it.insert) })
 }
 
 @Composable
