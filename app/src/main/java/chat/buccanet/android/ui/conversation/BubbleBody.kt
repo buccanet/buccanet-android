@@ -66,8 +66,8 @@ fun ColumnScope.BubbleBody(message: ChatMessage, time: String, tick: Tick?, ink:
     MessageAttachments(message, ink, handlers)
     MessageExtras(message, ink, handlers)
     message.linkPreview?.let { LinkCard(it, ink.text) }
-    // A poll's or an event's text is the fallback for versions that do not show them, so it stays out here.
-    if (message.text.isBlank() || message.poll != null || message.event != null) {
+    // The text of a poll, an event or a contact card is the fallback for versions that do not show them.
+    if (message.text.isBlank() || message.poll != null || message.event != null || message.contact != null) {
         Row(Modifier.align(Alignment.End)) { foot() }
         return
     }

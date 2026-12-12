@@ -91,7 +91,7 @@ private fun OpenRoom(session: Session, state: SessionState, room: RoomInfo, onBa
     )
     LaunchedEffect(roomId, room.lastSeq) { session.markRead(roomId) }
     QueueNextVoice(session, timeline)
-    val title = room.displayName(state.contacts) ?: stringResource(R.string.conversation_untitled)
+    val title = room.displayName() ?: stringResource(R.string.conversation_untitled)
     val activity = state.activity[roomId].orEmpty()
     val live = liveMembers(room, activity)
     val actions = headerActions(room, screen.invites, onBack, onOverlay = { screen.overlay = it })

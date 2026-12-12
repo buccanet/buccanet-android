@@ -99,5 +99,5 @@ private const val NOT_SENT = "not-sent"
 
 private fun Session.roomName(roomId: String): String? {
     val current = state.value
-    return current.rooms.firstOrNull { it.roomId == roomId }?.displayName(current.contacts)
+    return current.rooms.firstOrNull { it.roomId == roomId }?.displayName()
 }

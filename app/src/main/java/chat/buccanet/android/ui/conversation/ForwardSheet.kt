@@ -52,7 +52,7 @@ fun ForwardSheet(session: Session, messages: List<ChatMessage>, needsDownload: B
     val query = rememberTextFieldState()
     var chosen by rememberSaveable { mutableStateOf(emptySet<String>()) }
     val untitled = stringResource(R.string.rooms_untitled)
-    val name = { room: RoomInfo -> room.displayName(state.contacts) ?: untitled }
+    val name = { room: RoomInfo -> room.displayName() ?: untitled }
     val words = query.text.toString().trim()
     val rooms = state.rooms.filter { it.mayWrite && !it.archived }
         .filter { words.isEmpty() || name(it).contains(words, ignoreCase = true) }

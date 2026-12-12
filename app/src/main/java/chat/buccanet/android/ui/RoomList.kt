@@ -124,7 +124,7 @@ private fun RoomInfo.face(name: String): Face {
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun RoomRow(state: SessionState, room: RoomInfo, onOpen: (String) -> Unit, actions: RoomActions) {
-    val name = room.displayName(state.contacts) ?: stringResource(R.string.rooms_untitled)
+    val name = room.displayName() ?: stringResource(R.string.rooms_untitled)
     var menu by remember { mutableStateOf(false) }
     val haptics = LocalHapticFeedback.current
     SwipeableRoom(room, actions) {

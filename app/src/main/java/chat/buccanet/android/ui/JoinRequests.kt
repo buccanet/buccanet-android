@@ -86,7 +86,7 @@ fun LazyListScope.joinRequestItems(session: Session, state: SessionState) {
     if (joins.isEmpty()) return
     item(key = "waiting-header") { SectionTitle(stringResource(R.string.join_requests_waiting_header)) }
     items(joins, key = { it.requestId }) { request ->
-        val room = state.rooms.firstOrNull { it.roomId == request.roomId }?.displayName(state.contacts)
+        val room = state.rooms.firstOrNull { it.roomId == request.roomId }?.displayName()
             ?: stringResource(R.string.join_requests_your_room)
         JoinRequestRow(
             session,

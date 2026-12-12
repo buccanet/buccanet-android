@@ -141,7 +141,7 @@ fun VoiceBar(session: Session, state: SessionState, onOpen: (String, String) -> 
     val untitled = stringResource(R.string.rooms_untitled)
     MiniPlayer(
         session.voice,
-        title = { roomId -> state.rooms.firstOrNull { it.roomId == roomId }?.displayName(state.contacts) ?: untitled },
+        title = { roomId -> state.rooms.firstOrNull { it.roomId == roomId }?.displayName() ?: untitled },
         onOpen = onOpen,
     )
 }

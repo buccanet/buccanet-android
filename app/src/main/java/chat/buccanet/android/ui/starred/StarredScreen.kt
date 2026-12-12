@@ -83,7 +83,7 @@ fun StarredScreen(session: Session, onBack: () -> Unit, onOpen: (String, String)
         ) {
             items(shown, key = { "${it.roomId}/${it.id}" }) { message ->
                 val room = state.rooms.firstOrNull { it.roomId == message.roomId }
-                val roomName = room?.displayName(state.contacts) ?: stringResource(R.string.starred_room_gone)
+                val roomName = room?.displayName() ?: stringResource(R.string.starred_room_gone)
                 val open = { onOpen(message.roomId, message.id) }
                 StarredRow(message, roomName, available = room != null, onOpen = open) {
                     scope.launch {

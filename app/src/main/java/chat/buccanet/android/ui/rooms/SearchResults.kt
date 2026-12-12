@@ -131,7 +131,7 @@ private fun LazyListScope.roomResults(found: SearchResults, state: SessionState,
     if (found.rooms.isEmpty()) return
     item(key = "rooms-title") { SectionTitle(stringResource(R.string.search_rooms)) }
     items(found.rooms, key = { "room-${it.roomId}" }) { room ->
-        val name = room.displayName(state.contacts) ?: stringResource(R.string.rooms_untitled)
+        val name = room.displayName() ?: stringResource(R.string.rooms_untitled)
         ResultRow(name, null, "search-room") { routes.onRoom(room.roomId) }
     }
 }
@@ -156,7 +156,7 @@ private fun LazyListScope.messageResults(found: SearchResults, state: SessionSta
 private fun MessageResult(hit: SearchHit, state: SessionState, routes: SearchRoutes) {
     val message = hit.message
     val room = state.rooms.firstOrNull { it.roomId == message.roomId }
-    val roomName = room?.displayName(state.contacts) ?: stringResource(R.string.rooms_untitled)
+    val roomName = room?.displayName() ?: stringResource(R.string.rooms_untitled)
     val title = stringResource(R.string.starred_where, message.authorName, roomName)
     val accent = MaterialTheme.colorScheme.primary
     val body = if (room?.locked == true) {
