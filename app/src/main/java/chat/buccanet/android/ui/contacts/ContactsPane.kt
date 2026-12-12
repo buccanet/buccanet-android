@@ -173,8 +173,14 @@ private fun ContactMenu(session: Session, contact: Contact, scope: CoroutineScop
                         runCatching { session.people.removeContact(contact.personId) }.onFailure { session.fail(it) }
                     }
                 },
-                onReport = { open = false; reporting = true },
-                onBlock = { open = false; blocking = true },
+                onReport = {
+                    open = false
+                    reporting = true
+                },
+                onBlock = {
+                    open = false
+                    blocking = true
+                },
             )
         }
     }

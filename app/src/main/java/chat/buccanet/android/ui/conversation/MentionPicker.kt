@@ -93,6 +93,7 @@ private fun ChoiceRow(choice: MentionChoice, onPick: (MentionChoice) -> Unit) {
                 Avatar(choice.member.face(), 32.dp)
                 Text(choice.member.name, style = MaterialTheme.typography.bodyLarge)
             }
+
             is MentionChoice.Everyone -> Column {
                 Text("@${choice.insert}", style = MaterialTheme.typography.bodyLarge)
                 Text(

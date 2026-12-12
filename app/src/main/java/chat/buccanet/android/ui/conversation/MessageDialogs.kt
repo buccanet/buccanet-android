@@ -72,7 +72,13 @@ fun PinDialog(onPin: (PinLength) -> Unit, onDismiss: () -> Unit) {
  * every message chosen. The dialog says what each one does.
  */
 @Composable
-fun DeleteDialog(count: Int, forEveryone: Boolean, onForMe: () -> Unit, onForEveryone: () -> Unit, onDismiss: () -> Unit) {
+fun DeleteDialog(
+    count: Int,
+    forEveryone: Boolean,
+    onForMe: () -> Unit,
+    onForEveryone: () -> Unit,
+    onDismiss: () -> Unit,
+) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(pluralStringResource(R.plurals.delete_title, count, count)) },

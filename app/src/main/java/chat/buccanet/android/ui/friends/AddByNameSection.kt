@@ -56,11 +56,7 @@ private const val SAMPLE_FRIEND_NAME = "@funnyMonkey"
  * notice for a person who is already a contact.
  */
 @Stable
-class FriendAdder(
-    private val session: Session,
-    private val scope: CoroutineScope,
-    private val resources: Resources,
-) {
+class FriendAdder(private val session: Session, private val scope: CoroutineScope, private val resources: Resources) {
     var input by mutableStateOf("")
     var busy by mutableStateOf(false)
         private set
@@ -176,7 +172,8 @@ private fun AddActions(adder: FriendAdder) {
 @Composable
 private fun FriendField(adder: FriendAdder) {
     OutlinedTextField(
-        adder.input, { adder.input = it },
+        adder.input,
+        { adder.input = it },
         Modifier.fillMaxWidth().testTag("friend-input"),
         label = { Text(stringResource(R.string.friends_input_label)) },
         placeholder = { Text(SAMPLE_FRIEND_NAME) },

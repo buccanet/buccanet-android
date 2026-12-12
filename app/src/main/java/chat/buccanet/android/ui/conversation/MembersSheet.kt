@@ -219,10 +219,12 @@ private fun PersonAction(
             Modifier.padding(horizontal = Spacing.M).testTag("member-blocked"),
             color = MaterialTheme.colorScheme.error,
         )
+
         !standing.contact -> TextButton(
             onClick = { run { session.people.addContact(person) } },
             modifier = Modifier.testTag("member-add-contact"),
         ) { Text(commandLabel(stringResource(R.string.members_add_contact))) }
+
         else -> TextButton(
             onClick = {
                 run {
@@ -251,7 +253,12 @@ private class MenuActions(val block: BlockActions?, val onSilence: (Boolean) -> 
 private fun MemberMenu(member: MemberInfo, actions: MenuActions) {
     var open by remember { mutableStateOf(false) }
     var blocking by remember { mutableStateOf(false) }
-    val close = { action: () -> Unit -> { open = false; action() } }
+    val close = { action: () -> Unit ->
+        {
+            open = false
+            action()
+        }
+    }
     Box {
         IconButton(onClick = { open = true }, modifier = Modifier.testTag("member-more")) {
             Icon(painterResource(R.drawable.ic_more), stringResource(R.string.members_more_for, member.name))
@@ -264,8 +271,11 @@ private fun MemberMenu(member: MemberInfo, actions: MenuActions) {
                 MenuItem(R.string.members_silence_notifications, "member-silence", close { actions.onSilence(true) })
             }
             actions.block?.let { block ->
-                if (block.blocked) MenuItem(R.string.common_unblock, "member-unblock", close(block.onUnblock))
-                else MenuItem(R.string.common_block, "member-block", close { blocking = true })
+                if (block.blocked) {
+                    MenuItem(R.string.common_unblock, "member-unblock", close(block.onUnblock))
+                } else {
+                    MenuItem(R.string.common_block, "member-block", close { blocking = true })
+                }
             }
         }
     }

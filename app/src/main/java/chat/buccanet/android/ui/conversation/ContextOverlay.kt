@@ -64,11 +64,20 @@ private object FullWindow : PopupPositionProvider {
  * or a tap outside closes it, and the tap goes no further.
  */
 @Composable
-fun ContextOverlay(target: ContextTarget, onDismiss: () -> Unit, bar: @Composable () -> Unit, card: @Composable () -> Unit) {
+fun ContextOverlay(
+    target: ContextTarget,
+    onDismiss: () -> Unit,
+    bar: @Composable () -> Unit,
+    card: @Composable () -> Unit,
+) {
     val appear = remember(target) { Animatable(0f) }
     LaunchedEffect(target) { appear.animateTo(1f, tween(ENTER_MS)) }
     var origin by remember { mutableStateOf<Offset?>(null) }
-    Popup(popupPositionProvider = FullWindow, onDismissRequest = onDismiss, properties = PopupProperties(focusable = true)) {
+    Popup(
+        popupPositionProvider = FullWindow,
+        onDismissRequest = onDismiss,
+        properties = PopupProperties(focusable = true),
+    ) {
         // The popup's window may start below the status bar, so the bubble's place on screen is moved into it.
         Box(Modifier.fillMaxSize().onGloballyPositioned { origin = it.positionOnScreen() }.testTag("message-context")) {
             val start = origin ?: return@Box
@@ -99,18 +108,26 @@ private fun Scrim(hole: Rect, amount: Float, onDismiss: () -> Unit) {
     }
 }
 
+/** Where the message sits, and whether it is the person's own, which the bar and the card line up with. */
+private class Placing(val bounds: Rect, val end: Boolean)
+
 /**
  * Places the reaction bar and the actions around the bubble, kept on screen: the bar above the bubble when it fits
  * there and the actions under it, or the other way round near the top. A bubble taller than the screen leaves both
  * at the bottom.
  */
-/** Where the message sits, and whether it is the person's own, which the bar and the card line up with. */
-private class Placing(val bounds: Rect, val end: Boolean)
-
 @Composable
-private fun ContextLayout(placing: Placing, modifier: Modifier, bar: @Composable () -> Unit, card: @Composable () -> Unit) {
+private fun ContextLayout(
+    placing: Placing,
+    modifier: Modifier,
+    bar: @Composable () -> Unit,
+    card: @Composable () -> Unit,
+) {
     val bounds = placing.bounds
-    Layout({ Box { bar() }; Box { card() } }, modifier.fillMaxSize()) { (barPart, cardPart), constraints ->
+    Layout({
+        Box { bar() }
+        Box { card() }
+    }, modifier.fillMaxSize()) { (barPart, cardPart), constraints ->
         val margin = Spacing.S.roundToPx()
         val width = constraints.maxWidth
         val height = constraints.maxHeight
@@ -138,8 +155,11 @@ internal fun arrange(bounds: Rect, bar: Int, card: Int, height: Int, margin: Int
     val below = bottom + margin
     return when {
         above >= margin && below + card <= height - margin -> above to below
+
         above - card - margin >= margin -> above to (above - card - margin)
+
         below + bar + margin + card <= height - margin -> below to (below + bar + margin)
+
         else -> {
             val cardTop = (height - margin - card).coerceAtLeast(margin)
             (cardTop - bar - margin).coerceAtLeast(margin) to cardTop

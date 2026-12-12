@@ -136,7 +136,8 @@ private fun ReasonPicker(draft: ReportDraft) {
 private fun ReportFields(target: ReportTarget, draft: ReportDraft) {
     Column(Modifier.padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
         OutlinedTextField(
-            draft.details, { draft.details = it },
+            draft.details,
+            { draft.details = it },
             Modifier.fillMaxWidth().testTag("report-details"),
             label = { Text(stringResource(R.string.report_details_label)) },
             minLines = 2,

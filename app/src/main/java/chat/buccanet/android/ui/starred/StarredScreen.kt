@@ -77,11 +77,15 @@ fun StarredScreen(session: Session, onBack: () -> Unit, onOpen: (String, String)
             Empty(Modifier.padding(padding))
             return@Scaffold
         }
-        LazyColumn(Modifier.padding(padding).consumeWindowInsets(padding).fillMaxSize(), contentPadding = PaddingValues(bottom = Spacing.XL)) {
+        LazyColumn(
+            Modifier.padding(padding).consumeWindowInsets(padding).fillMaxSize(),
+            contentPadding = PaddingValues(bottom = Spacing.XL),
+        ) {
             items(shown, key = { "${it.roomId}/${it.id}" }) { message ->
                 val room = state.rooms.firstOrNull { it.roomId == message.roomId }
                 val roomName = room?.displayName(state.contacts) ?: stringResource(R.string.starred_room_gone)
-                StarredRow(message, roomName, available = room != null, onOpen = { onOpen(message.roomId, message.id) }) {
+                val open = { onOpen(message.roomId, message.id) }
+                StarredRow(message, roomName, available = room != null, onOpen = open) {
                     scope.launch {
                         session.changes.star(message, false)
                         starred = session.changes.starred()
@@ -94,7 +98,13 @@ fun StarredScreen(session: Session, onBack: () -> Unit, onOpen: (String, String)
 }
 
 @Composable
-private fun StarredRow(message: ChatMessage, roomName: String, available: Boolean, onOpen: () -> Unit, onUnstar: () -> Unit) {
+private fun StarredRow(
+    message: ChatMessage,
+    roomName: String,
+    available: Boolean,
+    onOpen: () -> Unit,
+    onUnstar: () -> Unit,
+) {
     val zone = remember { ZoneId.systemDefault() }
     val day = listTime(localTime(message.at, zone), rememberToday(zone), rememberDateWords(forceTwentyFour = false))
     val colors = MaterialTheme.colorScheme
@@ -134,7 +144,11 @@ private fun Empty(modifier: Modifier) {
         verticalArrangement = Arrangement.spacedBy(Spacing.M, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(stringResource(R.string.starred_empty_title), style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
+        Text(
+            stringResource(R.string.starred_empty_title),
+            style = MaterialTheme.typography.titleLarge,
+            textAlign = TextAlign.Center,
+        )
         Text(
             stringResource(R.string.starred_empty_body),
             style = MaterialTheme.typography.bodyLarge,

@@ -72,7 +72,11 @@ fun mentionsIn(text: String, members: List<Mentionable>): List<Pair<IntRange, St
             if (at < 0) break
             val end = at + member.name.length + 1
             val whole = text.getOrNull(end)?.isLetterOrDigit() != true
-            if (whole && found.none { at <= it.first.last && it.first.first < end }) found += (at until end) to member.deviceId
+            if (whole &&
+                found.none { at <= it.first.last && it.first.first < end }
+            ) {
+                found += (at until end) to member.deviceId
+            }
             from = end
         }
     }
@@ -88,7 +92,12 @@ private fun MarkStyle.spanStyle(): SpanStyle = when (this) {
 
 /** The text of a bubble. A message this phone could not decrypt reads as a dimmed notice without links. */
 @Composable
-fun rememberMessageText(text: String, unreadable: Boolean, look: TextLook, mentionsAll: Boolean = false): AnnotatedString {
+fun rememberMessageText(
+    text: String,
+    unreadable: Boolean,
+    look: TextLook,
+    mentionsAll: Boolean = false,
+): AnnotatedString {
     val opener = LocalUriHandler.current
     return remember(text, unreadable, look, mentionsAll, opener) {
         if (unreadable) AnnotatedString(text) else styledText(text, look, mentionsAll, opener)

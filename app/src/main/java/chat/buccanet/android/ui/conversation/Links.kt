@@ -7,6 +7,7 @@ enum class LinkType { WEB, EMAIL, PHONE }
 data class FoundLink(val start: Int, val end: Int, val kind: LinkType, val target: String)
 
 private val Web = Regex("""(?i)\b(?:https?://|www\.)[^\s<>"]+""")
+
 /** One label of a domain name, such as `buccanet` in `buccanet.com`. */
 private const val DOMAIN_LABEL = """[a-z0-9](?:[a-z0-9-]*[a-z0-9])?"""
 private val Email = Regex("""(?i)\b[a-z0-9._%+-]+@$DOMAIN_LABEL(?:\.$DOMAIN_LABEL)*\.[a-z]{2,}\b""")

@@ -120,7 +120,8 @@ private fun JoinAsDeviceBody(link: String, onLink: (String) -> Unit, code: Strin
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         if (code == null) {
             OutlinedTextField(
-                link, onLink,
+                link,
+                onLink,
                 label = { Text(stringResource(R.string.devices_link_label)) },
                 singleLine = true,
                 modifier = Modifier.testTag("device-link-input"),

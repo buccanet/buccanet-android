@@ -18,13 +18,16 @@ private val LocalAccents = staticCompositionLocalOf { EverydayLight.accents }
 /** The preset and accents of the screen being drawn, next to MaterialTheme's roles. */
 object Buccanet {
     val preset: Preset
-        @Composable @ReadOnlyComposable get() = LocalPreset.current
+        @Composable @ReadOnlyComposable
+        get() = LocalPreset.current
 
     val terminal: Boolean
-        @Composable @ReadOnlyComposable get() = LocalPreset.current == Preset.TERMINAL
+        @Composable @ReadOnlyComposable
+        get() = LocalPreset.current == Preset.TERMINAL
 
     val accents: Accents
-        @Composable @ReadOnlyComposable get() = LocalAccents.current
+        @Composable @ReadOnlyComposable
+        get() = LocalAccents.current
 }
 
 /** A preset's palette; Everyday follows the phone's dark setting and Terminal is always dark. */

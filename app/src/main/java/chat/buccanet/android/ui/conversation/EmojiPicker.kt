@@ -80,7 +80,10 @@ suspend fun loadEmoji(): List<EmojiCategory> = withContext(Dispatchers.Default) 
 fun EmojiPicker(onPick: (String) -> Unit, onDismiss: () -> Unit) {
     val catalogue by produceState(emptyList<EmojiCategory>()) { value = loadEmoji() }
     val query = rememberTextFieldState()
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+    ) {
         Column(Modifier.fillMaxWidth()) {
             OutlinedTextField(
                 state = query,

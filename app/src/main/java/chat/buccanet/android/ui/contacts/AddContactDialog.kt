@@ -54,7 +54,10 @@ fun AddContactDialog(session: Session, initial: String, onDismiss: () -> Unit) {
 private fun AddContactForm(link: String, onLink: (String) -> Unit, @StringRes error: Int?) {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         OutlinedTextField(
-            link, onLink, label = { Text(stringResource(R.string.contacts_link_label)) }, singleLine = true,
+            link,
+            onLink,
+            label = { Text(stringResource(R.string.contacts_link_label)) },
+            singleLine = true,
             modifier = Modifier.testTag("contact-link"),
         )
         Text(

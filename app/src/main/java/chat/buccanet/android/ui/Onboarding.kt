@@ -60,7 +60,8 @@ fun Onboarding(session: Session, notice: String?) {
     ) {
         Intro(notice)
         OutlinedTextField(
-            name, { name = it },
+            name,
+            { name = it },
             label = { Text(stringResource(R.string.onboarding_name)) },
             supportingText = { Text(stringResource(R.string.onboarding_name_supporting)) },
             singleLine = true,

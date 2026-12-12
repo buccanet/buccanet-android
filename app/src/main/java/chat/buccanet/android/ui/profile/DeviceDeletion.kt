@@ -70,13 +70,19 @@ fun DeleteDeviceSection(session: Session) {
             shape = if (Buccanet.terminal) MaterialTheme.shapes.small else ButtonDefaults.outlinedShape,
             modifier = Modifier.fillMaxWidth().testTag("delete-device"),
         ) {
-            if (deletion.busy) CircularProgressIndicator(Modifier.size(SpinnerSize), color = error, strokeWidth = 2.dp)
-            else Text(commandLabel(stringResource(R.string.profile_delete_device)))
+            if (deletion.busy) {
+                CircularProgressIndicator(Modifier.size(SpinnerSize), color = error, strokeWidth = 2.dp)
+            } else {
+                Text(commandLabel(stringResource(R.string.profile_delete_device)))
+            }
         }
         deletion.error?.let { Text(stringResource(it), color = error, style = MaterialTheme.typography.bodySmall) }
     }
     if (deletion.asking) {
-        DeleteDeviceDialog(onDelete = { deletion.asking = false; delete() }, onDismiss = { deletion.asking = false })
+        DeleteDeviceDialog(onDelete = {
+            deletion.asking = false
+            delete()
+        }, onDismiss = { deletion.asking = false })
     }
 }
 

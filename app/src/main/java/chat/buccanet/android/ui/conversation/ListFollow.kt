@@ -115,7 +115,12 @@ fun JumpToNewest(follow: ListFollow, detached: Boolean, onNewest: suspend () -> 
     } else {
         stringResource(R.string.conversation_jump_newest)
     }
-    AnimatedVisibility(follow.showJump || detached, modifier, enter = fadeIn() + scaleIn(), exit = fadeOut() + scaleOut()) {
+    AnimatedVisibility(
+        follow.showJump || detached,
+        modifier,
+        enter = fadeIn() + scaleIn(),
+        exit = fadeOut() + scaleOut(),
+    ) {
         val colors = MaterialTheme.colorScheme
         BadgedBox(
             badge = {

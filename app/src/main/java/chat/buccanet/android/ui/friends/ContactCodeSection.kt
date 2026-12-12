@@ -87,11 +87,13 @@ private fun CodeTile(code: CodeState) {
     ) {
         when (code) {
             CodeState.Loading -> CircularProgressIndicator()
+
             is CodeState.Failed -> Text(
                 stringResource(code.reason),
                 Modifier.padding(Spacing.L),
                 color = MaterialTheme.colorScheme.error,
             )
+
             is CodeState.Ready -> QrCode(
                 code.matrix,
                 stringResource(R.string.friends_code_description),
