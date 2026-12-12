@@ -17,6 +17,7 @@ class PollTest {
         multiple = multiple,
         closed = false,
         voters = mine.size.toUInt(),
+        closesAtMs = null,
     )
 
     @Test

@@ -7,6 +7,12 @@
     <string name="poll_add_option">Add an option</string>
     <string name="poll_remove_option">Remove this option</string>
     <string name="poll_multiple">Allow several answers</string>
+    <string name="poll_deadline">Closes</string>
+    <string name="poll_deadline_none">When I close it</string>
+    <string name="poll_deadline_hour">In 1 hour</string>
+    <string name="poll_deadline_day">In 1 day</string>
+    <string name="poll_deadline_week">In 1 week</string>
+    <string name="poll_edit_question">Edit the question</string>
     <string name="poll_send">Send the poll</string>
     <string name="poll_needs_question">Write the question.</string>
     <string name="poll_needs_options">Write at least two options.</string>
@@ -43,4 +49,16 @@
     <string name="preview_voice">Voice message</string>
     <string name="reminder_channel">Event reminders</string>
     <string name="reminder_body">Starts at %1$s</string>
+    <plurals name="poll_closes_minutes">
+        <item quantity="one">Closes in %d minute</item>
+        <item quantity="other">Closes in %d minutes</item>
+    </plurals>
+    <plurals name="poll_closes_hours">
+        <item quantity="one">Closes in %d hour</item>
+        <item quantity="other">Closes in %d hours</item>
+    </plurals>
+    <plurals name="poll_closes_days">
+        <item quantity="one">Closes in %d day</item>
+        <item quantity="other">Closes in %d days</item>
+    </plurals>
 </resources>

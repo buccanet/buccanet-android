@@ -1,5 +1,16 @@
 package chat.buccanet.android.ui.rooms
 
+import uniffi.buccanet_ffi.SharedKind
+import chat.buccanet.android.ui.roominfo.SharedKindWords
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.material3.FilterChip
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -52,36 +63,50 @@ class RoomRoutes(
 
 /**
  * The rooms of this device under one search field and the filter chips: the devices and people waiting, the
- * invitations, the archive's entry, then the rooms the filter keeps. Typing in the field shows what matches instead.
+ * invitations, the archive's entry, then the rooms the filter keeps. While the field has focus, chips of kinds of
+ * message replace the filters; typing or choosing a kind shows what matches instead, and Back leaves the search.
  */
 @Composable
 fun RoomsPane(session: Session, position: RoomListPosition, routes: RoomRoutes) {
     val state by session.state.collectAsState()
     val handling = rememberRoomHandling(session)
+    var focused by remember { mutableStateOf(false) }
+    val query = position.query.text.toString().trim()
+    val kind = position.kind
+    val searching = query.isNotEmpty() || kind != null
+    BackHandler(enabled = searching) {
+        position.kind = null
+        position.query.clearText()
+    }
     Column(Modifier.fillMaxSize()) {
-        SearchField(position.query)
-        val query = position.query.text.toString().trim()
-        if (query.isNotEmpty()) {
-            SearchResultsList(session, state, query, routes.search)
-        } else {
-            val chips =
-                ChipActions(
-                    onFilter = { position.filter = it },
-                    onNewList = handling::newList,
-                    onEditList = handling::editList,
-                )
-            FilterChips(state.lists, position.filter, chips)
-            RoomRows(session, state, position, routes, handling.actions)
+        SearchField(position.query, onFocus = { focused = it })
+        if (focused || searching) KindChips(kind) { position.kind = it }
+        when {
+            kind != null -> KindResultsList(session, state, query, kind, routes.search)
+
+            query.isNotEmpty() -> SearchResultsList(session, state, query, routes.search)
+
+            else -> {
+                val chips =
+                    ChipActions(
+                        onFilter = { position.filter = it },
+                        onNewList = handling::newList,
+                        onEditList = handling::editList,
+                    )
+                if (!focused) FilterChips(state.lists, position.filter, chips)
+                RoomRows(session, state, position, routes, handling.actions)
+            }
         }
     }
     RoomHandlingDialogs(session, state, handling)
 }
 
 @Composable
-private fun SearchField(query: TextFieldState) {
+private fun SearchField(query: TextFieldState, onFocus: (Boolean) -> Unit) {
     OutlinedTextField(
         state = query,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.L, vertical = Spacing.XS).testTag("search"),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.L, vertical = Spacing.XS)
+            .onFocusChanged { onFocus(it.isFocused) }.testTag("search"),
         placeholder = { Text(stringResource(R.string.search_placeholder)) },
         leadingIcon = { Icon(painterResource(R.drawable.ic_search), null) },
         lineLimits = TextFieldLineLimits.SingleLine,
@@ -150,5 +175,23 @@ private fun EmptyFilter(noRooms: Boolean) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
+    }
+}
+
+/** The kinds of message a search can keep to; a tap on the chosen one searches everything again. */
+@Composable
+private fun KindChips(kind: SharedKind?, onKind: (SharedKind?) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = Spacing.L)
+            .testTag("search-kinds"),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.S),
+    ) {
+        SharedKindWords.forEach { (each, words) ->
+            FilterChip(
+                selected = kind == each,
+                onClick = { onKind(if (kind == each) null else each) },
+                label = { Text(stringResource(words)) },
+            )
+        }
     }
 }

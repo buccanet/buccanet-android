@@ -38,6 +38,7 @@
     <string name="search_contacts">Contacts</string>
     <string name="search_messages">Messages</string>
     <string name="search_nothing">Rien ne correspond à « %1$s ».</string>
+    <string name="search_kind_nothing">Rien de ce type pour l\'instant.</string>
 
     <string name="lock_prompt_title">Déverrouiller cette discussion</string>
     <string name="lock_prompt_body">Utilisez votre empreinte, votre visage ou le verrouillage de l’écran.</string>

@@ -39,8 +39,10 @@ import chat.buccanet.android.Session
 import chat.buccanet.android.Status
 import chat.buccanet.android.ui.conversation.Conversation
 import chat.buccanet.android.ui.friends.AddFriendScreen
+import chat.buccanet.android.ui.profile.ProfileRoutes
 import chat.buccanet.android.ui.profile.ProfileScreen
 import chat.buccanet.android.ui.newgroup.NewGroupScreen
+import chat.buccanet.android.ui.notifications.NotificationsScreen
 import chat.buccanet.android.ui.privacy.PrivacyScreen
 import chat.buccanet.android.ui.starred.StarredScreen
 import chat.buccanet.android.ui.wallpaper.LocalWallpapers
@@ -143,12 +145,27 @@ private fun OverScreen(
 ) {
     val onBack = { onOver(over?.parent) }
     when (over) {
-        Over.PROFILE -> ProfileScreen(session, onBack = onBack, onPrivacy = { onOver(Over.PRIVACY) })
+        Over.PROFILE -> ProfileScreen(
+            session,
+            onBack = onBack,
+            routes = ProfileRoutes(
+                onNotifications = { onOver(Over.NOTIFICATIONS) },
+                onPrivacy = { onOver(Over.PRIVACY) },
+            ),
+        )
+
+        Over.NOTIFICATIONS -> NotificationsScreen(session, onBack = onBack)
+
         Over.PRIVACY -> PrivacyScreen(session, onBack = onBack)
+
         Over.ADD_FRIEND -> AddFriendScreen(session, onBack = onBack, onOpen = open)
+
         Over.STARRED -> StarredScreen(session, onBack = onBack, onOpen = openAt)
+
         Over.ARCHIVED -> ArchivedScreen(session, onBack = onBack, onOpen = open)
+
         Over.NEW_GROUP -> NewGroupScreen(session, onBack = onBack, onCreated = open)
+
         null -> Unit
     }
 }
@@ -157,6 +174,7 @@ private fun OverScreen(
 private enum class Over(val parent: Over? = null) {
     PROFILE,
     PRIVACY(PROFILE),
+    NOTIFICATIONS(PROFILE),
     ADD_FRIEND,
     STARRED,
     ARCHIVED,

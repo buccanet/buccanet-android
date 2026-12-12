@@ -1,5 +1,10 @@
 package chat.buccanet.android.ui.gatherings
 
+import androidx.compose.material3.AlertDialog
+import chat.buccanet.android.PollDraft
+import androidx.compose.material3.FilterChip
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -45,6 +50,14 @@ import chat.buccanet.android.ui.theme.Spacing
 const val FEWEST_OPTIONS = 2
 const val MOST_OPTIONS = 12
 
+/** How long a poll may stay open before it closes by itself: no deadline, an hour, a day or a week. */
+private val Deadlines: List<Pair<Long?, Int>> = listOf(
+    null to R.string.poll_deadline_none,
+    3_600_000L to R.string.poll_deadline_hour,
+    86_400_000L to R.string.poll_deadline_day,
+    604_800_000L to R.string.poll_deadline_week,
+)
+
 /** One option being written, known by an id so the others keep their text when one is added or removed. */
 private class OptionField(val id: Int, val text: TextFieldState = TextFieldState())
 
@@ -60,16 +73,17 @@ fun pollProblem(question: String, options: List<String>): Int? {
 }
 
 /**
- * A new poll: its question, 2 to 12 options added and removed in place, and whether several answers are allowed.
- * Send stays off, with the reason under it, until the poll can go.
+ * A new poll: its question, 2 to 12 options added and removed in place, whether several answers are allowed, and how
+ * long it stays open. Send stays off, with the reason under it, until the poll can go.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PollComposer(onSend: (String, List<String>, Boolean) -> Unit, onDismiss: () -> Unit) {
+fun PollComposer(onSend: (PollDraft) -> Unit, onDismiss: () -> Unit) {
     val question = rememberTextFieldState()
     var next by remember { mutableStateOf(FEWEST_OPTIONS) }
     val options = remember { mutableStateListOf(OptionField(0), OptionField(1)) }
     var multiple by rememberSaveable { mutableStateOf(false) }
+    var openForMs by rememberSaveable { mutableStateOf<Long?>(null) }
     val texts = options.map { it.text.text.toString() }
     val problem = pollProblem(question.text.toString(), texts)
     ModalBottomSheet(
@@ -97,6 +111,7 @@ fun PollComposer(onSend: (String, List<String>, Boolean) -> Unit, onDismiss: () 
                 }
             }
             MultipleRow(multiple) { multiple = it }
+            DeadlineRow(openForMs) { openForMs = it }
             problem?.let {
                 Text(
                     stringResource(it),
@@ -106,11 +121,8 @@ fun PollComposer(onSend: (String, List<String>, Boolean) -> Unit, onDismiss: () 
             }
             ActionButton(
                 onClick = {
-                    onSend(
-                        question.text.toString().trim(),
-                        texts.map(String::trim).filter(String::isNotEmpty),
-                        multiple,
-                    )
+                    val filled = texts.map(String::trim).filter(String::isNotEmpty)
+                    onSend(PollDraft(question.text.toString().trim(), filled, multiple, openForMs))
                 },
                 enabled = problem == null,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.L).testTag("poll-send"),
@@ -154,4 +166,42 @@ private fun MultipleRow(multiple: Boolean, onChange: (Boolean) -> Unit) {
         Text(stringResource(R.string.poll_multiple), Modifier.weight(1f))
         Switch(multiple, onCheckedChange = null)
     }
+}
+
+/** How long the poll stays open, one chip each; the core closes it at the deadline and refuses later votes. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun DeadlineRow(openForMs: Long?, onChange: (Long?) -> Unit) {
+    Column(Modifier.padding(horizontal = Spacing.L)) {
+        Text(stringResource(R.string.poll_deadline), style = MaterialTheme.typography.titleSmall)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), modifier = Modifier.testTag("poll-deadline")) {
+            Deadlines.forEach { (ms, words) ->
+                FilterChip(
+                    selected = openForMs == ms,
+                    onClick = { onChange(ms) },
+                    label = { Text(stringResource(words)) },
+                )
+            }
+        }
+    }
+}
+
+/** A new question for a poll of the person, within the edit window; its options and votes stay as they are. */
+@Composable
+fun PollQuestionDialog(current: String, onSave: (String) -> Unit, onDismiss: () -> Unit) {
+    val question = rememberTextFieldState(current)
+    val written = question.text.toString()
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.poll_edit_question)) },
+        text = { Field(question, R.string.poll_question, "poll-edit-question") },
+        confirmButton = {
+            TextButton(
+                onClick = { onSave(written.trim()) },
+                enabled = written.isNotBlank() && written.trim() != current,
+                modifier = Modifier.testTag("poll-edit-save"),
+            ) { Text(stringResource(R.string.common_done)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) } },
+    )
 }

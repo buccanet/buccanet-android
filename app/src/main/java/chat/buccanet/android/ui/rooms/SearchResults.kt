@@ -1,5 +1,6 @@
 package chat.buccanet.android.ui.rooms
 
+import uniffi.buccanet_ffi.SharedKind
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -88,6 +89,41 @@ fun SearchResultsList(session: Session, state: SessionState, query: String, rout
         roomResults(found, state, routes)
         contactResults(found, routes)
         messageResults(found, state, routes)
+    }
+}
+
+/**
+ * The messages of one kind that match the words typed, newest first; with no words, every message of that kind. The
+ * words stay in the field while the kind changes.
+ */
+@Composable
+fun KindResultsList(session: Session, state: SessionState, query: String, kind: SharedKind, routes: SearchRoutes) {
+    var hits by remember { mutableStateOf<List<SearchHit>?>(null) }
+    LaunchedEffect(query, kind) {
+        delay(SEARCH_PAUSE_MS)
+        hits = session.organizer.searchKind(query, kind)
+    }
+    val found = hits ?: return
+    if (found.isEmpty()) {
+        Text(
+            if (query.isEmpty()) {
+                stringResource(R.string.search_kind_nothing)
+            } else {
+                stringResource(
+                    R.string.search_nothing,
+                    query,
+                )
+            },
+            Modifier.fillMaxWidth().padding(Spacing.XXL).testTag("search-empty"),
+            textAlign = TextAlign.Center,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        return
+    }
+    LazyColumn(Modifier.fillMaxSize().testTag("search-results"), contentPadding = PaddingValues(bottom = Spacing.XXL)) {
+        items(found, key = { "message-${it.message.roomId}-${it.message.id}" }) { hit ->
+            MessageResult(hit, state, routes)
+        }
     }
 }
 

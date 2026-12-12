@@ -144,9 +144,9 @@ fun RoomOverlays(session: Session, room: RoomInfo, title: String, screen: RoomSc
 
         Overlay.APPEARANCE -> AppearanceDialog(close)
 
-        Overlay.POLL -> PollComposer(onSend = { question, options, multiple ->
+        Overlay.POLL -> PollComposer(onSend = { draft ->
             close()
-            session.launch { session.gatherings.poll(room.roomId, question, options, multiple) }
+            session.launch { session.gatherings.poll(room.roomId, draft) }
         }, onDismiss = close)
 
         Overlay.EVENT -> EventComposer(null, onSend = { info ->

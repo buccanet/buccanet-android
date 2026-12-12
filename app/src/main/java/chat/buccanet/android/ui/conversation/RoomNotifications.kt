@@ -1,74 +1,46 @@
 package chat.buccanet.android.ui.conversation
 
-import androidx.annotation.StringRes
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import chat.buccanet.android.R
 import chat.buccanet.android.Session
+import chat.buccanet.android.ui.notifications.ChoiceRow
+import chat.buccanet.android.ui.notifications.LevelChoices
+import chat.buccanet.android.ui.notifications.SystemBlockNotice
+import chat.buccanet.android.ui.notifications.levelWords
 import chat.buccanet.android.ui.theme.SectionTitle
-import chat.buccanet.android.ui.theme.Spacing
-import kotlinx.coroutines.launch
-import uniffi.buccanet_ffi.NotificationLevel
+import uniffi.buccanet_ffi.NotificationDefaults
 import uniffi.buccanet_ffi.RoomInfo
 
-/** The resource id of each choice's words, in the order the sheet lists them. */
-private val LEVELS: List<Pair<NotificationLevel, Int>> = listOf(
-    NotificationLevel.EVERY to R.string.members_notifications_every,
-    NotificationLevel.TEN_MINUTES to R.string.members_notifications_ten_minutes,
-    NotificationLevel.HOURLY to R.string.members_notifications_hourly,
-    NotificationLevel.MENTIONS to R.string.members_notifications_mentions,
-    NotificationLevel.OFF to R.string.members_notifications_off,
-)
-
-/** How often the room notifies this phone, closed app included; the relay keeps to it for each wake. */
+/**
+ * How often the room notifies this phone, closed app included; the relay keeps to it for each wake. A room follows the
+ * default for direct chats or for groups until the person chooses for it, and Default brings it back. Android's own
+ * block shows first, since no choice here can lift it.
+ */
 @Composable
 fun RoomNotifications(session: Session, room: RoomInfo) {
-    val scope = rememberCoroutineScope()
+    val defaults by produceState<NotificationDefaults?>(null, room.notificationsChosen) {
+        value = runCatching { session.push.defaults() }.getOrNull()
+    }
     Column(Modifier.fillMaxWidth()) {
         SectionTitle(stringResource(R.string.members_notifications_title))
-        Column(Modifier.selectableGroup()) {
-            LEVELS.forEach { (level, label) ->
-                val choose = {
-                    scope.launch {
-                        runCatching { session.push.setRoomNotifications(room.roomId, level) }
-                            .onFailure { session.fail(it) }
-                    }
-                    Unit
-                }
-                val tag = "notifications-${level.name.lowercase()}"
-                LevelRow(label, selected = room.notifications == level, onSelect = choose, tag = tag)
+        SystemBlockNotice()
+        defaults?.let { known ->
+            val level = if (room.peer != null) known.direct else known.groups
+            val words = stringResource(R.string.notify_default, stringResource(levelWords(level)))
+            ChoiceRow(words, !room.notificationsChosen, "notifications-default") {
+                session.launch { runCatching { session.push.useDefault(room.roomId) }.onFailure(session::fail) }
             }
         }
-    }
-}
-
-@Composable
-private fun LevelRow(@StringRes label: Int, selected: Boolean, onSelect: () -> Unit, tag: String) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .selectable(selected = selected, role = Role.RadioButton, onClick = onSelect)
-            .padding(horizontal = Spacing.L, vertical = Spacing.XS)
-            .testTag(tag),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.S),
-    ) {
-        RadioButton(selected = selected, onClick = null)
-        Text(stringResource(label), style = MaterialTheme.typography.bodyLarge)
+        LevelChoices(room.notifications.takeIf { room.notificationsChosen }, "notifications") { level ->
+            session.launch {
+                runCatching { session.push.setRoomNotifications(room.roomId, level) }.onFailure(session::fail)
+            }
+        }
     }
 }

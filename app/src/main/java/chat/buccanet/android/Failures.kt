@@ -21,6 +21,9 @@ const val ALREADY_MEMBER = "already_member"
 /** No card waits under the friend name because it was claimed already, it expired, or it was mistyped. */
 const val HANDLE_UNKNOWN = "handle_unknown"
 
+/** The device was made admin a moment ago and is still making its admin key. */
+const val ADMIN_PENDING = "admin_pending"
+
 /** Returns the stable code of a core failure, or null for a failure that carries none. */
 fun Throwable.failureCode(): String? = (this as? BuccanetException.Failed)?.code
 
@@ -36,5 +39,6 @@ fun failureText(error: Throwable): Int = when (error.failureCode()) {
     RATE_LIMITED -> R.string.failure_rate_limited
     ALREADY_MEMBER -> R.string.failure_already_member
     HANDLE_UNKNOWN -> R.string.failure_handle_unknown
+    ADMIN_PENDING -> R.string.failure_admin_pending
     else -> R.string.failure_generic
 }

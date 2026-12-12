@@ -56,6 +56,7 @@ import java.time.ZoneId
 import uniffi.buccanet_ffi.DeviceKind
 import uniffi.buccanet_ffi.PendingJoin
 import uniffi.buccanet_ffi.RoomInfo
+import uniffi.buccanet_ffi.SharedKind
 
 private val RowAvatar = 52.dp
 private val MarkSize = 18.dp
@@ -75,6 +76,9 @@ class RoomListPosition {
 
     /** What the person types in the search field over the list. */
     val query = TextFieldState()
+
+    /** The kind of message a search keeps to, chosen under the field; none searches everything. */
+    var kind by mutableStateOf<SharedKind?>(null)
 }
 
 /**

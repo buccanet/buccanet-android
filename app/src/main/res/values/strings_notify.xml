@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notify_title">Notifications</string>
+    <string name="notify_open_body">Direct chats, groups and reactions</string>
+    <string name="notify_direct">Direct chats</string>
+    <string name="notify_groups">Groups</string>
+    <string name="notify_reactions">Reactions</string>
+    <string name="notify_reactions_body">A reaction to one of your messages notifies you. Rooms set to mentions only or off never notify a reaction.</string>
+    <string name="notify_rooms_first">A room\'s own choice in its details goes before these.</string>
+    <string name="notify_default">Default (%1$s)</string>
+    <string name="notify_blocked_app">Android blocks Buccanet\'s notifications, so none show whatever you choose here.</string>
+    <string name="notify_blocked_messages">Android blocks Buccanet\'s message notifications, so messages show none whatever you choose here.</string>
+    <string name="notify_open_android_settings">Open Android settings</string>
+</resources>

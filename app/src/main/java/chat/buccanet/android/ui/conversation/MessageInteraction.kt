@@ -31,6 +31,7 @@ sealed interface MessageSheet {
     class Member(val deviceId: String) : MessageSheet
     class PollVoters(val message: ChatMessage) : MessageSheet
     class EditEvent(val message: ChatMessage) : MessageSheet
+    class EditPoll(val message: ChatMessage) : MessageSheet
 }
 
 /**
@@ -181,7 +182,8 @@ class MessageInteraction(
 
             MessageAction.UNPIN -> scope.launch { changes.pin(message, null) }
 
-            MessageAction.EDIT -> composition.startEdit(message)
+            MessageAction.EDIT ->
+                if (message.poll != null) sheet = MessageSheet.EditPoll(message) else composition.startEdit(message)
 
             MessageAction.INFO -> sheet = MessageSheet.Info(message)
 

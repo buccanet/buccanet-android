@@ -11,6 +11,9 @@ import uniffi.buccanet_ffi.RsvpAnswer
 import uniffi.buccanet_ffi.SettingsEdit
 import uniffi.buccanet_ffi.SharedKind
 
+/** A poll as the person wrote it: its question, its options, whether several answers count, and how long it stays open. */
+data class PollDraft(val question: String, val options: List<String>, val multiple: Boolean, val openForMs: Long?)
+
 /** The most members a room made on this phone takes. */
 private const val ROOM_MAX_MEMBERS = 32u
 
@@ -22,8 +25,15 @@ private const val ROOM_MAX_MEMBERS = 32u
 class Gatherings internal constructor(private val session: Session) {
     private val conversations get() = session.conversations
 
-    suspend fun poll(roomId: String, question: String, options: List<String>, multiple: Boolean) =
-        sent { it.queuePoll(roomId, question, options, multiple) }
+    /** Sends a poll; one with a time to stay open closes by itself that long from now. */
+    suspend fun poll(roomId: String, draft: PollDraft) {
+        val closesAt = draft.openForMs?.let { (System.currentTimeMillis() + it).toULong() }
+        sent { it.queuePollClosing(roomId, draft.question, draft.options, draft.multiple, closesAt) }
+    }
+
+    /** Gives a poll of the person a new question within the edit window; its answers stay. */
+    suspend fun editPoll(message: ChatMessage, question: String) =
+        changed { it.editPoll(message.roomId, message.id, question) }
 
     /** The person's choices in a poll, by option index; an empty list takes the answer back. */
     suspend fun vote(message: ChatMessage, choices: List<Int>) =

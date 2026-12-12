@@ -39,6 +39,7 @@
     <string name="search_contacts">Contacts</string>
     <string name="search_messages">Messages</string>
     <string name="search_nothing">Nothing matches “%1$s”.</string>
+    <string name="search_kind_nothing">Nothing of this kind yet.</string>
 
     <string name="lock_prompt_title">Unlock this chat</string>
     <string name="lock_prompt_body">Use your fingerprint, face or screen lock.</string>

@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.update
 import uniffi.buccanet_ffi.BuccanetClient
 import uniffi.buccanet_ffi.SearchHit
 import uniffi.buccanet_ffi.SearchResults
+import uniffi.buccanet_ffi.SharedKind
 
 /**
  * How the person organizes rooms and finds messages: pinned, archived, marked unread and locked rooms, lists, and
@@ -63,6 +64,12 @@ class Organizer internal constructor(private val session: Session) {
     suspend fun search(query: String): SearchResults? {
         val instance = session.client ?: return null
         return runCatching { session.core { instance.search(query) } }.getOrNull()
+    }
+
+    /** The messages of one kind matching [query], newest first; an empty query lists every message of that kind. */
+    suspend fun searchKind(query: String, kind: SharedKind): List<SearchHit> {
+        val instance = session.client ?: return emptyList()
+        return runCatching { session.core { instance.searchKind(query, kind) } }.getOrDefault(emptyList())
     }
 
     /** The matches of one room, oldest first. */

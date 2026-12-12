@@ -124,8 +124,8 @@ private fun ChoiceWords(words: String, selected: Boolean, enabled: Boolean, tag:
     }
 }
 
-/** The kinds of things a room's details gather, with their words. */
-private val SharedTabs = listOf(
+/** The kinds of things a room's details gather and a search keeps to, with their words. */
+val SharedKindWords = listOf(
     SharedKind.MEDIA to R.string.info_shared_media,
     SharedKind.FILES to R.string.info_shared_files,
     SharedKind.VOICE to R.string.info_shared_voice,
@@ -146,7 +146,7 @@ fun SharedSection(session: Session, roomId: String, onMessage: (String) -> Unit)
             Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = Spacing.L),
             horizontalArrangement = Arrangement.spacedBy(Spacing.S),
         ) {
-            SharedTabs.forEach { (tab, words) ->
+            SharedKindWords.forEach { (tab, words) ->
                 FilterChip(
                     kind == tab,
                     { kind = tab },

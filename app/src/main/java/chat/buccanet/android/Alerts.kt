@@ -144,7 +144,9 @@ class Alerts(private val context: Context) {
         /** The extra that names the room a notification opens or answers. */
         const val ROOM = "chat.buccanet.android.room"
         private const val JOINS = "joins"
-        private const val MESSAGES = "messages"
+
+        /** The channel of message notifications, which the person can turn off in Android's settings. */
+        const val MESSAGES = "messages"
         private const val JOIN_ID = 1
         private const val MESSAGE_ID = 2
     }

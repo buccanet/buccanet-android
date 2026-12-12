@@ -6,5 +6,6 @@
     <string name="failure_rate_limited">Trop de tentatives pour le moment. Réessayez un peu plus tard.</string>
     <string name="failure_already_member">Vous êtes déjà dans ce salon.</string>
     <string name="failure_handle_unknown">Ce nom a déjà servi, a expiré ou comporte une faute de frappe. Demandez-en un nouveau à votre ami : un nom ne sert qu\'une fois, pendant 10 minutes.</string>
+    <string name="failure_admin_pending">Votre rôle d\'administrateur est en cours de mise en place. Réessayez dans un instant.</string>
     <string name="failure_generic">Cela n\'a pas fonctionné. Réessayez.</string>
 </resources>

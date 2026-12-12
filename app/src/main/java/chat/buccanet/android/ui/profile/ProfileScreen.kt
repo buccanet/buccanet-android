@@ -1,5 +1,6 @@
 package chat.buccanet.android.ui.profile
 
+import androidx.annotation.StringRes
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
@@ -46,11 +47,11 @@ private val IdentityAvatarSize = 128.dp
 
 /**
  * Shows this person's photo and name, then this device. Choose photo opens the system photo picker, Remove photo takes
- * it away, Privacy opens what the person shares, Delete this device deletes the device, and the Terms of Use and the
+ * it away, Notifications and Privacy open their settings, Delete this device deletes the device, and the Terms of Use and the
  * Privacy Policy open in the browser.
  */
 @Composable
-fun ProfileScreen(session: Session, onBack: () -> Unit, onPrivacy: () -> Unit) {
+fun ProfileScreen(session: Session, onBack: () -> Unit, routes: ProfileRoutes) {
     val state by session.state.collectAsState()
     val editor = rememberPhotoEditor(session)
     val picker = rememberLauncherForActivityResult(PickVisualMedia()) { picked -> picked?.let(editor::choose) }
@@ -76,7 +77,8 @@ fun ProfileScreen(session: Session, onBack: () -> Unit, onPrivacy: () -> Unit) {
                     Text(stringResource(R.string.profile_remove_photo))
                 }
             }
-            PrivacyRow(onPrivacy)
+            SettingsRow(R.string.notify_title, R.string.notify_open_body, "open-notifications", routes.onNotifications)
+            SettingsRow(R.string.privacy_title, R.string.privacy_open_body, "open-privacy", routes.onPrivacy)
             DeleteDeviceSection(session)
             LegalLinks(Modifier.padding(top = Spacing.S))
         }
@@ -111,15 +113,18 @@ private fun ProfileBar(onBack: () -> Unit) {
     )
 }
 
-/** The way to the privacy screen, with what it holds. */
+/** The screens the profile leads to. */
+class ProfileRoutes(val onNotifications: () -> Unit, val onPrivacy: () -> Unit)
+
+/** The way to one settings screen, with what it holds. */
 @Composable
-private fun PrivacyRow(onPrivacy: () -> Unit) {
+private fun SettingsRow(@StringRes title: Int, @StringRes body: Int, tag: String, onOpen: () -> Unit) {
     Column(
-        Modifier.fillMaxWidth().clickable(onClick = onPrivacy).padding(vertical = Spacing.S).testTag("open-privacy"),
+        Modifier.fillMaxWidth().clickable(onClick = onOpen).padding(vertical = Spacing.S).testTag(tag),
     ) {
-        Text(stringResource(R.string.privacy_title), style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(title), style = MaterialTheme.typography.titleMedium)
         Text(
-            stringResource(R.string.privacy_open_body),
+            stringResource(body),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

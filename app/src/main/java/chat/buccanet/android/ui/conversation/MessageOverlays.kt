@@ -20,6 +20,7 @@ import chat.buccanet.android.R
 import chat.buccanet.android.Session
 import chat.buccanet.android.ui.gatherings.EventComposer
 import chat.buccanet.android.ui.gatherings.PollDetails
+import chat.buccanet.android.ui.gatherings.PollQuestionDialog
 import chat.buccanet.android.ui.localTime
 import chat.buccanet.android.ui.report.ReportTarget
 import kotlinx.coroutines.CoroutineScope
@@ -91,6 +92,11 @@ private fun MessageSheetHost(session: Session, interaction: MessageInteraction, 
         is MessageSheet.SelectText -> SelectTextDialog(sheet.text, close)
 
         is MessageSheet.PollVoters -> sheet.message.poll?.let { PollDetails(it, close) }
+
+        is MessageSheet.EditPoll -> PollQuestionDialog(sheet.message.poll?.question.orEmpty(), onSave = { question ->
+            close()
+            session.launch { session.gatherings.editPoll(sheet.message, question) }
+        }, onDismiss = close)
 
         is MessageSheet.EditEvent -> EventComposer(sheet.message.event?.info, onSend = { info ->
             close()

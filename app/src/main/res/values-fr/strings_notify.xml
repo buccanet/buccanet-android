@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notify_title">Notifications</string>
+    <string name="notify_open_body">Discussions directes, groupes et réactions</string>
+    <string name="notify_direct">Discussions directes</string>
+    <string name="notify_groups">Groupes</string>
+    <string name="notify_reactions">Réactions</string>
+    <string name="notify_reactions_body">Une réaction à l\'un de vos messages vous notifie. Les salons réglés sur mentions seulement ou désactivés ne notifient jamais une réaction.</string>
+    <string name="notify_rooms_first">Le choix propre à un salon, dans ses détails, passe avant ces réglages.</string>
+    <string name="notify_default">Par défaut (%1$s)</string>
+    <string name="notify_blocked_app">Android bloque les notifications de Buccanet, si bien qu\'aucune ne s\'affiche, quel que soit votre choix ici.</string>
+    <string name="notify_blocked_messages">Android bloque les notifications de messages de Buccanet, si bien qu\'aucun message ne s\'affiche, quel que soit votre choix ici.</string>
+    <string name="notify_open_android_settings">Ouvrir les réglages d\'Android</string>
+</resources>

@@ -6,5 +6,6 @@
     <string name="failure_rate_limited">Too many tries for now. Try again in a while.</string>
     <string name="failure_already_member">You\'re already in this room.</string>
     <string name="failure_handle_unknown">That name was used, expired or mistyped. Ask your friend for a new one: a name works once, for 10 minutes.</string>
+    <string name="failure_admin_pending">Your admin role is being set up. Try again in a moment.</string>
     <string name="failure_generic">That didn\'t work. Try again.</string>
 </resources>
