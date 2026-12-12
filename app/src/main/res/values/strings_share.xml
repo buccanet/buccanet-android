@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="contact_share_title">Share a contact</string>
+    <string name="chats_choose_room">Choose a chat to read it here.</string>
+    <string name="contact_card_add">Add</string>
+    <string name="contact_card_message">Message</string>
+    <string name="stranger_title">Not in your contacts</string>
+    <string name="stranger_body">%1$s is not in your contacts. Check who they are before you share anything personal.</string>
+    <string name="stranger_add">Add to contacts</string>
+    <string name="a11y_you">You</string>
+    <string name="a11y_read">Read</string>
+    <string name="a11y_delivered">Delivered</string>
+    <string name="a11y_sent">Sent</string>
+    <string name="a11y_see_reactions">See the reactions</string>
+    <plurals name="a11y_reaction">
+        <item quantity="one">%1$s reaction from %2$d person</item>
+        <item quantity="other">%1$s reaction from %2$d people</item>
+    </plurals>
+</resources>

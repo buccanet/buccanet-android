@@ -72,6 +72,7 @@ fun Conversation(session: Session, roomId: String, onBack: () -> Unit) {
         LocalMediaFiles provides session.media,
         LocalVoicePlayer provides session.voice,
         LocalRoomLook provides look,
+        LocalKnownPeople provides knownPeople(state, room),
     ) { OpenRoom(session, state, room, onBack) }
 }
 
@@ -91,8 +92,10 @@ private fun OpenRoom(session: Session, state: SessionState, room: RoomInfo, onBa
     LaunchedEffect(roomId, room.lastSeq) { session.markRead(roomId) }
     QueueNextVoice(session, timeline)
     val title = room.displayName(state.contacts) ?: stringResource(R.string.conversation_untitled)
-    val live = liveMembers(room, state.activity[roomId].orEmpty())
-    val look = HeaderLook(title, headerActions(room, screen.invites, onBack, onOverlay = { screen.overlay = it }), live)
+    val activity = state.activity[roomId].orEmpty()
+    val live = liveMembers(room, activity)
+    val actions = headerActions(room, screen.invites, onBack, onOverlay = { screen.overlay = it })
+    val look = HeaderLook(title, actions, live, online = peerOnline(room, activity))
     val view = conversationView(session, roomId, state.myName, screen.interaction)
     // The composer is the bottom bar, so a notice shows above it and the keyboard lifts both.
     Scaffold(
@@ -142,7 +145,12 @@ private fun RoomBottom(session: Session, room: RoomInfo, screen: RoomScreen, pro
 }
 
 /** What the header shows: the room's title, what its controls open, and who is busy. */
-private class HeaderLook(val title: String, val actions: HeaderActions, val live: List<LiveMember>)
+private class HeaderLook(
+    val title: String,
+    val actions: HeaderActions,
+    val live: List<LiveMember>,
+    val online: Boolean = false,
+)
 
 /** The header and the pinned messages, or the bar of a selection while messages are selected. */
 @Composable
@@ -152,8 +160,9 @@ private fun ConversationTop(session: Session, room: RoomInfo, look: HeaderLook, 
         return
     }
     Column {
-        ConversationHeader(room, look.title, headerLine(session, room, look.live), look.actions)
+        ConversationHeader(room, look.title, headerLine(session, room, look.live, look.online), look.actions)
         Pins(session, room)
+        StrangerBanner(session, room)
         val state by session.state.collectAsState()
         VoiceBar(
             session,
@@ -270,3 +279,8 @@ private val CardFade = Spacing.XL
 /** The Terminal prompt's `me@room`, each side kept short; the composer adds the `›`. */
 private fun prompt(myName: String, roomTitle: String): String =
     "${handle(myName).take(12)}@${handle(roomTitle).take(14)}"
+
+/** The person ids a contact card need not offer to add: the person's contacts and the person themself. */
+private fun knownPeople(state: SessionState, room: RoomInfo): Set<String> =
+    state.contacts.filterNot { it.blocked }.map { it.personId }.toSet() +
+        room.members.filter { it.own }.mapNotNull { it.personId }

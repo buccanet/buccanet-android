@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="contact_share_title">Partager un contact</string>
+    <string name="chats_choose_room">Choisissez une discussion pour la lire ici.</string>
+    <string name="contact_card_add">Ajouter</string>
+    <string name="contact_card_message">Écrire</string>
+    <string name="stranger_title">Pas dans vos contacts</string>
+    <string name="stranger_body">%1$s ne fait pas partie de vos contacts. Vérifiez de qui il s\'agit avant de partager quoi que ce soit de personnel.</string>
+    <string name="stranger_add">Ajouter aux contacts</string>
+    <string name="a11y_you">Vous</string>
+    <string name="a11y_read">Lu</string>
+    <string name="a11y_delivered">Distribué</string>
+    <string name="a11y_sent">Envoyé</string>
+    <string name="a11y_see_reactions">Voir les réactions</string>
+    <plurals name="a11y_reaction">
+        <item quantity="one">Réaction %1$s de %2$d personne</item>
+        <item quantity="other">Réaction %1$s de %2$d personnes</item>
+    </plurals>
+</resources>

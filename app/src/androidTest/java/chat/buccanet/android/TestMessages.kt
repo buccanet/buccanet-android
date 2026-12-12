@@ -35,6 +35,8 @@ fun testMessage(id: String, seq: ULong, own: Boolean = false, text: String = id)
     event = null,
     system = null,
     expiresAtMs = null,
+    largeEmoji = 0u,
+    contact = null,
     linkPreview = null,
     unsupported = false,
 )
@@ -60,4 +62,6 @@ open class RecordingHandlers : MessageHandlers {
     override fun onRsvp(message: ChatMessage, answer: uniffi.buccanet_ffi.RsvpAnswer) = Unit
     override fun onEditEvent(message: ChatMessage) = Unit
     override fun onCancelEvent(message: ChatMessage) = Unit
+    override fun onAddShared(message: ChatMessage) = Unit
+    override fun onMessagePerson(personId: String) = Unit
 }

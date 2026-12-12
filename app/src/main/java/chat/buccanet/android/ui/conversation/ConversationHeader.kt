@@ -69,13 +69,23 @@ class HeaderLine(val text: String, val status: Boolean)
  * first while it is down, since the person waits on it.
  */
 @Composable
-fun headerLine(session: Session, room: RoomInfo, live: List<LiveMember>): HeaderLine {
+fun headerLine(session: Session, room: RoomInfo, live: List<LiveMember>, online: Boolean): HeaderLine {
     connectionLine(session)?.let { return HeaderLine(it, status = true) }
-    val typing = live.filterNot { it.working }.map { it.name }
+    live.firstOrNull { it.recording }?.let {
+        return HeaderLine(presetCase(stringResource(R.string.conversation_recording, it.name)), status = true)
+    }
+    val typing = live.filterNot { it.working || it.recording }.map { it.name }
     val text = when (typing.size) {
-        0 -> return HeaderLine(memberNames(room), status = false)
+        0 -> return if (online) {
+            HeaderLine(presetCase(stringResource(R.string.conversation_online)), status = true)
+        } else {
+            HeaderLine(memberNames(room), status = false)
+        }
+
         1 -> stringResource(R.string.conversation_typing_one, typing[0])
+
         2 -> stringResource(R.string.conversation_typing_two, typing[0], typing[1])
+
         else -> pluralStringResource(R.plurals.conversation_typing_many, typing.size, typing.size)
     }
     return HeaderLine(presetCase(text), status = true)
@@ -112,8 +122,8 @@ fun ConversationHeader(room: RoomInfo, title: String, line: HeaderLine, actions:
                     Modifier.align(Alignment.TopCenter).padding(horizontal = SideSlot)
                         .clickable(
                             role = Role.Button,
-                            onClickLabel = stringResource(R.string.conversation_show_members),
-                            onClick = actions.onMembers,
+                            onClickLabel = stringResource(R.string.room_info),
+                            onClick = actions.onInfo,
                         )
                         .padding(horizontal = Spacing.XS, vertical = Spacing.XXS),
                 )

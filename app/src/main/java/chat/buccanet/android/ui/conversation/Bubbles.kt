@@ -1,5 +1,6 @@
 package chat.buccanet.android.ui.conversation
 
+import chat.buccanet.android.ui.tintFor
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -76,7 +77,7 @@ fun EverydayMessage(row: MessageRow, author: Face, time: String, cap: Dp, view: 
         if (row.firstInRun) Avatar(author, AvatarSize) else Spacer(Modifier.width(AvatarSize))
         Spacer(Modifier.width(AvatarGap))
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-            if (row.firstInRun) AuthorLine(message.authorName, agent)
+            if (row.firstInRun) AuthorLine(message.authorName, agent, message.senderDeviceId)
             val accents = Buccanet.accents
             val colors = MaterialTheme.colorScheme
             val ink = BubbleInk(colors.onSurface, colors.onSurfaceVariant, colors.primary, view.theirs)
@@ -129,8 +130,8 @@ private fun Bubble(color: Color, shape: RoundedCornerShape, cap: Dp, content: @C
 }
 
 @Composable
-private fun AuthorLine(name: String, agent: Boolean) {
-    val color = if (agent) Buccanet.accents.agentInk else MaterialTheme.colorScheme.onSurface
+private fun AuthorLine(name: String, agent: Boolean, deviceId: String) {
+    val color = if (agent) Buccanet.accents.agentInk else tintFor(deviceId).ink
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
         Text(name, style = MaterialTheme.typography.titleSmall, color = color, maxLines = 1)
         if (agent) AiLabel()

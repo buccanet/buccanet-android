@@ -1,5 +1,13 @@
 package chat.buccanet.android.ui
 
+import chat.buccanet.android.SessionState
+import androidx.compose.ui.unit.dp
+import androidx.compose.material3.VerticalDivider
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Box
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
@@ -192,13 +200,7 @@ private fun Chats(session: Session) {
     var over by rememberSaveable { mutableStateOf<Over?>(null) }
     var tab by rememberSaveable { mutableStateOf(HomeTab.CHATS) }
     val rooms = remember { RoomListPosition() }
-    LaunchedEffect(state.requestedRoom, state.rooms) {
-        val wanted = state.requestedRoom ?: return@LaunchedEffect
-        if (state.rooms.any { it.roomId == wanted }) {
-            selected = wanted
-            session.requestTaken()
-        }
-    }
+    TakeRequestedRoom(session, state) { selected = it }
     val room = selected
     DisposableEffect(room) {
         session.onScreen = room
@@ -212,32 +214,87 @@ private fun Chats(session: Session) {
         session.show(roomId, messageId)
         open(roomId)
     }
-    when {
-        room != null -> {
-            BackHandler { selected = null }
-            Conversation(session, room, onBack = { selected = null })
-        }
+    val home = @Composable {
+        Home(session, homeRoutes(session, rooms, open, openAt) { over = it }, tab, onTab = { tab = it })
+    }
+    val conversation = @Composable { roomId: String ->
+        BackHandler { selected = null }
+        Conversation(session, roomId, onBack = { selected = null })
+    }
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val wide = maxWidth >= WIDE_WINDOW
+        when {
+            over != null -> {
+                BackHandler { over = over?.parent }
+                OverScreen(session, over, onOver = { over = it }, open, openAt)
+            }
 
-        over != null -> {
-            BackHandler { over = over?.parent }
-            OverScreen(session, over, onOver = { over = it }, open, openAt)
-        }
+            wide -> TwoPanes(home, room?.let { { conversation(it) } })
 
-        else -> {
-            val routes = HomeRoutes(
-                onOpen = open,
-                onProfile = { over = Over.PROFILE },
-                onAddFriend = { over = Over.ADD_FRIEND },
-                onStarred = { over = Over.STARRED },
-                onArchive = { over = Over.ARCHIVED },
-                onNewGroup = { over = Over.NEW_GROUP },
-                onMessage = openAt,
-                onContact = { contact ->
-                    session.launch { session.people.openDirect(contact.personId)?.roomId?.let(open) }
-                },
-                rooms = rooms,
-            )
-            Home(session, routes, tab, onTab = { tab = it })
+            room != null -> conversation(room)
+
+            else -> home()
         }
     }
 }
+
+/** The narrowest window that shows the rooms and the open room side by side, as tablets and open foldables give. */
+private val WIDE_WINDOW = 600.dp
+
+/** The width of the rooms beside an open room. */
+private val LIST_PANE = 360.dp
+
+/** The rooms on the start side and the open room beside them, or a word to choose one while none is open. */
+@Composable
+private fun TwoPanes(list: @Composable () -> Unit, conversation: (@Composable () -> Unit)?) {
+    Row(Modifier.fillMaxSize().testTag("two-panes")) {
+        Box(Modifier.width(LIST_PANE).fillMaxHeight()) { list() }
+        VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        Box(Modifier.weight(1f).fillMaxHeight()) {
+            if (conversation != null) {
+                conversation()
+            } else {
+                Text(
+                    stringResource(R.string.chats_choose_room),
+                    Modifier.align(Alignment.Center).padding(Spacing.XL),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
+            }
+        }
+    }
+}
+
+/** Opens a room the app was asked to show, such as from a notification, once the room list holds it. */
+@Composable
+private fun TakeRequestedRoom(session: Session, state: SessionState, onRoom: (String) -> Unit) {
+    LaunchedEffect(state.requestedRoom, state.rooms) {
+        val wanted = state.requestedRoom ?: return@LaunchedEffect
+        if (state.rooms.any { it.roomId == wanted }) {
+            onRoom(wanted)
+            session.requestTaken()
+        }
+    }
+}
+
+/** Where the room list leads: rooms, the screens over it and the direct chat with a contact. */
+private fun homeRoutes(
+    session: Session,
+    rooms: RoomListPosition,
+    open: (String) -> Unit,
+    openAt: (String, String) -> Unit,
+    onOver: (Over) -> Unit,
+) = HomeRoutes(
+    onOpen = open,
+    onProfile = { onOver(Over.PROFILE) },
+    onAddFriend = { onOver(Over.ADD_FRIEND) },
+    onStarred = { onOver(Over.STARRED) },
+    onArchive = { onOver(Over.ARCHIVED) },
+    onNewGroup = { onOver(Over.NEW_GROUP) },
+    onMessage = openAt,
+    onContact = { contact ->
+        session.launch { session.people.openDirect(contact.personId)?.roomId?.let(open) }
+    },
+    rooms = rooms,
+)

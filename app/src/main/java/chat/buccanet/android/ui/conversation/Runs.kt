@@ -54,6 +54,8 @@ data class LiveMember(
     val photo: String?,
     val working: Boolean,
     val step: String? = null,
+    /** Recording a voice message, which the header says apart from typing. */
+    val recording: Boolean = false,
 )
 
 fun LiveMember.face() = Face(name, kind, deviceId, photo)
@@ -62,15 +64,26 @@ fun LiveMember.face() = Face(name, kind, deviceId, photo)
 fun ChatMessage.authorFace(members: Map<String, MemberInfo>) =
     Face(authorName, authorKind, senderDeviceId, members[senderDeviceId]?.photo)
 
-/** The other members busy now, agents at work and people typing, none of the person's own devices. */
+/**
+ * The other members busy now, agents at work and people typing or recording a voice message, none of the person's own
+ * devices.
+ */
 fun liveMembers(room: RoomInfo, activity: List<Activity>): List<LiveMember> {
     val others = room.members.filterNot { it.own }.associateBy { it.deviceId }
-    return activity.filter { it.presence == Presence.WORKING || it.typing }.mapNotNull { busy ->
+    return activity.filter { it.presence == Presence.WORKING || it.typing || it.recording }.mapNotNull { busy ->
         others[busy.deviceId]?.let { member ->
             val working = busy.presence == Presence.WORKING
-            LiveMember(member.deviceId, member.name, member.kind, member.photo, working, busy.step.takeIf { working })
+            val step = busy.step.takeIf { working }
+            LiveMember(member.deviceId, member.name, member.kind, member.photo, working, step, busy.recording)
         }
     }
+}
+
+/** Whether the other person of a direct chat shares that it is online now; the core lets old presence expire. */
+fun peerOnline(room: RoomInfo, activity: List<Activity>): Boolean {
+    val peer = room.peer ?: return false
+    val devices = room.members.filter { !it.own && (it.personId == peer || it.deviceId == peer) }.map { it.deviceId }
+    return activity.any { it.deviceId in devices && it.presence == Presence.ONLINE }
 }
 
 /**

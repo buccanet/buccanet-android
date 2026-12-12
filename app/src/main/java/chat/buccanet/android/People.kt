@@ -126,6 +126,22 @@ class People internal constructor(private val session: Session) {
         return session.core { instance.contactLink() }
     }
 
+    /** Sends a contact of the person into a room as a card: the person id, name and kind, nothing more. */
+    suspend fun shareContact(roomId: String, personId: String) {
+        val instance = session.client ?: return
+        runCatching { session.core { instance.queueContact(roomId, personId) } }
+            .onSuccess { session.conversations.sent(it) }
+            .onFailure(session::fail)
+    }
+
+    /** Adds the person a contact card shared; the contacts follow. */
+    suspend fun addShared(roomId: String, messageId: String) {
+        val instance = session.client ?: return
+        runCatching { session.core { instance.addSharedContact(roomId, messageId) } }
+            .onSuccess { contacts -> state.update { it.copy(contacts = contacts) } }
+            .onFailure(session::fail)
+    }
+
     /** The direct chat with a person: the one this device has, or a new one whose invitation waits in their mailbox. */
     suspend fun openDirect(personId: String): RoomInfo? {
         val instance = session.client ?: return null

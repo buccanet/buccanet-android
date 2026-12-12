@@ -10,8 +10,8 @@ import uniffi.buccanet_ffi.AttachmentDraft
 import uniffi.buccanet_ffi.AttachmentView
 import uniffi.buccanet_ffi.ChatMessage
 
-/** Decoded thumbnails and pictures kept in memory, by attachment id and size. */
-private const val CACHED_PICTURES = 48
+/** The share of the app's memory the decoded pictures and thumbnails may take before the least used go. */
+private const val PICTURE_MEMORY_SHARE = 8
 
 /** The folder of cacheDir where attachments are written as files for the players, the viewer and sharing. */
 private const val OPEN_DIR = "open"
@@ -22,7 +22,11 @@ private const val OPEN_DIR = "open"
  * player or another app needs one.
  */
 class MediaFiles internal constructor(private val session: Session) {
-    private val pictures = LruCache<String, Bitmap>(CACHED_PICTURES)
+    private val pictures = object : LruCache<String, Bitmap>(
+        (Runtime.getRuntime().maxMemory() / PICTURE_MEMORY_SHARE).toInt(),
+    ) {
+        override fun sizeOf(key: String, value: Bitmap) = value.byteCount
+    }
 
     /** Sends prepared attachments as one message with [caption], answering [replyTo] when it names a message. */
     suspend fun send(

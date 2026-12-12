@@ -1,5 +1,6 @@
 package chat.buccanet.android.ui.conversation
 
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -71,8 +72,23 @@ fun ColumnScope.BubbleBody(message: ChatMessage, time: String, tick: Tick?, ink:
         return
     }
     val text = rememberMessageText(message.text, message.unreadable, ink.look, message.mentionsAll)
-    TextWithMeta(text, ink.text, message.unreadable, meta = foot)
+    TextWithMeta(text, ink.text, message.unreadable, style = emojiStyle(message.largeEmoji.toInt()), meta = foot)
     if (message.unsupported) UnsupportedNote(ink.meta)
+}
+
+/**
+ * The size of a message's text: one to three emoji alone, as the core counts them so every app agrees, show larger
+ * the fewer they are; any other text keeps the body size.
+ */
+@Composable
+private fun emojiStyle(largeEmoji: Int): TextStyle {
+    val type = MaterialTheme.typography
+    return when (largeEmoji) {
+        1 -> type.displayMedium
+        2 -> type.displaySmall
+        3 -> type.headlineLarge
+        else -> type.bodyLarge
+    }
 }
 
 @Composable

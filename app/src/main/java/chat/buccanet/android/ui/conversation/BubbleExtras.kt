@@ -15,8 +15,8 @@ import uniffi.buccanet_ffi.ChatMessage
 val LocalVoicePlayer = staticCompositionLocalOf<VoicePlayer?> { null }
 
 /**
- * What a bubble carries besides its text and pictures: voice messages, a poll or an event. The author of a poll may
- * close it, and the author of an event may edit or cancel it.
+ * What a bubble carries besides its text and pictures: voice messages, a poll, an event or a contact card. The author
+ * of a poll may close it, and the author of an event may edit or cancel it.
  */
 @Composable
 fun MessageExtras(message: ChatMessage, ink: BubbleInk, handlers: MessageHandlers) {
@@ -41,4 +41,5 @@ fun MessageExtras(message: ChatMessage, ink: BubbleInk, handlers: MessageHandler
         )
         EventBubble(event, ink.text, ink.accent, actions)
     }
+    SharedContactCard(message, ink, handlers)
 }

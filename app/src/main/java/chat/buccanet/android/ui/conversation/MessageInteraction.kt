@@ -149,6 +149,18 @@ class MessageInteraction(
         scope.launch { session.gatherings.updateEvent(message, info.copy(cancelled = true)) }
     }
 
+    override fun onAddShared(message: ChatMessage) {
+        scope.launch { session.people.addShared(message.roomId, message.id) }
+    }
+
+    override fun onMessagePerson(personId: String) {
+        scope.launch {
+            runCatching { session.people.openDirect(personId) }
+                .onSuccess { room -> room?.let { session.show(it.roomId) } }
+                .onFailure(session::fail)
+        }
+    }
+
     /** The picture the viewer opens on. */
     var viewing by mutableStateOf<Pair<ChatMessage, AttachmentView>?>(null)
 

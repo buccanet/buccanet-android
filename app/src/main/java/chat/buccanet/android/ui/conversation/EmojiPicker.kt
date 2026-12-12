@@ -1,5 +1,6 @@
 package chat.buccanet.android.ui.conversation
 
+import androidx.compose.ui.platform.LocalContext
 import android.graphics.Paint
 import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
@@ -72,13 +73,24 @@ suspend fun loadEmoji(): List<EmojiCategory> = withContext(Dispatchers.Default) 
 }
 
 /**
- * Every emoji the phone draws, by category, with a search by name. Choosing one reacts and closes the sheet; closing
- * it without a choice reacts with nothing.
+ * Every emoji the phone draws, by category, with a search by name, and first the ones the person chose most and
+ * latest. Choosing one reacts and closes the sheet; closing it without a choice reacts with nothing.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EmojiPicker(onPick: (String) -> Unit, onDismiss: () -> Unit) {
-    val catalogue by produceState(emptyList<EmojiCategory>()) { value = loadEmoji() }
+    val context = LocalContext.current
+    val recent = remember { RecentEmoji(context.applicationContext) }
+    val catalogue by produceState(emptyList<EmojiCategory>()) {
+        val all = loadEmoji()
+        val chosen =
+            recent.top().map { glyph -> all.flatMap { it.emoji }.firstOrNull { it.glyph == glyph } ?: Emoji(glyph, "") }
+        value = if (chosen.isEmpty()) all else listOf(EmojiCategory(R.string.emoji_recent, chosen)) + all
+    }
+    val pick = { glyph: String ->
+        recent.used(glyph)
+        onPick(glyph)
+    }
     val query = rememberTextFieldState()
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -94,7 +106,7 @@ fun EmojiPicker(onPick: (String) -> Unit, onDismiss: () -> Unit) {
             )
             val words = query.text.toString().trim().lowercase(Locale.ROOT)
             val shown = remember(catalogue, words) { filtered(catalogue, words) }
-            EmojiGrid(shown, onPick)
+            EmojiGrid(shown, pick)
         }
     }
 }
@@ -117,7 +129,7 @@ private fun EmojiGrid(categories: List<EmojiCategory>, onPick: (String) -> Unit)
             item(span = { GridItemSpan(maxLineSpan) }, key = "title-${category.title}") {
                 SectionTitle(stringResource(category.title))
             }
-            items(category.emoji, key = { it.glyph }) { emoji ->
+            items(category.emoji, key = { "${category.title}-${it.glyph}" }) { emoji ->
                 Box(
                     Modifier.size(48.dp).clickable { onPick(emoji.glyph) }.testTag("emoji-${emoji.glyph}"),
                     contentAlignment = Alignment.Center,

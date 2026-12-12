@@ -1,5 +1,8 @@
 package chat.buccanet.android.ui.attach
 
+import uniffi.buccanet_ffi.attachmentMaxBytes
+import chat.buccanet.android.media.documentFacts
+import android.text.format.Formatter
 import android.content.Context
 import android.net.Uri
 import androidx.compose.runtime.Composable
@@ -36,7 +39,8 @@ fun grouped(items: List<Picked>): List<Outgoing> {
 
 /**
  * What the person attaches in one room, from the attach sheet to the send: the items picked, then their preparation
- * off the main thread, each photo compressed, each video made H.264 within 16 MB, each document as it is.
+ * off the main thread, each photo compressed, each video made H.264 within the core's attachment limit, each document
+ * as it is.
  */
 @Stable
 class AttachFlow(private val session: Session, private val context: Context, private val roomId: String) {
@@ -46,10 +50,23 @@ class AttachFlow(private val session: Session, private val context: Context, pri
         private set
     var choosing by mutableStateOf(false)
 
+    /**
+     * Takes what the person picked. A file sent as it is, over the core's attachment limit, is turned away before any
+     * preparation with a word on the limit.
+     */
     fun picked(uris: List<Uri>, documents: Boolean) {
         val current = picking ?: Picking()
-        current.add(context.contentResolver, uris, documents)
-        picking = current
+        val resolver = context.contentResolver
+        current.add(resolver, uris, documents)
+        val limit = attachmentMaxBytes().toLong()
+        val over =
+            current.items.filter { it.kind == PickedKind.FILE && (documentFacts(resolver, it.uri).size ?: 0) > limit }
+        over.forEach(current::remove)
+        over.firstOrNull()?.let { first ->
+            val name = documentFacts(resolver, first.uri).name ?: context.getString(R.string.message_attachment)
+            session.notify(R.string.attach_file_too_large, name, Formatter.formatShortFileSize(context, limit))
+        }
+        picking = current.takeIf { it.items.isNotEmpty() }
     }
 
     fun close() {

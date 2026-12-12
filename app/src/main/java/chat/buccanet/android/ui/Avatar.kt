@@ -1,5 +1,6 @@
 package chat.buccanet.android.ui
 
+import chat.buccanet.android.ui.theme.Tint
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -70,15 +71,25 @@ fun Avatar(face: Face, size: Dp = 40.dp, ring: Color? = null) {
         if (face.kind == DeviceKind.AGENT) {
             AgentFace(face.deviceId, photo, size, ring)
         } else {
-            PersonFace(face.name, photo, size, ring)
+            PersonFace(face, photo, size, ring)
         }
     }
 }
 
+/**
+ * The tint of a person, chosen from its id so it stays the same as members come and go or rename; their face and their
+ * name in groups share it.
+ */
 @Composable
-private fun PersonFace(name: String, photo: ImageBitmap?, size: Dp, ring: Color?) {
+fun tintFor(id: String): Tint {
     val tints = Buccanet.accents.tints
-    val tint = tints[Math.floorMod(name.hashCode(), tints.size)]
+    return tints[Math.floorMod(id.hashCode(), tints.size)]
+}
+
+@Composable
+private fun PersonFace(face: Face, photo: ImageBitmap?, size: Dp, ring: Color?) {
+    val name = face.name
+    val tint = tintFor(face.deviceId)
     val outline = if (Buccanet.terminal) {
         Modifier.border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)
     } else {

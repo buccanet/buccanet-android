@@ -41,6 +41,7 @@ import chat.buccanet.android.ui.roominfo.RoomInfoScreen
 import chat.buccanet.android.ui.report.ReportTarget
 import chat.buccanet.android.ui.theme.Spacing
 import chat.buccanet.android.ui.voice.VoiceComposing
+import chat.buccanet.android.ui.voice.TellRecording
 import chat.buccanet.android.ui.voice.rememberVoiceComposing
 import uniffi.buccanet_ffi.RoomInfo
 import uniffi.buccanet_ffi.AttachmentKind
@@ -51,7 +52,7 @@ import chat.buccanet.android.ui.wallpaper.LocalWallpapers
 import chat.buccanet.android.ui.wallpaper.WallpaperDialog
 
 /** The sheets and screens a conversation opens over itself. */
-enum class Overlay { MEMBERS, ADD_PEOPLE, APPEARANCE, SEARCH, POLL, EVENT, INFO, WALLPAPER }
+enum class Overlay { MEMBERS, ADD_PEOPLE, APPEARANCE, SEARCH, POLL, EVENT, CONTACT, INFO, WALLPAPER }
 
 /**
  * What one open room holds while it is on screen: the composer and what sits beside it, the message actions, and the
@@ -83,6 +84,7 @@ fun rememberRoomScreen(session: Session, room: RoomInfo): RoomScreen {
     val invites = rememberInvites(session, roomId)
     val attach = rememberAttachFlow(session, roomId)
     val voice = rememberVoiceComposing(roomId, session.voiceDrafts)
+    TellRecording(session, roomId, voice)
     val undo = remember { SnackbarHostState() }
     val reporting = remember { mutableStateOf<ReportTarget?>(null) }
     val interaction = rememberInteraction(session, room, composition, undo, onReport = { reporting.value = it })
@@ -154,6 +156,8 @@ fun RoomOverlays(session: Session, room: RoomInfo, title: String, screen: RoomSc
             session.launch { session.gatherings.event(room.roomId, info) }
         }, onDismiss = close)
 
+        Overlay.CONTACT -> ContactShareSheet(session, room.roomId, close)
+
         Overlay.WALLPAPER -> LocalWallpapers.current?.let { WallpaperDialog(it, room.roomId, close) }
 
         Overlay.INFO -> RoomInfoScreen(
@@ -207,6 +211,7 @@ private fun AttachOverlays(screen: RoomScreen) {
             onPicked = attach::picked,
             onPoll = { screen.overlay = Overlay.POLL },
             onEvent = { screen.overlay = Overlay.EVENT },
+            onContact = { screen.overlay = Overlay.CONTACT },
         )
         AttachSheet(routes, onDismiss = { attach.choosing = false })
     }

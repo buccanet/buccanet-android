@@ -1,5 +1,6 @@
 package chat.buccanet.android.ui.conversation
 
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -115,13 +116,14 @@ fun TextWithMeta(
     color: Color,
     unreadable: Boolean,
     modifier: Modifier = Modifier,
+    style: TextStyle = MaterialTheme.typography.bodyLarge,
     meta: @Composable () -> Unit,
 ) {
     val lastLayout = remember { arrayOfNulls<TextLayoutResult>(1) }
     val content = @Composable {
         Text(
             text,
-            style = MaterialTheme.typography.bodyLarge,
+            style = style,
             color = if (unreadable) MaterialTheme.colorScheme.onSurfaceVariant else color,
             fontStyle = if (unreadable) FontStyle.Italic else FontStyle.Normal,
             onTextLayout = { lastLayout[0] = it },

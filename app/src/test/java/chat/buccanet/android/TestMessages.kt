@@ -34,6 +34,8 @@ fun chatMessage(id: String, seq: ULong, own: Boolean = false, delivery: Delivery
         event = null,
         system = null,
         expiresAtMs = null,
+        largeEmoji = 0u,
+        contact = null,
         linkPreview = null,
         unsupported = false,
     )
@@ -54,6 +56,7 @@ fun testRoom(id: String) = uniffi.buccanet_ffi.RoomInfo(
     devices = false,
     notifications = uniffi.buccanet_ffi.NotificationLevel.EVERY,
     notificationsChosen = false,
+    stranger = false,
     lastActivityMs = 0u,
     lastMessage = null,
     draft = null,

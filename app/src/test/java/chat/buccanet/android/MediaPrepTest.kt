@@ -1,6 +1,5 @@
 package chat.buccanet.android
 
-import chat.buccanet.android.media.VIDEO_MAX_BYTES
 import chat.buccanet.android.media.evenScaled
 import chat.buccanet.android.media.level
 import chat.buccanet.android.media.sampleSize
@@ -12,15 +11,18 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class MediaPrepTest {
+    /** The limit the core gave when this test was written: 16 MB. */
+    private val limit = 16L * 1024 * 1024
+
     @Test
-    fun theVideoBitrateKeepsTheFileWithinSixteenMegabytes() {
+    fun theVideoBitrateKeepsTheFileWithinTheLimit() {
         val minutes = 3L * 60_000
-        val bits = videoBitrate(minutes, hd = false)
+        val bits = videoBitrate(minutes, hd = false, limit)
         val total = (bits + 96_000L) * (minutes / 1000) / 8
-        assertTrue("$total bytes", total <= VIDEO_MAX_BYTES)
-        assertEquals(2_500_000, videoBitrate(10_000, hd = false))
-        assertEquals(5_000_000, videoBitrate(10_000, hd = true))
-        assertEquals(150_000, videoBitrate(60L * 60_000, hd = false))
+        assertTrue("$total bytes", total <= limit)
+        assertEquals(2_500_000, videoBitrate(10_000, hd = false, limit))
+        assertEquals(5_000_000, videoBitrate(10_000, hd = true, limit))
+        assertEquals(150_000, videoBitrate(60L * 60_000, hd = false, limit))
     }
 
     @Test

@@ -41,6 +41,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.onLongClick
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -82,12 +84,15 @@ interface MessageHandlers {
     fun onRsvp(message: ChatMessage, answer: RsvpAnswer)
     fun onEditEvent(message: ChatMessage)
     fun onCancelEvent(message: ChatMessage)
+    fun onAddShared(message: ChatMessage)
+    fun onMessagePerson(personId: String)
 }
 
 /**
  * A message with its gestures. A long press opens its actions with a light tick, a double tap gives the first quick
  * reaction, and a swipe to the right past the threshold answers it, with one tick as it crosses. While messages are
- * being selected, a tap selects or leaves this one. TalkBack offers the actions as the long press action. A message
+ * being selected, a tap selects or leaves this one. TalkBack reads the message as one item, its author, text, time,
+ * ticks and reactions, offers the menu as the long press action and Reply and the reactions as actions. A message
  * this phone could not read, and a line of what happened in the room, take no gesture.
  */
 @Composable
@@ -104,6 +109,8 @@ fun MessageGestures(
     var bounds by remember { mutableStateOf(Rect.Zero) }
     val haptics = LocalHapticFeedback.current
     val label = stringResource(R.string.conversation_message_actions)
+    val speech = messageSpeech(message)
+    val speechActions = messageSpeechActions(message, handlers)
     val open = {
         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
         handlers.onPress(message, bounds)
@@ -116,6 +123,8 @@ fun MessageGestures(
             )
         }
         .semantics {
+            contentDescription = speech
+            customActions = speechActions
             onLongClick(label) {
                 open()
                 true

@@ -81,6 +81,8 @@
     <string name="conversation_you">vous</string>
     <string name="conversation_typing_one">%1$s écrit…</string>
     <string name="conversation_typing_two">%1$s et %2$s écrivent…</string>
+    <string name="conversation_recording">%1$s enregistre un message vocal…</string>
+    <string name="conversation_online">en ligne</string>
     <plurals name="conversation_typing_many">
         <item quantity="one">%d personne écrit…</item>
         <item quantity="many">%d personnes écrivent…</item>

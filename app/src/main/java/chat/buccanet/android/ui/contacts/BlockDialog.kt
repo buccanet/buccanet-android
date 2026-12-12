@@ -1,6 +1,7 @@
 package chat.buccanet.android.ui.contacts
 
 import android.content.res.Resources
+import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -19,7 +20,7 @@ import chat.buccanet.android.ui.theme.commandLabel
  * unblocked, and the invitations it sends are deleted on arrival. Shared rooms and their messages stay.
  */
 @Composable
-fun BlockDialog(name: String, onBlock: () -> Unit, onDismiss: () -> Unit) {
+fun BlockDialog(name: String, onBlock: () -> Unit, onDismiss: () -> Unit, onReport: (() -> Unit)? = null) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.contacts_block_title, name)) },
@@ -32,7 +33,14 @@ fun BlockDialog(name: String, onBlock: () -> Unit, onDismiss: () -> Unit) {
             ) { Text(commandLabel(stringResource(R.string.common_block))) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(commandLabel(stringResource(R.string.common_cancel))) }
+            Row {
+                onReport?.let { report ->
+                    TextButton(onClick = report, modifier = Modifier.testTag("block-report")) {
+                        Text(commandLabel(stringResource(R.string.contacts_report)))
+                    }
+                }
+                TextButton(onClick = onDismiss) { Text(commandLabel(stringResource(R.string.common_cancel))) }
+            }
         },
     )
 }

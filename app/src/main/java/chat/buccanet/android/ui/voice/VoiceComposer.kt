@@ -1,5 +1,6 @@
 package chat.buccanet.android.ui.voice
 
+import chat.buccanet.android.Session
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -78,6 +79,16 @@ fun rememberVoiceComposing(roomId: String, drafts: VoiceDrafts): VoiceComposing 
         onDispose { voice.leave()?.let { drafts.save(roomId, it) } }
     }
     return voice
+}
+
+/** Tells the room while the person records, held or locked, and that it stopped when the room closes. */
+@Composable
+fun TellRecording(session: Session, roomId: String, voice: VoiceComposing) {
+    val recording = voice.phase == VoicePhase.HOLDING || voice.phase == VoicePhase.LOCKED
+    LaunchedEffect(roomId, recording) { session.conversations.recording(roomId, recording) }
+    DisposableEffect(roomId) {
+        onDispose { session.launch { session.conversations.recording(roomId, false) } }
+    }
 }
 
 /**

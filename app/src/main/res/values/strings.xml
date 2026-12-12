@@ -80,6 +80,8 @@
     <string name="conversation_you">you</string>
     <string name="conversation_typing_one">%1$s is typing…</string>
     <string name="conversation_typing_two">%1$s and %2$s are typing…</string>
+    <string name="conversation_recording">%1$s is recording a voice message…</string>
+    <string name="conversation_online">online</string>
     <plurals name="conversation_typing_many">
         <item quantity="one">%d person is typing…</item>
         <item quantity="other">%d people are typing…</item>

@@ -216,6 +216,12 @@ class Conversations internal constructor(private val session: Session) {
         runCatching { session.core { instance.setTyping(roomId, active) } }
     }
 
+    /** Tells the room the person is recording a voice message, or stopped; the core keeps it apart from typing. */
+    suspend fun recording(roomId: String, active: Boolean) {
+        val instance = session.client ?: return
+        runCatching { session.core { instance.setRecording(roomId, active) } }
+    }
+
     /** Takes the events that change a timeline: new messages, the outbox's progress and the ticks. */
     internal suspend fun apply(event: ClientEvent) {
         when (event) {

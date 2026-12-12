@@ -7,6 +7,7 @@
     <string name="attach_document">Document</string>
     <string name="attach_poll">Poll</string>
     <string name="attach_event">Event</string>
+    <string name="attach_contact">Contact</string>
     <string name="attach_close">Close without sending</string>
     <string name="attach_rotate">Rotate</string>
     <string name="attach_crop">Crop</string>
@@ -18,6 +19,7 @@
     <string name="attach_caption">Add a caption</string>
     <string name="attach_trim">From %1$s to %2$s</string>
     <string name="attach_video_too_large">This video stays over 16 MB. Trim it shorter to send it.</string>
+    <string name="attach_file_too_large">%1$s is over %2$s, the most a file can be. Share a smaller file or a link to it.</string>
 
     <string name="attachment_photo">Photo</string>
     <string name="attachment_video">Video</string>

@@ -1,5 +1,6 @@
 package chat.buccanet.android.media
 
+import uniffi.buccanet_ffi.attachmentMaxBytes
 import android.content.Context
 import android.media.MediaMetadataRetriever
 import android.net.Uri
@@ -24,9 +25,6 @@ import java.io.File
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
-/** The most bytes a video takes once prepared. */
-const val VIDEO_MAX_BYTES = 16L * 1024 * 1024
-
 /** The longest side of a video as sent, and in HD. */
 const val VIDEO_SIDE = 1280
 const val VIDEO_SIDE_HD = 1920
@@ -47,7 +45,7 @@ class VideoTooLargeException(val bytes: Long) : Exception("the video takes $byte
  * The video bitrate that keeps a video of [durationMs] within [maxBytes] once its audio and a margin are counted,
  * between a floor that keeps it watchable and a cap by quality.
  */
-fun videoBitrate(durationMs: Long, hd: Boolean, maxBytes: Long = VIDEO_MAX_BYTES): Int {
+fun videoBitrate(durationMs: Long, hd: Boolean, maxBytes: Long): Int {
     val cap = if (hd) MAX_VIDEO_BITS_HD else MAX_VIDEO_BITS
     if (durationMs <= 0) return cap
     val seconds = durationMs / 1000.0
@@ -87,7 +85,8 @@ private fun readFacts(context: Context, uri: Uri): VideoFacts = MediaMetadataRet
 
 /**
  * Prepares a picked video to send: transcoded by the platform encoder to H.264 with AAC audio, trimmed when asked,
- * its longest side at 1280 px or 1920 px in HD, at a bitrate that keeps it within 16 MB, with its size, length and a
+ * its longest side at 1280 px or 1920 px in HD, at a bitrate that keeps it within the core's attachment limit, with
+ * its size, length and a
  * thumbnail of at most 8 KB. Cancelling the coroutine cancels the export. Throws [VideoTooLargeException] when even
  * the lowest bitrate leaves it over the limit, and the export's own error when the video cannot be read.
  */
@@ -98,8 +97,9 @@ suspend fun prepareVideo(context: Context, uri: Uri, trim: Trim? = null, hd: Boo
     try {
         val request =
             ExportRequest(uri, trim, evenScaled(source.width, source.height, if (hd) VIDEO_SIDE_HD else VIDEO_SIDE))
-        export(context, request, videoBitrate(length, hd), output)
-        return withContext(Dispatchers.IO) { draftOf(output) }
+        val limit = attachmentMaxBytes().toLong()
+        export(context, request, videoBitrate(length, hd, limit), output)
+        return withContext(Dispatchers.IO) { draftOf(output, limit) }
     } finally {
         withContext(NonCancellable + Dispatchers.IO) { output.delete() }
     }
@@ -156,8 +156,8 @@ private suspend fun export(context: Context, request: ExportRequest, bitrate: In
     }
 
 /** The prepared file as a draft: its bytes, its upright size and length, and a thumbnail from its first frame. */
-private fun draftOf(output: File): AttachmentDraft {
-    if (output.length() > VIDEO_MAX_BYTES) throw VideoTooLargeException(output.length())
+private fun draftOf(output: File, limit: Long): AttachmentDraft {
+    if (output.length() > limit) throw VideoTooLargeException(output.length())
     val retriever = MediaMetadataRetriever()
     try {
         retriever.setDataSource(output.path)

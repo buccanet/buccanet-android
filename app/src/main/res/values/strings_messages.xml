@@ -39,6 +39,7 @@
 
     <string name="emoji_search">Search emoji</string>
     <string name="emoji_smileys">Smileys</string>
+    <string name="emoji_recent">Recent</string>
     <string name="emoji_people">People</string>
     <string name="emoji_nature">Animals and nature</string>
     <string name="emoji_food">Food and drink</string>

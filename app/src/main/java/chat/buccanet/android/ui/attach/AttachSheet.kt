@@ -42,7 +42,12 @@ import java.io.File
 private const val MOST_PICKED = 20
 
 /** What the attach sheet leads to besides picking: a poll or an event. */
-class AttachRoutes(val onPicked: (List<Uri>, Boolean) -> Unit, val onPoll: () -> Unit, val onEvent: () -> Unit)
+class AttachRoutes(
+    val onPicked: (List<Uri>, Boolean) -> Unit,
+    val onPoll: () -> Unit,
+    val onEvent: () -> Unit,
+    val onContact: () -> Unit,
+)
 
 /** A file in the cache for the camera to write a photo or a video into, shared with it through the FileProvider. */
 private fun cameraUri(context: Context, extension: String): Uri {
@@ -102,6 +107,10 @@ fun AttachSheet(routes: AttachRoutes, onDismiss: () -> Unit) {
             Tile(R.drawable.ic_event, R.string.attach_event, "attach-event") {
                 onDismiss()
                 routes.onEvent()
+            }
+            Tile(R.drawable.ic_contacts, R.string.attach_contact, "attach-contact") {
+                onDismiss()
+                routes.onContact()
             }
         }
     }

@@ -7,5 +7,6 @@
     <string name="failure_already_member">You\'re already in this room.</string>
     <string name="failure_handle_unknown">That name was used, expired or mistyped. Ask your friend for a new one: a name works once, for 10 minutes.</string>
     <string name="failure_admin_pending">Your admin role is being set up. Try again in a moment.</string>
+    <string name="failure_attachment_too_large">This file is over the size a message can carry.</string>
     <string name="failure_generic">That didn\'t work. Try again.</string>
 </resources>
