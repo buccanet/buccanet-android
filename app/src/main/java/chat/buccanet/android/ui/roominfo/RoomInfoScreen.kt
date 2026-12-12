@@ -1,5 +1,7 @@
 package chat.buccanet.android.ui.roominfo
 
+import chat.buccanet.android.ui.NoticeHost
+import androidx.compose.foundation.layout.navigationBarsPadding
 import android.graphics.BitmapFactory
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -72,20 +74,17 @@ fun RoomInfoScreen(session: Session, room: RoomInfo, title: String, routes: Info
     var leaving by remember { mutableStateOf(false) }
     Dialog(onDismissRequest = routes.onBack, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-            LazyColumn(Modifier.fillMaxSize().testTag("room-info")) {
-                item(key = "top") { InfoTop(session, room, title, routes.onBack, onEdit = { editing = true }) }
-                members(room, onMember = { member = it.deviceId })
-                item(key = "shared") { SharedSection(session, room.roomId, routes.onMessage) }
-                item(key = "notifications") { RoomNotifications(session, room) }
-                item(key = "settings") { RoomSettingsSection(session, room) }
-                item(key = "leave") {
-                    TextButton(
-                        onClick = { leaving = true },
-                        modifier = Modifier.padding(Spacing.L).testTag("room-leave"),
-                    ) {
-                        Text(stringResource(R.string.leave_room), color = MaterialTheme.colorScheme.error)
-                    }
-                }
+            // The details cover the room, so its notices, such as a refused setting, show here.
+            Box(Modifier.fillMaxSize()) {
+                val actions =
+                    InfoActions(
+                        routes,
+                        onEdit = { editing = true },
+                        onMember = { member = it },
+                        onLeave = { leaving = true },
+                    )
+                InfoList(session, room, title, actions)
+                Box(Modifier.align(Alignment.BottomCenter).navigationBarsPadding()) { NoticeHost(session) }
             }
         }
     }
@@ -107,6 +106,35 @@ fun RoomInfoScreen(session: Session, room: RoomInfo, title: String, routes: Info
             editing = false
             session.launch { session.gatherings.describe(room.roomId, text) }
         }, onDismiss = { editing = false })
+    }
+}
+
+/** Where the details lead, and what their buttons and rows open: the description editor, a member's sheet, Leave. */
+private class InfoActions(
+    val routes: InfoRoutes,
+    val onEdit: () -> Unit,
+    val onMember: (String) -> Unit,
+    val onLeave: () -> Unit,
+)
+
+/** The details, the most used first. */
+@Composable
+private fun InfoList(session: Session, room: RoomInfo, title: String, actions: InfoActions) {
+    val routes = actions.routes
+    LazyColumn(Modifier.fillMaxSize().testTag("room-info")) {
+        item(key = "top") { InfoTop(session, room, title, routes.onBack, onEdit = actions.onEdit) }
+        members(room, onMember = { actions.onMember(it.deviceId) })
+        item(key = "shared") { SharedSection(session, room.roomId, routes.onMessage) }
+        item(key = "notifications") { RoomNotifications(session, room) }
+        item(key = "settings") { RoomSettingsSection(session, room) }
+        item(key = "leave") {
+            TextButton(
+                onClick = actions.onLeave,
+                modifier = Modifier.padding(Spacing.L).testTag("room-leave"),
+            ) {
+                Text(stringResource(R.string.leave_room), color = MaterialTheme.colorScheme.error)
+            }
+        }
     }
 }
 
