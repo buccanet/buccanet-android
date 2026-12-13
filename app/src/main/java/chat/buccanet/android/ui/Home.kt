@@ -1,14 +1,14 @@
 package chat.buccanet.android.ui
 
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.runtime.derivedStateOf
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -48,7 +48,6 @@ import chat.buccanet.android.ui.contacts.ContactsPane
 import chat.buccanet.android.ui.devices.DevicesPane
 import chat.buccanet.android.ui.devices.JoinAsDeviceDialog
 import chat.buccanet.android.ui.theme.Buccanet
-import chat.buccanet.android.ui.theme.Spacing
 import chat.buccanet.android.ui.theme.presetCase
 import chat.buccanet.android.ui.theme.Wordmark
 import chat.buccanet.android.ui.rooms.RoomRoutes
@@ -112,7 +111,7 @@ fun Home(session: Session, routes: HomeRoutes, tab: HomeTab, onTab: (HomeTab) ->
                 HomeNavigation(tab, onSelect = onTab)
             }
         },
-        floatingActionButton = { if (tab == HomeTab.CHATS) NewRoomButton(onClick = routes.onNewGroup) },
+        floatingActionButton = { if (tab == HomeTab.CHATS) NewRoomButton(routes.rooms, onClick = routes.onNewGroup) },
         snackbarHost = { NoticeHost(session) },
     ) { padding ->
         Box(Modifier.padding(padding).consumeWindowInsets(padding).fillMaxSize()) {
@@ -270,20 +269,27 @@ private fun HomeNavigation(tab: HomeTab, onSelect: (HomeTab) -> Unit) {
  * and expects a label on the icon.
  */
 @Composable
-private fun NewRoomButton(onClick: () -> Unit) {
+private fun NewRoomButton(rooms: RoomListPosition, onClick: () -> Unit) {
     val accents = Buccanet.accents
+    val tall = LocalConfiguration.current.screenHeightDp >= TALL_WINDOW_DP
+    val atTop by remember(rooms) { derivedStateOf { rooms.list.firstVisibleItemIndex == 0 } }
     ExtendedFloatingActionButton(
+        text = { Text(stringResource(R.string.home_new_room)) },
+        icon = { Icon(painterResource(R.drawable.ic_edit), stringResource(R.string.home_new_room)) },
         onClick = onClick,
+        expanded = tall && atTop,
         modifier = Modifier.testTag("new-room"),
         shape = if (Buccanet.terminal) MaterialTheme.shapes.small else MaterialTheme.shapes.large,
         containerColor = accents.action,
         contentColor = accents.onAction,
-    ) {
-        Icon(painterResource(R.drawable.ic_edit), null)
-        Spacer(Modifier.width(Spacing.M))
-        Text(stringResource(R.string.home_new_room))
-    }
+    )
 }
+
+/**
+ * The shortest window in which New room keeps its words; shorter ones, as a phone on its side, and a list scrolled
+ * down show the button as its icon alone, so it covers less of the rooms.
+ */
+private const val TALL_WINDOW_DP = 560
 
 @Composable
 private fun LinkDialog(session: Session, dialog: Pair<LinkKind, String>?, onDismiss: () -> Unit) {

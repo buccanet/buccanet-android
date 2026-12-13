@@ -42,8 +42,10 @@ android {
     val localRelay = providers.gradleProperty("buccanet.relay").getOrElse("http://10.0.2.2:8758")
 
     buildTypes {
+        // Debug builds carry the pseudo locales en-XA and ar-XB, to check long words and a right to left layout.
         debug {
             buildConfigField("String", "RELAY_URL", "\"$localRelay\"")
+            isPseudoLocalesEnabled = true
         }
         // The production relay, which the web app serves from the same origin. R8 shrinks and obfuscates the
         // build, and store/pack.mjs keeps its mapping beside the bundle for Google Play's crash reports.

@@ -8,7 +8,7 @@
     <string name="app_forgotten">The relay no longer knows this device. Its keys are set aside on this phone, and you can create a new device.</string>
     <string name="app_join_requested">Join requested. The room appears once an admin lets you in.</string>
     <string name="app_join_declined">Your request to join was declined.</string>
-    <string name="app_asked_to_join">Asked to join. The chat opens once %1$s lets you in.</string>
+    <string name="app_asked_to_join">Asked to join. The room opens once %1$s lets you in.</string>
     <plurals name="app_history_shared">
         <item quantity="one">%1$s shared %2$d earlier message.</item>
         <item quantity="other">%1$s shared %2$d earlier messages.</item>
@@ -34,7 +34,7 @@
     <string name="app_name_buccanet">Buccanet</string>
 
     <!-- Home -->
-    <string name="home_tab_chats">Chats</string>
+    <string name="home_tab_chats">Rooms</string>
     <string name="home_tab_contacts">Contacts</string>
     <string name="home_tab_devices">Devices</string>
     <string name="home_join">Join</string>
@@ -45,8 +45,8 @@
 
     <!-- Room list -->
     <string name="rooms_invitations">Invitations</string>
-    <string name="rooms_chats">Chats</string>
-    <string name="rooms_empty_title">No chats yet</string>
+    <string name="rooms_chats">Rooms</string>
+    <string name="rooms_empty_title">No rooms yet</string>
     <string name="rooms_empty_body">Create a room with New room, or join one with an invite link.</string>
     <string name="rooms_device_waiting">%1$s asks to be one of your devices. Open Devices to compare its code.</string>
     <string name="rooms_untitled">Untitled room</string>
@@ -64,7 +64,7 @@
 
     <!-- Conversation -->
     <string name="conversation_untitled">Untitled room</string>
-    <string name="conversation_back">Back to chats</string>
+    <string name="conversation_back">Back to rooms</string>
     <string name="conversation_show_members">Show members</string>
     <string name="conversation_members_details">Members and room details</string>
     <plurals name="conversation_members_count">

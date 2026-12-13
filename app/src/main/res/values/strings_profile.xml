@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="profile_title">Profile</string>
-    <string name="profile_back">Back to chats</string>
+    <string name="profile_back">Back to rooms</string>
     <string name="profile_choose_photo">Choose photo</string>
     <string name="profile_remove_photo">Remove photo</string>
     <string name="profile_photo_audience">People in your rooms and your contacts see your photo next to your name.</string>

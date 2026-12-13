@@ -12,7 +12,7 @@
     <string name="members_name_you">%1$s (vous)</string>
     <string name="members_blocked">Bloqué</string>
     <string name="members_add_contact">Ajouter aux contacts</string>
-    <string name="members_direct_chat_ready">La conversation privée avec %1$s se trouve dans vos discussions.</string>
+    <string name="members_direct_chat_ready">La discussion directe avec %1$s se trouve dans vos salons.</string>
     <string name="members_more_for">Plus d\'options pour %1$s</string>
     <string name="members_report">Signaler…</string>
     <string name="members_hear_notifications">Réactiver les notifications</string>

@@ -26,6 +26,7 @@ import androidx.compose.material3.Text
 import kotlinx.coroutines.delay
 import chat.buccanet.android.Timeline
 import chat.buccanet.android.ui.DateWords
+import chat.buccanet.android.ui.TraceShown
 import chat.buccanet.android.ui.clockTime
 import chat.buccanet.android.ui.dayLabel
 import chat.buccanet.android.ui.rememberDateWords
@@ -73,6 +74,8 @@ fun MessageList(
     OpenAtFirstUnread(list, timeline.loaded, rows, live.size)
     ShowFocus(list, timeline, rows, live.size, view.onFocusShown)
     ReachMention(list, timeline.mention, view.onMentionReached)
+    TraceShown("Buccanet room shown", timeline.roomId.takeIf { timeline.loaded })
+    TraceShown("Buccanet text shown", timeline.outbox.lastOrNull()?.id)
     if (!timeline.loaded) return
     if (rows.isEmpty() && live.isEmpty()) {
         EmptyConversation(modifier.padding(top = view.top))

@@ -21,6 +21,7 @@
         android:theme="@style/Theme.Buccanet"
         android:allowBackup="false"
         android:enableOnBackInvokedCallback="true"
+        android:supportsRtl="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules">
         <!-- Play services fetches the code scanner with the app, so Scan a code opens at once. -->

@@ -6,7 +6,7 @@
     <string name="app_forgotten">Le relais ne connaît plus cet appareil. Ses clés sont mises de côté sur ce téléphone, et vous pouvez créer un nouvel appareil.</string>
     <string name="app_join_requested">Demande envoyée. Le salon apparaîtra quand un administrateur vous aura accepté.</string>
     <string name="app_join_declined">Votre demande pour rejoindre le salon a été refusée.</string>
-    <string name="app_asked_to_join">Demande envoyée. La discussion s\'ouvrira quand %1$s vous aura accepté.</string>
+    <string name="app_asked_to_join">Demande envoyée. Le salon s\'ouvrira quand %1$s vous aura accepté.</string>
     <plurals name="app_history_shared">
         <item quantity="one">%1$s a partagé %2$d message plus ancien.</item>
         <item quantity="many">%1$s a partagé %2$d messages plus anciens.</item>
@@ -33,7 +33,7 @@
     <string name="app_name_buccanet">Buccanet</string>
 
     <!-- Home -->
-    <string name="home_tab_chats">Discussions</string>
+    <string name="home_tab_chats">Salons</string>
     <string name="home_tab_contacts">Contacts</string>
     <string name="home_tab_devices">Appareils</string>
     <string name="home_join">Rejoindre</string>
@@ -44,8 +44,8 @@
 
     <!-- Room list -->
     <string name="rooms_invitations">Invitations</string>
-    <string name="rooms_chats">Discussions</string>
-    <string name="rooms_empty_title">Aucune discussion pour l\'instant</string>
+    <string name="rooms_chats">Salons</string>
+    <string name="rooms_empty_title">Aucun salon pour l\'instant</string>
     <string name="rooms_empty_body">Créez un salon avec Nouveau salon, ou rejoignez-en un avec un lien d\'invitation.</string>
     <string name="rooms_device_waiting">%1$s demande à devenir l\'un de vos appareils. Ouvrez Appareils pour comparer son code.</string>
     <string name="rooms_untitled">Salon sans nom</string>
@@ -64,7 +64,7 @@
 
     <!-- Conversation -->
     <string name="conversation_untitled">Salon sans nom</string>
-    <string name="conversation_back">Retour aux discussions</string>
+    <string name="conversation_back">Retour aux salons</string>
     <string name="conversation_show_members">Afficher les membres</string>
     <string name="conversation_members_details">Membres et détails du salon</string>
     <plurals name="conversation_members_count">

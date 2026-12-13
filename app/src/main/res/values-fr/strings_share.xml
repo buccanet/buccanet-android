@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="contact_share_title">Partager un contact</string>
-    <string name="chats_choose_room">Choisissez une discussion pour la lire ici.</string>
+    <string name="chats_choose_room">Choisissez un salon pour le lire ici.</string>
     <string name="contact_card_add">Ajouter</string>
     <string name="contact_card_message">Écrire</string>
     <string name="stranger_title">Pas dans vos contacts</string>

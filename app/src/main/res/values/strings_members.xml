@@ -11,7 +11,7 @@
     <string name="members_name_you">%1$s (you)</string>
     <string name="members_blocked">Blocked</string>
     <string name="members_add_contact">Add contact</string>
-    <string name="members_direct_chat_ready">Direct chat with %1$s is in your chats.</string>
+    <string name="members_direct_chat_ready">Direct chat with %1$s is in your rooms.</string>
     <string name="members_more_for">More for %1$s</string>
     <string name="members_report">Report…</string>
     <string name="members_hear_notifications">Hear notifications</string>
