@@ -1,5 +1,6 @@
 package chat.buccanet.android.ui.viewer
 
+import chat.buccanet.android.ui.theme.Motion
 import android.graphics.Bitmap
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
@@ -49,7 +50,6 @@ private const val CLOSE_VELOCITY = 2_000f
 
 /** The viewer opens from 92% of its size while it fades in. */
 private const val OPEN_FROM = 0.92f
-private const val OPEN_MS = 200
 
 /**
  * The room's photos and videos at full screen, from the one tapped. Photos zoom with two fingers or a double tap and
@@ -90,7 +90,7 @@ private fun ViewerContent(
     val zooms = remember(items) { items.map { ZoomState() } }
     val drag = remember { Animatable(0f) }
     val opening = remember { Animatable(OPEN_FROM) }
-    LaunchedEffect(Unit) { opening.animateTo(1f, tween(OPEN_MS)) }
+    LaunchedEffect(Unit) { opening.animateTo(1f, tween(Motion.SCREEN_MS)) }
     val closeAt = with(LocalDensity.current) { CloseDistance.toPx() }
     val notices = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()

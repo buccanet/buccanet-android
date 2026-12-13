@@ -1,5 +1,9 @@
 package chat.buccanet.android.ui.conversation
 
+import androidx.compose.ui.input.pointer.PointerInputChange
+import androidx.compose.ui.input.pointer.AwaitPointerEventScope
+import chat.buccanet.android.ui.theme.states
+import chat.buccanet.android.ui.theme.Buccanet
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
@@ -60,9 +64,6 @@ private val ReplyReach = 88.dp
 /** Beyond the threshold the bubble follows the finger at this share of its move. */
 private const val RESISTANCE = 0.3f
 
-/** The tint of a selected message and of a message reached by a jump. */
-private const val SELECTED_ALPHA = 0.12f
-
 /** What the gestures on a message lead to; the conversation's [MessageInteraction] implements them. */
 interface MessageHandlers {
     fun onPress(message: ChatMessage, bounds: Rect)
@@ -115,7 +116,8 @@ fun MessageGestures(
         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
         handlers.onPress(message, bounds)
     }
-    val press = Modifier.longPressFirst(open)
+    var pressed by remember { mutableStateOf(false) }
+    val press = Modifier.longPressFirst(onPressed = { pressed = it }, onLongPress = open)
         .pointerInput(message.id) {
             detectTapGestures(
                 onTap = { handlers.onTap(message) },
@@ -130,8 +132,12 @@ fun MessageGestures(
                 true
             }
         }
-    val tint = MaterialTheme.colorScheme.primary.copy(alpha = SELECTED_ALPHA)
-    val marked = if (handlers.isSelected(message) || highlighted) Modifier.background(tint) else Modifier
+    val states = Buccanet.states
+    val marked = when {
+        handlers.isSelected(message) || highlighted -> Modifier.background(states.selected)
+        pressed -> Modifier.background(states.pressed)
+        else -> Modifier
+    }
     SwipeToReply(message, handlers, marked.testTag("message")) {
         Box(press.onGloballyPositioned { bounds = Rect(it.positionOnScreen(), it.size.toSize()) }) { content() }
     }
@@ -188,26 +194,35 @@ private fun SwipeToReply(
 
 /**
  * Opens the menu on a long press before the text under the finger sees the press, so holding a link opens the menu
- * and releasing it does not follow the link. A move past the touch slop leaves the gesture to scrolling.
+ * and releasing it does not follow the link. A move past the touch slop leaves the gesture to scrolling. [onPressed]
+ * follows the finger from the first contact to the release, the move or the long press, for the pressed state.
  */
-private fun Modifier.longPressFirst(onLongPress: () -> Unit): Modifier = pointerInput(Unit) {
-    awaitEachGesture {
-        val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-        val ended = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
-            var still = true
-            while (still) {
-                val change = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id }
-                val slop = viewConfiguration.touchSlop
-                val moved = change != null && (change.position - down.position).getDistance() > slop
-                still = change != null && change.pressed && !change.isConsumed && !moved
+private fun Modifier.longPressFirst(onPressed: (Boolean) -> Unit, onLongPress: () -> Unit): Modifier =
+    pointerInput(Unit) {
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            onPressed(true)
+            val ended = try {
+                withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) { awaitReleaseOrMove(down) }
+            } finally {
+                onPressed(false)
             }
+            if (ended != null) return@awaitEachGesture
+            onLongPress()
+            do {
+                val event = awaitPointerEvent(PointerEventPass.Initial)
+                event.changes.forEach { it.consume() }
+            } while (event.changes.any { it.pressed })
         }
-        if (ended != null) return@awaitEachGesture
-        onLongPress()
-        do {
-            val event = awaitPointerEvent(PointerEventPass.Initial)
-            event.changes.forEach { it.consume() }
-        } while (event.changes.any { it.pressed })
+    }
+
+/** Waits until the finger lifts, moves past the touch slop, or something else takes the gesture. */
+private suspend fun AwaitPointerEventScope.awaitReleaseOrMove(down: PointerInputChange) {
+    var still = true
+    while (still) {
+        val change = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id }
+        val moved = change != null && (change.position - down.position).getDistance() > viewConfiguration.touchSlop
+        still = change != null && change.pressed && !change.isConsumed && !moved
     }
 }
 

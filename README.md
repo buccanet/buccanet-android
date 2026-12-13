@@ -80,3 +80,5 @@ The release build talks to the production relay, https://app.buccanet.com, and R
 ## License
 
 Copyright 2026 Ilan Ohayon. Licensed under the GNU Affero General Public License 3.0 ([LICENSE](LICENSE)). Contributions are welcome under the terms in [CONTRIBUTING.md](CONTRIBUTING.md).
+
+The emoji picker searches by names and keywords in English and French from [Emojibase](https://emojibase.dev) (MIT licence, Miles Johnson), built on the Unicode CLDR annotations. `build-emoji-words.py` writes them into `app/src/main/res/raw/emoji_words.tsv` and `app/src/main/res/raw-fr/emoji_words.tsv` from the `emojibase-data` package.

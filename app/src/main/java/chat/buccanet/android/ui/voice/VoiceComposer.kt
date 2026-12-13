@@ -1,5 +1,6 @@
 package chat.buccanet.android.ui.voice
 
+import chat.buccanet.android.ui.theme.SendArrow
 import chat.buccanet.android.Session
 import android.Manifest
 import android.content.pm.PackageManager
@@ -137,7 +138,7 @@ fun MicButton(voice: VoiceComposing, onSend: (VoiceTake) -> Unit, modifier: Modi
                 }.testTag("mic"),
         ) {
             Box(contentAlignment = Alignment.Center) {
-                Icon(painterResource(if (hands) R.drawable.ic_send else R.drawable.ic_mic), null)
+                if (hands) SendArrow(null) else Icon(painterResource(R.drawable.ic_mic), null)
             }
         }
     }

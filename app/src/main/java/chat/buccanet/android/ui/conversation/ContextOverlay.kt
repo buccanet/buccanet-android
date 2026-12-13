@@ -1,5 +1,7 @@
 package chat.buccanet.android.ui.conversation
 
+import androidx.compose.ui.input.pointer.PointerEventPass
+import chat.buccanet.android.ui.theme.Motion
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -43,7 +45,6 @@ private const val SCRIM_ALPHA = 0.32f
 
 /** The scale the reaction bar and the actions grow from as they appear. */
 private const val ENTER_SCALE = 0.85f
-private const val ENTER_MS = 180
 
 /** A message whose actions are open: where its bubble sits on the screen, and what the core allows on it. */
 class ContextTarget(val message: ChatMessage, val bounds: Rect, val actions: MessageActions?)
@@ -59,29 +60,42 @@ private object FullWindow : PopupPositionProvider {
 }
 
 /**
- * The actions of one message over the conversation. The conversation dims, the pressed bubble keeps its place and its
- * colours, the reaction bar sits above it or under it where there is room, and the actions take the other side. Back
- * or a tap outside closes it, and the tap goes no further.
+ * The actions of one message over the conversation, while [target] names it. The conversation dims, the pressed
+ * bubble keeps its place and its colours, the reaction bar sits above it or under it where there is room, and the
+ * actions take the other side. Back or a tap outside closes it, and the tap goes no further. Opening and closing are
+ * one animation that runs from where it stands: closing right after opening shrinks back from the size reached. While
+ * it closes the overlay takes no tap and gives the keyboard and Back back to the conversation.
  */
 @Composable
 fun ContextOverlay(
-    target: ContextTarget,
+    target: ContextTarget?,
     onDismiss: () -> Unit,
-    bar: @Composable () -> Unit,
-    card: @Composable () -> Unit,
+    bar: @Composable (ContextTarget) -> Unit,
+    card: @Composable (ContextTarget) -> Unit,
 ) {
-    val appear = remember(target) { Animatable(0f) }
-    LaunchedEffect(target) { appear.animateTo(1f, tween(ENTER_MS)) }
+    val appear = remember { Animatable(0f) }
+    var closing by remember { mutableStateOf<ContextTarget?>(null) }
+    LaunchedEffect(target) {
+        if (target != null) {
+            closing = target
+            appear.animateTo(1f, tween(Motion.CONTEXT_MS))
+        } else {
+            appear.animateTo(0f, tween(Motion.CONTEXT_MS))
+            closing = null
+        }
+    }
+    val shown = target ?: closing ?: return
     var origin by remember { mutableStateOf<Offset?>(null) }
     Popup(
         popupPositionProvider = FullWindow,
         onDismissRequest = onDismiss,
-        properties = PopupProperties(focusable = true),
+        properties = PopupProperties(focusable = target != null),
     ) {
         // The popup's window may start below the status bar, so the bubble's place on screen is moved into it.
-        Box(Modifier.fillMaxSize().onGloballyPositioned { origin = it.positionOnScreen() }.testTag("message-context")) {
+        val place = Modifier.fillMaxSize().onGloballyPositioned { origin = it.positionOnScreen() }
+        Box(place.then(if (target == null) Modifier.takeNoTap() else Modifier).testTag("message-context")) {
             val start = origin ?: return@Box
-            val bounds = target.bounds.translate(-start)
+            val bounds = shown.bounds.translate(-start)
             Scrim(bounds, appear.value, onDismiss)
             val grow = Modifier.graphicsLayer {
                 val scale = ENTER_SCALE + (1 - ENTER_SCALE) * appear.value
@@ -89,8 +103,15 @@ fun ContextOverlay(
                 scaleY = scale
                 alpha = appear.value
             }
-            ContextLayout(Placing(bounds, target.message.own), Modifier.then(grow), bar, card)
+            ContextLayout(Placing(bounds, shown.message.own), Modifier.then(grow), { bar(shown) }, { card(shown) })
         }
+    }
+}
+
+/** Swallows every touch before the content sees it, for an overlay on its way out. */
+private fun Modifier.takeNoTap(): Modifier = pointerInput(Unit) {
+    awaitPointerEventScope {
+        while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
     }
 }
 

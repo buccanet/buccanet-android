@@ -1,5 +1,6 @@
 package chat.buccanet.android.ui.conversation
 
+import chat.buccanet.android.ui.theme.states
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
@@ -57,7 +58,7 @@ fun ChatMessage.tick(): Tick? {
 @Composable
 fun tickColor(tick: Tick): Color = when (tick) {
     Tick.READ -> Buccanet.accents.readMeta
-    Tick.FAILED -> MaterialTheme.colorScheme.error
+    Tick.FAILED -> Buccanet.states.error
     else -> Buccanet.accents.ownMeta
 }
 
@@ -101,7 +102,7 @@ private fun Mark(@DrawableRes icon: Int, @StringRes label: Int, color: Color, ta
 /** Under a text the relay refused: why, then Retry and Discard. The text itself stays in its bubble. */
 @Composable
 fun FailedActions(onRetry: () -> Unit, onDiscard: () -> Unit, modifier: Modifier = Modifier) {
-    val error = MaterialTheme.colorScheme.error
+    val error = Buccanet.states.error
     Row(modifier.testTag("failed"), verticalAlignment = Alignment.CenterVertically) {
         Icon(painterResource(R.drawable.ic_error), null, Modifier.size(TickSize), tint = error)
         Text(

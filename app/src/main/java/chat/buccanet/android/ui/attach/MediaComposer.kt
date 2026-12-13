@@ -1,5 +1,6 @@
 package chat.buccanet.android.ui.attach
 
+import chat.buccanet.android.ui.theme.SendArrow
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -200,7 +201,7 @@ private fun CaptionRow(item: Picked, sending: Boolean, onSend: () -> Unit) {
             if (sending) {
                 CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
             } else {
-                Icon(painterResource(R.drawable.ic_send), stringResource(R.string.conversation_send))
+                SendArrow(stringResource(R.string.conversation_send))
             }
         }
     }

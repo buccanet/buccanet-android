@@ -1,5 +1,6 @@
 package chat.buccanet.android.ui.gatherings
 
+import chat.buccanet.android.ui.theme.Motion
 import kotlinx.coroutines.delay
 import androidx.compose.runtime.produceState
 import androidx.compose.animation.core.animateFloatAsState
@@ -40,9 +41,6 @@ import chat.buccanet.android.ui.conversation.SheetTitle
 import chat.buccanet.android.ui.theme.SectionTitle
 import chat.buccanet.android.ui.theme.Spacing
 import uniffi.buccanet_ffi.PollView
-
-/** How long a result bar takes to reach its new share. */
-private const val BAR_MS = 300
 
 /** How often the time left on a poll's deadline is read again. */
 private const val MINUTE_MS = 60_000L
@@ -155,7 +153,7 @@ private fun OptionLine(poll: PollView, state: OptionState, colors: PollColors, a
     val (index, share, closed) = Triple(state.index, state.share, state.closed)
     val (ink, accent) = colors.ink to colors.accent
     val option = poll.options[index]
-    val shown by animateFloatAsState(share, tween(BAR_MS), label = "poll bar")
+    val shown by animateFloatAsState(share, tween(Motion.CONTEXT_MS), label = "poll bar")
     val vote = { actions.onVote(nextChoices(poll, index)) }
     Column(Modifier.fillMaxWidth().clickable(enabled = !closed, onClick = vote).testTag("poll-option-line")) {
         Row(verticalAlignment = Alignment.CenterVertically) {

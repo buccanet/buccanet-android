@@ -43,6 +43,17 @@ class ContrastTest {
     }
 
     @Test
+    fun theSuccessStateReadsOnTheGroundInEveryPreset() {
+        chat.buccanet.android.ui.theme.Preset.entries.forEach { preset ->
+            listOf(false, true).forEach { dark ->
+                val palette = chat.buccanet.android.ui.theme.palette(preset, dark)
+                val ratio = contrastRatio(palette.accents.success, palette.scheme.background)
+                assertTrue("$preset dark=$dark success reads at $ratio", ratio >= TEXT_CONTRAST)
+            }
+        }
+    }
+
+    @Test
     fun aZoomKeepsThePointUnderTheFingersAndTheImageInsideItsFrame() {
         assertEquals(Offset(-50f, 0f), zoomedOffset(Offset.Zero, Offset(50f, 0f), 2f))
         val frame = androidx.compose.ui.geometry.Size(100f, 200f)

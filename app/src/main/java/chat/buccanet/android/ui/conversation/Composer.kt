@@ -1,5 +1,6 @@
 package chat.buccanet.android.ui.conversation
 
+import chat.buccanet.android.ui.theme.SendArrow
 import android.view.KeyCharacterMap
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
@@ -156,7 +157,7 @@ private fun EverydayComposer(composition: Composition, sides: ComposerSides, roo
                     containerColor = accents.action,
                     contentColor = accents.onAction,
                 ),
-            ) { Icon(painterResource(R.drawable.ic_send), stringResource(R.string.conversation_send)) }
+            ) { SendArrow(stringResource(R.string.conversation_send)) }
         }
     }
 }
@@ -214,7 +215,7 @@ private fun TerminalComposer(composition: Composition, sides: ComposerSides, pro
                     shape = square,
                     border = if (composition.ready) border else BorderStroke(1.dp, colors.outlineVariant),
                     colors = IconButtonDefaults.outlinedIconButtonColors(contentColor = colors.primary),
-                ) { Icon(painterResource(R.drawable.ic_send), stringResource(R.string.conversation_send)) }
+                ) { SendArrow(stringResource(R.string.conversation_send)) }
             }
         }
     }

@@ -1,5 +1,6 @@
 package chat.buccanet.android.ui
 
+import chat.buccanet.android.ui.theme.Optical
 import chat.buccanet.android.ui.theme.Tint
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -201,7 +202,7 @@ private fun Modifier.framed(shape: Shape, ring: Color?): Modifier =
 @Composable
 fun FaceStack(faces: List<Face>, size: Dp = 30.dp) {
     val ground = MaterialTheme.colorScheme.background
-    Row(horizontalArrangement = Arrangement.spacedBy(-size / 4)) {
+    Row(horizontalArrangement = Arrangement.spacedBy(-Optical.faceStackOverlap(size, RingWidth))) {
         faces.take(4).forEach { face -> Avatar(face, size, ring = ground) }
     }
 }

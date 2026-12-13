@@ -1,5 +1,6 @@
 package chat.buccanet.android.ui.conversation
 
+import android.content.Context
 import androidx.compose.ui.platform.LocalContext
 import android.graphics.Paint
 import androidx.annotation.StringRes
@@ -37,9 +38,11 @@ import chat.buccanet.android.ui.theme.SectionTitle
 import chat.buccanet.android.ui.theme.Spacing
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.util.Locale
 
-/** One emoji of the catalogue and the words a search finds it by, its Unicode name in lowercase. */
+/**
+ * One emoji of the catalogue and the words a search finds it by: its name and keywords in the language of the app, and
+ * its Unicode name, lowercase and without accents.
+ */
 class Emoji(val glyph: String, val words: String)
 
 /** A category of the catalogue, from the Unicode blocks its emoji come from. */
@@ -58,7 +61,8 @@ private val Blocks: List<Pair<Int, List<IntRange>>> = listOf(
 )
 
 /** Reads the catalogue of emoji this phone draws, each once, with their names, off the main thread. */
-suspend fun loadEmoji(): List<EmojiCategory> = withContext(Dispatchers.Default) {
+suspend fun loadEmoji(context: Context): List<EmojiCategory> = withContext(Dispatchers.IO) {
+    val local = readEmojiWords(context)
     val paint = Paint()
     val seen = mutableSetOf<Int>()
     Blocks.map { (title, ranges) ->
@@ -66,7 +70,7 @@ suspend fun loadEmoji(): List<EmojiCategory> = withContext(Dispatchers.Default) 
             val glyph = String(Character.toChars(point))
             val name = Character.getName(point) ?: return@mapNotNull null
             if (!paint.hasGlyph(glyph)) return@mapNotNull null
-            Emoji(glyph, name.lowercase(Locale.ROOT))
+            Emoji(glyph, listOfNotNull(local[point], searchable(name)).joinToString(" "))
         }
         EmojiCategory(title, emoji)
     }
@@ -82,7 +86,7 @@ fun EmojiPicker(onPick: (String) -> Unit, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val recent = remember { RecentEmoji(context.applicationContext) }
     val catalogue by produceState(emptyList<EmojiCategory>()) {
-        val all = loadEmoji()
+        val all = loadEmoji(context.applicationContext)
         val chosen =
             recent.top().map { glyph -> all.flatMap { it.emoji }.firstOrNull { it.glyph == glyph } ?: Emoji(glyph, "") }
         value = if (chosen.isEmpty()) all else listOf(EmojiCategory(R.string.emoji_recent, chosen)) + all
@@ -104,7 +108,7 @@ fun EmojiPicker(onPick: (String) -> Unit, onDismiss: () -> Unit) {
                 leadingIcon = { Icon(painterResource(R.drawable.ic_search), null) },
                 lineLimits = androidx.compose.foundation.text.input.TextFieldLineLimits.SingleLine,
             )
-            val words = query.text.toString().trim().lowercase(Locale.ROOT)
+            val words = searchable(query.text.toString().trim())
             val shown = remember(catalogue, words) { filtered(catalogue, words) }
             EmojiGrid(shown, pick)
         }

@@ -1,5 +1,7 @@
 package chat.buccanet.android.ui.roominfo
 
+import chat.buccanet.android.ui.theme.states
+import chat.buccanet.android.ui.theme.Buccanet
 import chat.buccanet.android.ui.NoticeHost
 import androidx.compose.foundation.layout.navigationBarsPadding
 import android.graphics.BitmapFactory
@@ -223,7 +225,7 @@ private fun LazyListScope.members(room: RoomInfo, onMember: (MemberInfo) -> Unit
                     painterResource(R.drawable.ic_verified),
                     stringResource(R.string.safety_verified),
                     Modifier.size(18.dp),
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = Buccanet.states.success,
                 )
             }
             if (member.admin) {

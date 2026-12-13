@@ -1,5 +1,7 @@
 package chat.buccanet.android.ui.conversation
 
+import androidx.compose.animation.core.tween
+import chat.buccanet.android.ui.theme.Motion
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -118,8 +120,8 @@ fun JumpToNewest(follow: ListFollow, detached: Boolean, onNewest: suspend () -> 
     AnimatedVisibility(
         follow.showJump || detached,
         modifier,
-        enter = fadeIn() + scaleIn(),
-        exit = fadeOut() + scaleOut(),
+        enter = fadeIn(tween(Motion.CONTEXT_MS)) + scaleIn(tween(Motion.CONTEXT_MS)),
+        exit = fadeOut(tween(Motion.CONTEXT_MS)) + scaleOut(tween(Motion.CONTEXT_MS)),
     ) {
         val colors = MaterialTheme.colorScheme
         BadgedBox(

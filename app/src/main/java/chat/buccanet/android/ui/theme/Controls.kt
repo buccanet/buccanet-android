@@ -1,5 +1,9 @@
 package chat.buccanet.android.ui.theme
 
+import chat.buccanet.android.R
+import androidx.compose.ui.res.painterResource
+import androidx.compose.foundation.layout.offset
+import androidx.compose.material3.Icon
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.padding
@@ -139,4 +143,10 @@ fun SectionTitle(text: String, modifier: Modifier = Modifier) {
         style = MaterialTheme.typography.titleSmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
+}
+
+/** The send arrow, moved by [Optical.SendArrowNudge] so it looks centred in its button. */
+@Composable
+fun SendArrow(contentDescription: String?) {
+    Icon(painterResource(R.drawable.ic_send), contentDescription, Modifier.offset(x = Optical.SendArrowNudge))
 }

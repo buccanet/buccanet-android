@@ -1,5 +1,7 @@
 package chat.buccanet.android.ui.roominfo
 
+import chat.buccanet.android.ui.theme.states
+import chat.buccanet.android.ui.theme.Buccanet
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -89,7 +91,7 @@ fun MemberSheet(session: Session, roomId: String, member: MemberInfo, onDismiss:
                     Icon(
                         painterResource(R.drawable.ic_verified),
                         stringResource(R.string.safety_verified),
-                        tint = MaterialTheme.colorScheme.primary,
+                        tint = Buccanet.states.success,
                     )
                 }
             }

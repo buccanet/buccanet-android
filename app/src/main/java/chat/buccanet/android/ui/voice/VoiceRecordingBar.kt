@@ -1,5 +1,6 @@
 package chat.buccanet.android.ui.voice
 
+import chat.buccanet.android.ui.theme.Motion
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.animation.core.RepeatMode
@@ -139,7 +140,8 @@ private fun RowScope.Recorded(voice: VoiceComposing) {
 @Composable
 private fun RecordingDot(paused: Boolean) {
     val breathing = rememberInfiniteTransition(label = "recording")
-    val alpha by breathing.animateFloat(1f, 0.3f, infiniteRepeatable(tween(700), RepeatMode.Reverse), label = "dot")
+    val breath = infiniteRepeatable<Float>(tween(Motion.PULSE_MS), RepeatMode.Reverse)
+    val alpha by breathing.animateFloat(1f, 0.3f, breath, label = "dot")
     Box(
         Modifier.size(DotSize).graphicsLayer { this.alpha = if (paused) 1f else alpha }
             .background(MaterialTheme.colorScheme.error, CircleShape).testTag("voice-dot"),

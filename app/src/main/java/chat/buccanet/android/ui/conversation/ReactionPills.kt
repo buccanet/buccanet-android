@@ -1,5 +1,7 @@
 package chat.buccanet.android.ui.conversation
 
+import androidx.compose.ui.unit.IntOffset
+import chat.buccanet.android.ui.theme.Motion
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.MutableTransitionState
@@ -38,9 +40,7 @@ import uniffi.buccanet_ffi.ReactionCount
 /** The most emoji a bubble shows; the rest count in a last pill and the details sheet lists them all. */
 private const val SHOWN_EMOJI = 4
 
-/** Pills and counts move in about 180 ms, from 85% of their size. */
-private const val PILL_MS = 180
-private const val COUNT_MS = 150
+/** Pills grow from 85% of their size. */
 private const val PILL_FROM = 0.85f
 
 /** Digits of one width, so a count going from 9 to 10 widens its pill by one digit and nothing else. */
@@ -95,8 +95,8 @@ private fun Pill(reaction: ReactionCount, appear: MutableTransitionState<Boolean
     val label = pluralStringResource(R.plurals.message_reaction_count, count, reaction.emoji, count)
     AnimatedVisibility(
         appear,
-        enter = scaleIn(tween(PILL_MS), initialScale = PILL_FROM) + fadeIn(tween(PILL_MS)),
-        exit = scaleOut(tween(PILL_MS), targetScale = PILL_FROM) + fadeOut(tween(PILL_MS)),
+        enter = scaleIn(tween(Motion.MICRO_MS), initialScale = PILL_FROM) + fadeIn(tween(Motion.MICRO_MS)),
+        exit = scaleOut(tween(Motion.MICRO_MS), targetScale = PILL_FROM) + fadeOut(tween(Motion.MICRO_MS)),
     ) {
         Surface(
             onClick = onOpen,
@@ -123,8 +123,10 @@ private fun RollingCount(count: Int, more: Boolean) {
         count,
         transitionSpec = {
             val up = targetState > initialState
-            (slideInVertically(tween(COUNT_MS)) { if (up) it else -it } + fadeIn(tween(COUNT_MS)))
-                .togetherWith(slideOutVertically(tween(COUNT_MS)) { if (up) -it else it } + fadeOut(tween(COUNT_MS)))
+            val quick = tween<IntOffset>(Motion.MICRO_MS)
+            val fade = tween<Float>(Motion.MICRO_MS)
+            (slideInVertically(quick) { if (up) it else -it } + fadeIn(fade))
+                .togetherWith(slideOutVertically(quick) { if (up) -it else it } + fadeOut(fade))
         },
         label = "reaction count",
     ) { shown ->

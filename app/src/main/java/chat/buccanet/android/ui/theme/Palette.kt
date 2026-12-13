@@ -19,6 +19,8 @@ data class Accents(
     val ownMeta: Color,
     /** The two ticks of a text every other member read. */
     val readMeta: Color,
+    /** Something done and confirmed, as a verified safety number: the success state of the design system. */
+    val success: Color,
     val theirBubble: Color,
     val agentBubble: Color,
     /** Agent text: names, the AI label and the working line. */
@@ -75,6 +77,7 @@ private val TerminalAgentHues = listOf(
     Tint(Color(0xFF14172A), Color(0xFF9AA5FF)),
 )
 
+/** Its background is also res/values/colors.xml ground_everyday, the window drawn before Compose. */
 val EverydayLight = Palette(
     scheme = lightColorScheme(
         primary = Color(0xFF3F6A00),
@@ -111,6 +114,7 @@ val EverydayLight = Palette(
         onOwnBubble = GreenInk,
         ownMeta = GreenMeta,
         readMeta = ReadBlue,
+        success = Color(0xFF1E7A34),
         theirBubble = Color(0xFFF0F0EE),
         agentBubble = Color(0xFFDCEBFF),
         agentInk = Color(0xFF1D5FC9),
@@ -130,6 +134,7 @@ val EverydayLight = Palette(
     ),
 )
 
+/** Its background is also res/values-night/colors.xml ground_everyday. */
 val EverydayDark = Palette(
     scheme = darkColorScheme(
         primary = Green,
@@ -166,6 +171,7 @@ val EverydayDark = Palette(
         onOwnBubble = GreenInk,
         ownMeta = GreenMeta,
         readMeta = ReadBlue,
+        success = Color(0xFF7BD389),
         theirBubble = Color(0xFF332D2B),
         agentBubble = Color(0xFF22324A),
         agentInk = Color(0xFFA8C8FF),
@@ -187,6 +193,8 @@ val EverydayDark = Palette(
 
 private val Phosphor = Color(0xFF9BD20F)
 private val Cyan = Color(0xFF5ED3E6)
+
+/** Terminal's ground, also res/values/colors.xml ground_terminal. */
 private val Ground = Color(0xFF0A0C0A)
 private val Ink = Color(0xFFE2E7DA)
 
@@ -228,6 +236,7 @@ val Terminal = Palette(
         onOwnBubble = Phosphor,
         ownMeta = Color(0xFF8F988B),
         readMeta = Cyan,
+        success = Phosphor,
         theirBubble = Ground,
         agentBubble = Color(0xFF0E2226),
         agentInk = Cyan,

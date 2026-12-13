@@ -1,5 +1,10 @@
 package chat.buccanet.android.ui.conversation
 
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.core.tween
+import chat.buccanet.android.ui.theme.Motion
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
@@ -114,7 +119,11 @@ fun PinnedBar(pinned: List<Quote>, shown: Int, onShown: (Int) -> Unit, onJump: (
         horizontalArrangement = Arrangement.spacedBy(Spacing.M),
     ) {
         Icon(painterResource(R.drawable.ic_pin), null, Modifier.size(20.dp), tint = colors.primary)
-        AnimatedContent(index, label = "pinned message") { at ->
+        AnimatedContent(
+            index,
+            transitionSpec = { fadeIn(tween(Motion.CONTEXT_MS)) togetherWith fadeOut(tween(Motion.CONTEXT_MS)) },
+            label = "pinned message",
+        ) { at ->
             val current = pinned.getOrNull(at) ?: quote
             Column {
                 val title = if (pinned.size > 1) {

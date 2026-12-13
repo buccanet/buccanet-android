@@ -1,5 +1,6 @@
 package chat.buccanet.android.ui.contacts
 
+import chat.buccanet.android.ui.theme.StateLayer
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -34,9 +35,6 @@ fun matching(contacts: List<Contact>, query: String): List<Contact> =
 /** The avatar of a contact on offer. */
 private val PickAvatar = 40.dp
 
-/** How faint a contact that cannot be invited yet looks. */
-private const val UNREACHABLE_ALPHA = 0.45f
-
 /**
  * A contact to pick: the whole row toggles, and the checkbox shows the state. A contact without a mailbox yet cannot be
  * invited, so its row is greyed out and says so.
@@ -47,7 +45,7 @@ fun ContactPickRow(contact: Contact, checked: Boolean, onToggle: () -> Unit) {
     Row(
         Modifier.fillMaxWidth()
             .toggleable(checked, enabled = reachable, role = Role.Checkbox, onValueChange = { onToggle() })
-            .alpha(if (reachable) 1f else UNREACHABLE_ALPHA)
+            .alpha(if (reachable) 1f else StateLayer.UNREACHABLE)
             .padding(horizontal = Spacing.L, vertical = Spacing.S).testTag("pick-contact"),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.M),

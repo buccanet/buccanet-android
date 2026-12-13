@@ -37,26 +37,24 @@ private const val UNDO_MS = 5_000L
 /** The open menu of a message, then the one sheet or dialog an action opened. */
 @Composable
 fun MessageOverlays(session: Session, interaction: MessageInteraction, onMember: (String) -> Unit) {
-    interaction.context?.let { target ->
-        val message = target.message
-        ContextOverlay(
-            target,
-            onDismiss = interaction::closeContext,
-            bar = {
-                if (target.actions?.react == true) {
-                    ReactionBar(
-                        mine = message.reactions.firstOrNull { it.mine }?.emoji,
-                        onReact = { interaction.react(message, it) },
-                        onMore = {
-                            interaction.closeContext()
-                            interaction.sheet = MessageSheet.Emoji(message)
-                        },
-                    )
-                }
-            },
-            card = { ActionCard(offered(message, target.actions), interaction::act) },
-        )
-    }
+    ContextOverlay(
+        interaction.context,
+        onDismiss = interaction::closeContext,
+        bar = { target ->
+            val message = target.message
+            if (target.actions?.react == true) {
+                ReactionBar(
+                    mine = message.reactions.firstOrNull { it.mine }?.emoji,
+                    onReact = { interaction.react(message, it) },
+                    onMore = {
+                        interaction.closeContext()
+                        interaction.sheet = MessageSheet.Emoji(message)
+                    },
+                )
+            }
+        },
+        card = { target -> ActionCard(offered(target.message, target.actions), interaction::act) },
+    )
     MessageSheetHost(session, interaction, onMember)
 }
 

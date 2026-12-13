@@ -6,6 +6,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.fragment.app.FragmentActivity
 import chat.buccanet.android.ui.BuccanetApp
+import chat.buccanet.android.ui.theme.windowTheme
 
 /** The one screen of the app; a FragmentActivity, which the phone's unlock prompt for locked rooms needs. */
 class MainActivity : FragmentActivity() {
@@ -13,6 +14,7 @@ class MainActivity : FragmentActivity() {
     private val session get() = app.session
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        setTheme(windowTheme(app.appearance.preset.value))
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         if (savedInstanceState == null) {

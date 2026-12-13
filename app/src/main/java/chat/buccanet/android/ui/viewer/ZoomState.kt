@@ -1,5 +1,6 @@
 package chat.buccanet.android.ui.viewer
 
+import chat.buccanet.android.ui.theme.Motion
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -24,7 +25,6 @@ import kotlinx.coroutines.launch
 /** The most an image zooms in, and how far a double tap takes it. */
 private const val MAX_SCALE = 5f
 private const val DOUBLE_TAP_SCALE = 2.5f
-private const val ZOOM_MS = 220
 
 /** How far the image moves when a zoom happens around a point other than the centre, as a pure function. */
 fun zoomedOffset(offset: Offset, centroid: Offset, zoom: Float): Offset = centroid - (centroid - offset) * zoom
@@ -72,9 +72,9 @@ class ZoomState {
         } else {
             clampedOffset(zoomedOffset(offset, centroid, target / scale), target, size)
         }
-        launch { scaleAnim.animateTo(target, tween(ZOOM_MS)) }
-        launch { offsetX.animateTo(moved.x, tween(ZOOM_MS)) }
-        launch { offsetY.animateTo(moved.y, tween(ZOOM_MS)) }
+        launch { scaleAnim.animateTo(target, tween(Motion.SCREEN_MS)) }
+        launch { offsetX.animateTo(moved.x, tween(Motion.SCREEN_MS)) }
+        launch { offsetY.animateTo(moved.y, tween(Motion.SCREEN_MS)) }
     }
 
     suspend fun reset() {

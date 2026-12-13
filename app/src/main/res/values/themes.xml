@@ -1,4 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.Buccanet" parent="android:Theme.Material.NoActionBar" />
+    <!--
+    The window behind Compose, also the starting window: it takes the ground of the look the app draws next, so the
+    phone shows no other color between the tap on the icon and the first frame. Everyday follows the phone's dark
+    setting through values-night; Terminal is always dark.
+    -->
+    <style name="Theme.Buccanet" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/ground_everyday</item>
+        <item name="android:colorBackground">@color/ground_everyday</item>
+    </style>
+
+    <style name="Theme.Buccanet.Terminal" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/ground_terminal</item>
+        <item name="android:colorBackground">@color/ground_terminal</item>
+    </style>
 </resources>

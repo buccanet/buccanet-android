@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The grounds of the palettes in ui/theme/Palette.kt, for the window drawn before Compose. -->
+    <color name="ground_everyday">#FFFFFFFF</color>
+    <color name="ground_terminal">#FF0A0C0A</color>
+</resources>

@@ -1,5 +1,6 @@
 package chat.buccanet.android.ui.conversation
 
+import chat.buccanet.android.ui.theme.Motion
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.animation.core.Animatable
@@ -136,8 +137,8 @@ private fun QuickEmoji(emoji: String, mine: Boolean, onReact: (String) -> Unit) 
             .clickable(role = Role.Button) {
                 haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 scope.launch {
-                    pop.animateTo(PICKED_SCALE, tween(90))
-                    pop.animateTo(1f, tween(90))
+                    pop.animateTo(PICKED_SCALE, tween(Motion.MICRO_MS / 2))
+                    pop.animateTo(1f, tween(Motion.MICRO_MS / 2))
                     onReact(emoji)
                 }
             }
