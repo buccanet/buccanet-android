@@ -127,7 +127,7 @@ fun Home(session: Session, routes: HomeRoutes, tab: HomeTab, onTab: (HomeTab) ->
             HomePane(session, routes, tab, onTab)
         }
     }
-    LinkDialog(session, dialog, onDismiss = { dialog = null })
+    LinkDialog(session, dialog, onOpen = routes.onOpen, onDismiss = { dialog = null })
     if (appearance) AppearanceDialog(onDismiss = { appearance = false })
 }
 
@@ -322,11 +322,21 @@ private fun NewRoomButton(rooms: RoomListPosition, onClick: () -> Unit) {
 private const val COMPACT_HEIGHT_DP = 480
 
 @Composable
-private fun LinkDialog(session: Session, dialog: Pair<LinkKind, String>?, onDismiss: () -> Unit) {
+private fun LinkDialog(
+    session: Session,
+    dialog: Pair<LinkKind, String>?,
+    onOpen: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
     val (kind, link) = dialog ?: return
     when (kind) {
-        LinkKind.ROOM -> JoinDialog(session, link, onDismiss)
+        LinkKind.ROOM -> JoinDialog(session, link, onOpen = { roomId ->
+            onDismiss()
+            onOpen(roomId)
+        }, onDismiss)
+
         LinkKind.CONTACT -> AddContactDialog(session, link, onDismiss)
+
         LinkKind.DEVICE -> JoinAsDeviceDialog(session, link, onDismiss)
     }
 }

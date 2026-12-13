@@ -17,4 +17,6 @@
     <string name="dialogs_preview_open">The room lets in whoever opens this link. It appears in a moment.</string>
     <string name="dialogs_preview_until">This link works until %1$s.</string>
     <string name="dialogs_preview_unavailable">Invite unavailable</string>
+    <string name="dialogs_open">Open</string>
+    <string name="dialogs_preview_joined">You\'re already in this room.</string>
 </resources>

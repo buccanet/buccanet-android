@@ -17,4 +17,6 @@
     <string name="dialogs_preview_open">Le salon accepte toute personne qui ouvre ce lien. Il apparaît dans un instant.</string>
     <string name="dialogs_preview_until">Ce lien fonctionne jusqu\'au %1$s.</string>
     <string name="dialogs_preview_unavailable">Invitation indisponible</string>
+    <string name="dialogs_open">Ouvrir</string>
+    <string name="dialogs_preview_joined">Vous êtes déjà dans ce salon.</string>
 </resources>
