@@ -383,7 +383,7 @@ class Session(
         }
 
         override fun saveState(state: ByteArray) {
-            if (!retired) store.save(state)
+            if (!retired) traced("Buccanet save") { store.save(state) }
         }
     }
 }

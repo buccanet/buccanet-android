@@ -63,7 +63,7 @@ class Conversations internal constructor(private val session: Session) {
     internal suspend fun runQueue() {
         for (queued in sends) {
             val instance = session.client ?: continue
-            runCatching { session.core { queue(instance, queued) } }
+            runCatching { session.core { traced("Buccanet queue") { queue(instance, queued) } } }
                 .onSuccess { message -> took(message) }
                 .onFailure(queued.onRefused)
         }
