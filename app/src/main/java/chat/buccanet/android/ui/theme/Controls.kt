@@ -9,6 +9,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.LocalContentColor
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -111,6 +112,11 @@ fun Wordmark(modifier: Modifier = Modifier) {
         style = MaterialTheme.typography.titleLarge,
         fontWeight = FontWeight.Bold,
         color = MaterialTheme.colorScheme.primary,
+        maxLines = 1,
+        autoSize = TextAutoSize.StepBased(
+            minFontSize = MaterialTheme.typography.titleSmall.fontSize,
+            maxFontSize = MaterialTheme.typography.titleLarge.fontSize,
+        ),
     )
 }
 

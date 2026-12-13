@@ -25,6 +25,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.TopAppBarScrollBehavior
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -89,21 +91,26 @@ class HomeRoutes(
  * The rooms, the person's contacts and its devices, one destination each in the navigation bar.
  * [tab] lives with the screen that shows Home, so a screen opened over it returns to the same tab.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun Home(session: Session, routes: HomeRoutes, tab: HomeTab, onTab: (HomeTab) -> Unit) {
     val state by session.state.collectAsState()
     var dialog by remember { mutableStateOf<Pair<LinkKind, String>?>(null) }
     var appearance by remember { mutableStateOf(false) }
+    val short = LocalConfiguration.current.screenHeightDp < COMPACT_HEIGHT_DP
+    val barScroll = if (short) TopAppBarDefaults.enterAlwaysScrollBehavior() else null
     TakeRequests(session, state, onTab = onTab, onLink = { dialog = it })
     Scaffold(
+        modifier = barScroll?.let { Modifier.nestedScroll(it.nestedScrollConnection) } ?: Modifier,
         topBar = {
             val actions = HomeActions(
                 onJoin = { dialog = LinkKind.ROOM to "" },
                 onAppearance = { appearance = true },
                 onProfile = routes.onProfile,
                 onStarred = routes.onStarred,
+                onNewRoom = routes.onNewGroup.takeIf { short },
             )
-            HomeBar(tab, state.ownFace(), connectionLine(session), actions)
+            HomeBar(HomeBarState(tab, state.ownFace(), connectionLine(session), barScroll), actions)
         },
         bottomBar = {
             Column {
@@ -111,25 +118,27 @@ fun Home(session: Session, routes: HomeRoutes, tab: HomeTab, onTab: (HomeTab) ->
                 HomeNavigation(tab, onSelect = onTab)
             }
         },
-        floatingActionButton = { if (tab == HomeTab.CHATS) NewRoomButton(routes.rooms, onClick = routes.onNewGroup) },
+        floatingActionButton = {
+            if (tab == HomeTab.CHATS && !short) NewRoomButton(routes.rooms, onClick = routes.onNewGroup)
+        },
         snackbarHost = { NoticeHost(session) },
     ) { padding ->
         Box(Modifier.padding(padding).consumeWindowInsets(padding).fillMaxSize()) {
-            when (tab) {
-                HomeTab.CHATS -> RoomsPane(
-                    session,
-                    routes.rooms,
-                    roomRoutes(routes, onDevices = { onTab(HomeTab.DEVICES) }),
-                )
-
-                HomeTab.CONTACTS -> ContactsPane(session, routes.onOpen, routes.onAddFriend)
-
-                HomeTab.DEVICES -> DevicesPane(session)
-            }
+            HomePane(session, routes, tab, onTab)
         }
     }
     LinkDialog(session, dialog, onDismiss = { dialog = null })
     if (appearance) AppearanceDialog(onDismiss = { appearance = false })
+}
+
+/** The chosen tab's pane. */
+@Composable
+private fun HomePane(session: Session, routes: HomeRoutes, tab: HomeTab, onTab: (HomeTab) -> Unit) {
+    when (tab) {
+        HomeTab.CHATS -> RoomsPane(session, routes.rooms, roomRoutes(routes, onDevices = { onTab(HomeTab.DEVICES) }))
+        HomeTab.CONTACTS -> ContactsPane(session, routes.onOpen, routes.onAddFriend)
+        HomeTab.DEVICES -> DevicesPane(session)
+    }
 }
 
 /** The voice message playing, outside its room: a tap goes back to it. */
@@ -174,32 +183,54 @@ private fun TakeRequests(
     }
 }
 
-/** What the room list's top bar opens. */
+/** What the room list's top bar opens. [onNewRoom] is set when New room sits in the bar, on a short window. */
 private class HomeActions(
     val onJoin: () -> Unit,
     val onAppearance: () -> Unit,
     val onProfile: () -> Unit,
     val onStarred: () -> Unit,
+    val onNewRoom: (() -> Unit)?,
+)
+
+/**
+ * What the top bar shows: the tab, the person's face, the line about the relay while it is down, and on a short
+ * window the [scroll] that hides the bar while the list scrolls down.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+private class HomeBarState(
+    val tab: HomeTab,
+    val own: Face,
+    val connection: String?,
+    val scroll: TopAppBarScrollBehavior?,
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun HomeBar(tab: HomeTab, own: Face, connection: String?, actions: HomeActions) {
+private fun HomeBar(bar: HomeBarState, actions: HomeActions) {
     TopAppBar(
-        title = { HomeTitle(connection) },
-        colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
+        title = { HomeTitle(bar.connection) },
+        colors = TopAppBarDefaults.topAppBarColors(
+            containerColor = MaterialTheme.colorScheme.background,
+            scrolledContainerColor = MaterialTheme.colorScheme.background,
+        ),
+        scrollBehavior = bar.scroll,
         actions = {
             val profile = stringResource(R.string.home_profile)
-            if (tab == HomeTab.CHATS) {
+            if (bar.tab == HomeTab.CHATS) {
                 TextButton(onClick = actions.onJoin, modifier = Modifier.testTag("join")) {
                     Text(stringResource(R.string.home_join))
+                }
+                actions.onNewRoom?.let { onNewRoom ->
+                    IconButton(onClick = onNewRoom, modifier = Modifier.testTag("new-room")) {
+                        Icon(painterResource(R.drawable.ic_edit), stringResource(R.string.home_new_room))
+                    }
                 }
             }
             HomeMenu(actions)
             IconButton(
                 onClick = actions.onProfile,
                 modifier = Modifier.testTag("profile").semantics { contentDescription = profile },
-            ) { Avatar(own, 32.dp) }
+            ) { Avatar(bar.own, 32.dp) }
         },
     )
 }
@@ -264,20 +295,19 @@ private fun HomeNavigation(tab: HomeTab, onSelect: (HomeTab) -> Unit) {
 }
 
 /**
- * The one floating action of the chats: a new room. The content overload keeps "New room" in the
- * button's semantics, so TalkBack reads it. The text and icon overload clears the text's semantics
- * and expects a label on the icon.
+ * The rooms' floating action: a new room. It shows its words while the list is at its top and folds to its icon once
+ * the list scrolls, so it covers less of the rooms. This overload clears the text's semantics, so the icon carries the
+ * label TalkBack reads.
  */
 @Composable
 private fun NewRoomButton(rooms: RoomListPosition, onClick: () -> Unit) {
     val accents = Buccanet.accents
-    val tall = LocalConfiguration.current.screenHeightDp >= TALL_WINDOW_DP
     val atTop by remember(rooms) { derivedStateOf { rooms.list.firstVisibleItemIndex == 0 } }
     ExtendedFloatingActionButton(
         text = { Text(stringResource(R.string.home_new_room)) },
         icon = { Icon(painterResource(R.drawable.ic_edit), stringResource(R.string.home_new_room)) },
         onClick = onClick,
-        expanded = tall && atTop,
+        expanded = atTop,
         modifier = Modifier.testTag("new-room"),
         shape = if (Buccanet.terminal) MaterialTheme.shapes.small else MaterialTheme.shapes.large,
         containerColor = accents.action,
@@ -286,10 +316,10 @@ private fun NewRoomButton(rooms: RoomListPosition, onClick: () -> Unit) {
 }
 
 /**
- * The shortest window in which New room keeps its words; shorter ones, as a phone on its side, and a list scrolled
- * down show the button as its icon alone, so it covers less of the rooms.
+ * Material's compact height. A window this short, as a phone on its side, shows only a few rooms, so New room moves
+ * from a floating button over them into the top bar.
  */
-private const val TALL_WINDOW_DP = 560
+private const val COMPACT_HEIGHT_DP = 480
 
 @Composable
 private fun LinkDialog(session: Session, dialog: Pair<LinkKind, String>?, onDismiss: () -> Unit) {
