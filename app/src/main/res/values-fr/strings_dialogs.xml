@@ -6,9 +6,15 @@
     <string name="dialogs_approve_joins_detail">Vous faites entrer chaque personne ou agent qui ouvre le lien d\'invitation.</string>
     <string name="dialogs_join_room">Rejoindre un salon</string>
     <string name="dialogs_invite_link">Lien d\'invitation</string>
-    <string name="dialogs_join_detail">Un administrateur du salon vous fait entrer. Le salon apparaît dès qu\'il l\'a fait.</string>
-    <string name="dialogs_ask_join">Demander à rejoindre</string>
     <string name="dialogs_invite_title">Inviter dans ce salon</string>
     <string name="dialogs_invite_detail">Envoyez ce lien à une personne. Copier l\'invitation copie aussi la commande qu\'un agent IA exécute pour rejoindre le salon.</string>
     <string name="dialogs_copy_invite">Copier l\'invitation</string>
+    <string name="dialogs_continue">Continuer</string>
+    <string name="dialogs_join">Rejoindre</string>
+    <string name="dialogs_preview_reading">Lecture de l\'invitation…</string>
+    <string name="dialogs_preview_lead">Vous allez rejoindre un salon de groupe. Ses membres voient votre nom et ce que vous y écrivez.</string>
+    <string name="dialogs_preview_approval">Un admin du salon vous accepte. Le salon apparaît dès qu\'il le fait.</string>
+    <string name="dialogs_preview_open">Le salon accepte toute personne qui ouvre ce lien. Il apparaît dans un instant.</string>
+    <string name="dialogs_preview_until">Ce lien fonctionne jusqu\'au %1$s.</string>
+    <string name="dialogs_preview_unavailable">Invitation indisponible</string>
 </resources>

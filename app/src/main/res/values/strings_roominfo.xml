@@ -39,4 +39,10 @@
     <string name="leave_title">Leave %1$s?</string>
     <string name="leave_body">You stop receiving its messages and can no longer write there. Its history leaves this phone. Coming back needs a new invitation.</string>
     <string name="leave_confirm">Leave</string>
+    <string name="info_links">Invite links</string>
+    <string name="info_links_none">No link you made for this room still works.</string>
+    <string name="info_link_until">Works until %1$s</string>
+    <string name="info_link_revoke">Revoke</string>
+    <string name="info_link_revoke_title">Revoke this link?</string>
+    <string name="info_link_revoke_body">Whoever opens it afterwards reads that it no longer works. People who already joined stay in the room.</string>
 </resources>

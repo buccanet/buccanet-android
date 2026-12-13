@@ -9,4 +9,5 @@
     <string name="failure_admin_pending">Your admin role is being set up. Try again in a moment.</string>
     <string name="failure_attachment_too_large">This file is over the size a message can carry.</string>
     <string name="failure_generic">That didn\'t work. Try again.</string>
+    <string name="failure_invite_expired">This invite link has expired or was revoked. Ask a member of the room for a new one.</string>
 </resources>

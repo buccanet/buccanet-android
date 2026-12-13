@@ -1,5 +1,6 @@
 package chat.buccanet.android
 
+import uniffi.buccanet_ffi.RoomPreview
 import android.content.Context
 import androidx.annotation.StringRes
 import kotlinx.coroutines.CoroutineScope
@@ -312,6 +313,12 @@ class Session(
     suspend fun invite(roomId: String): String {
         val instance = client ?: return ""
         return core { instance.createInvite(roomId) }
+    }
+
+    /** The room an invite link opens, read before joining: its name from the link, its members, its approval. */
+    suspend fun previewInvite(link: String): RoomPreview {
+        val instance = checkNotNull(client) { "no device to read the invite with" }
+        return core { instance.previewInvite(link) }
     }
 
     suspend fun join(link: String) {

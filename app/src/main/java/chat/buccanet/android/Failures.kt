@@ -27,6 +27,9 @@ const val ADMIN_PENDING = "admin_pending"
 /** An attachment is over the core's size limit. */
 const val ATTACHMENT_TOO_LARGE = "attachment_too_large"
 
+/** An invite link that expired or that an admin revoked. */
+const val INVITE_EXPIRED = "invite_expired"
+
 /** Returns the stable code of a core failure, or null for a failure that carries none. */
 fun Throwable.failureCode(): String? = (this as? BuccanetException.Failed)?.code
 
@@ -44,5 +47,6 @@ fun failureText(error: Throwable): Int = when (error.failureCode()) {
     HANDLE_UNKNOWN -> R.string.failure_handle_unknown
     ADMIN_PENDING -> R.string.failure_admin_pending
     ATTACHMENT_TOO_LARGE -> R.string.failure_attachment_too_large
+    INVITE_EXPIRED -> R.string.failure_invite_expired
     else -> R.string.failure_generic
 }

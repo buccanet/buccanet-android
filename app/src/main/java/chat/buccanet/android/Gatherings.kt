@@ -1,5 +1,6 @@
 package chat.buccanet.android
 
+import uniffi.buccanet_ffi.InviteLinkInfo
 import uniffi.buccanet_ffi.defaultRoomPolicy
 import uniffi.buccanet_ffi.RoomPolicy
 import uniffi.buccanet_ffi.GroupDraft
@@ -86,6 +87,19 @@ class Gatherings internal constructor(private val session: Session) {
         val instance = session.client ?: return
         runCatching { session.core { instance.leaveRoom(roomId) } }.onFailure(session::fail)
         session.refreshRooms()
+    }
+
+    /** The invite links this device made for a room that still work, newest first. */
+    suspend fun inviteLinks(roomId: String): List<InviteLinkInfo> {
+        val instance = session.client ?: return emptyList()
+        return runCatching { session.core { instance.inviteLinks(roomId) } }.onFailure(session::fail)
+            .getOrDefault(emptyList())
+    }
+
+    /** Revokes an invite link: whoever opens it afterwards reads that it no longer works. */
+    suspend fun revokeInvite(roomId: String, inviteId: String) {
+        val instance = session.client ?: return
+        runCatching { session.core { instance.revokeInvite(roomId, inviteId) } }.onFailure(session::fail)
     }
 
     /** The 60 digits both sides compare to check a member's device. */

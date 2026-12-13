@@ -1,0 +1,173 @@
+package chat.buccanet.android.ui
+
+import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import chat.buccanet.android.R
+import chat.buccanet.android.Session
+import chat.buccanet.android.failureText
+import chat.buccanet.android.ui.theme.ActionButton
+import chat.buccanet.android.ui.theme.Spacing
+import kotlinx.coroutines.launch
+import uniffi.buccanet_ffi.DeviceKind
+import uniffi.buccanet_ffi.RoomPreview
+import java.time.OffsetDateTime
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+
+/** Where joining from a link stands: the link to type, the invite being read, the room it opens, or why it opens none. */
+private sealed interface JoinStep {
+    data object Typing : JoinStep
+
+    data class Reading(val link: String) : JoinStep
+
+    data class Seen(val link: String, val room: RoomPreview) : JoinStep
+
+    data class Refused(@param:StringRes val reason: Int) : JoinStep
+}
+
+/**
+ * Joins a room from its invite link. A link the app was opened with is read at once; otherwise the person pastes one
+ * first. The preview names the room, counts its members and says whether an admin lets people in, so the person
+ * recognises the group before joining it. An expired or revoked link says so and offers nothing to join.
+ */
+@Composable
+fun JoinDialog(session: Session, initial: String, onDismiss: () -> Unit) {
+    val first = if (initial.isBlank()) JoinStep.Typing else JoinStep.Reading(initial.trim())
+    var step by remember { mutableStateOf(first) }
+    val reading = step as? JoinStep.Reading
+    LaunchedEffect(reading) {
+        val link = reading?.link ?: return@LaunchedEffect
+        // The whole link goes to the core: its `#` fragment holds the room's name and the admins' request keys.
+        step = runCatching { session.previewInvite(link) }
+            .fold({ JoinStep.Seen(link, it) }, { JoinStep.Refused(failureText(it)) })
+    }
+    when (val current = step) {
+        JoinStep.Typing -> LinkStep(onRead = { step = JoinStep.Reading(it) }, onDismiss)
+        is JoinStep.Reading -> ReadingStep(onDismiss)
+        is JoinStep.Seen -> PreviewStep(session, current, onDismiss)
+        is JoinStep.Refused -> RefusedStep(current.reason, onDismiss)
+    }
+}
+
+@Composable
+private fun LinkStep(onRead: (String) -> Unit, onDismiss: () -> Unit) {
+    var link by remember { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.dialogs_join_room)) },
+        text = {
+            OutlinedTextField(
+                link,
+                { link = it },
+                label = { Text(stringResource(R.string.dialogs_invite_link)) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth().testTag("invite-link"),
+            )
+        },
+        confirmButton = {
+            ActionButton(onClick = { onRead(link.trim()) }, enabled = link.isNotBlank()) {
+                Text(stringResource(R.string.dialogs_continue))
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) } },
+    )
+}
+
+@Composable
+private fun ReadingStep(onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        icon = { CircularProgressIndicator(Modifier.testTag("invite-reading")) },
+        title = { Text(stringResource(R.string.dialogs_preview_reading)) },
+        confirmButton = {},
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) } },
+    )
+}
+
+/** The room a link opens, with Join and Cancel; Join asks to join and closes once the relay took the request. */
+@Composable
+private fun PreviewStep(session: Session, seen: JoinStep.Seen, onDismiss: () -> Unit) {
+    val room = seen.room
+    val title = room.title ?: stringResource(R.string.rooms_untitled)
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<Int?>(null) }
+    val scope = rememberCoroutineScope()
+    AlertDialog(
+        onDismissRequest = { if (!busy) onDismiss() },
+        icon = { Avatar(Face(title, DeviceKind.HUMAN, room.roomId), 64.dp) },
+        title = { Text(title, Modifier.testTag("invite-room")) },
+        text = { PreviewFacts(room, error) },
+        confirmButton = {
+            ActionButton(
+                onClick = {
+                    busy = true
+                    scope.launch {
+                        runCatching { session.join(seen.link) }
+                            .onSuccess { onDismiss() }
+                            .onFailure {
+                                error = failureText(it)
+                                busy = false
+                            }
+                    }
+                },
+                busy = busy,
+                modifier = Modifier.testTag("ask-join"),
+            ) { Text(stringResource(R.string.dialogs_join)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) } },
+    )
+}
+
+@Composable
+private fun PreviewFacts(room: RoomPreview, @StringRes error: Int?) {
+    val faint = MaterialTheme.colorScheme.onSurfaceVariant
+    val centred = MaterialTheme.typography.bodyMedium.copy(textAlign = TextAlign.Center)
+    Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(Spacing.S), Alignment.CenterHorizontally) {
+        val members = room.memberCount.toInt()
+        Text(pluralStringResource(R.plurals.rooms_members, members, members), Modifier.testTag("invite-members"))
+        Text(stringResource(R.string.dialogs_preview_lead), style = centred)
+        val access = if (room.approval) R.string.dialogs_preview_approval else R.string.dialogs_preview_open
+        Text(stringResource(access), style = centred)
+        val until = stringResource(R.string.dialogs_preview_until, inviteDay(room.expiresAt))
+        Text(until, style = MaterialTheme.typography.bodySmall.copy(textAlign = TextAlign.Center), color = faint)
+        error?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error) }
+    }
+}
+
+/** The day an invite stops working, in the phone's words, from the relay's RFC 3339 time. */
+fun inviteDay(expiresAt: String): String = OffsetDateTime.parse(expiresAt)
+    .atZoneSameInstant(ZoneId.systemDefault())
+    .format(DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG))
+
+@Composable
+private fun RefusedStep(@StringRes reason: Int, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.dialogs_preview_unavailable)) },
+        text = { Text(stringResource(reason), Modifier.testTag("invite-refused")) },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_close)) } },
+    )
+}

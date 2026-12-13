@@ -9,4 +9,5 @@
     <string name="failure_admin_pending">Votre rôle d\'administrateur est en cours de mise en place. Réessayez dans un instant.</string>
     <string name="failure_attachment_too_large">Ce fichier dépasse la taille qu\'un message peut transporter.</string>
     <string name="failure_generic">Cela n\'a pas fonctionné. Réessayez.</string>
+    <string name="failure_invite_expired">Ce lien d\'invitation a expiré ou a été révoqué. Demandez-en un nouveau à un membre du salon.</string>
 </resources>

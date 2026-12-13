@@ -129,6 +129,7 @@ private fun InfoList(session: Session, room: RoomInfo, title: String, actions: I
         item(key = "shared") { SharedSection(session, room.roomId, routes.onMessage) }
         item(key = "notifications") { RoomNotifications(session, room) }
         item(key = "settings") { RoomSettingsSection(session, room) }
+        if (room.admin) item(key = "invite-links") { InviteLinksSection(session, room.roomId) }
         item(key = "leave") {
             TextButton(
                 onClick = actions.onLeave,

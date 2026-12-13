@@ -38,4 +38,10 @@
     <string name="leave_title">Quitter %1$s ?</string>
     <string name="leave_body">Vous ne recevez plus ses messages et ne pouvez plus y écrire. Son historique quitte ce téléphone. Revenir demande une nouvelle invitation.</string>
     <string name="leave_confirm">Quitter</string>
+    <string name="info_links">Liens d\'invitation</string>
+    <string name="info_links_none">Aucun lien que vous avez créé pour ce salon ne fonctionne encore.</string>
+    <string name="info_link_until">Valable jusqu\'au %1$s</string>
+    <string name="info_link_revoke">Révoquer</string>
+    <string name="info_link_revoke_title">Révoquer ce lien ?</string>
+    <string name="info_link_revoke_body">Toute personne qui l\'ouvre ensuite lit qu\'il ne fonctionne plus. Les personnes qui ont déjà rejoint restent dans le salon.</string>
 </resources>
