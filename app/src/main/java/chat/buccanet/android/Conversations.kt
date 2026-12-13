@@ -22,6 +22,9 @@ private const val WINDOW_RADIUS = 25u
 /** How many pages back a jump reads to reach a message before it holds the window around it alone. */
 private const val JUMP_PAGES = 4
 
+/** What the person wrote in a room, taken by the core in the order it was written. */
+private sealed interface Written
+
 /**
  * A text the person sent, waiting for its turn in the outbox, the message it answers, and what happens if the phone
  * cannot keep it.
@@ -32,7 +35,10 @@ private class Queued(
     val replyTo: String?,
     val preview: LinkPreview?,
     val onRefused: (Throwable) -> Unit,
-)
+) : Written
+
+/** The draft a room keeps, as the person left it. */
+private class Draft(val roomId: String, val text: String) : Written
 
 /** A change the relay refused: an edit brings its text back to the composer. */
 data class Refusal(val roomId: String, val messageId: String, val change: String, val text: String?, val reason: String)
@@ -57,15 +63,23 @@ class Conversations internal constructor(private val session: Session) {
     /** Changes the relay refused, for the composer of their room. */
     val refused: SharedFlow<Refusal> = refusals
 
-    /** One reader takes the texts in the order the send button was pressed, so rapid sends keep their order. */
-    private val sends = Channel<Queued>(Channel.UNLIMITED)
+    /**
+     * One reader takes the texts and the drafts in the order the person wrote them, so rapid sends keep their order
+     * and a draft written before a send reaches the core before the text, which clears it in the same save.
+     */
+    private val written = Channel<Written>(Channel.UNLIMITED)
 
     internal suspend fun runQueue() {
-        for (queued in sends) {
+        for (item in written) {
             val instance = session.client ?: continue
-            runCatching { session.core { traced("Buccanet queue") { queue(instance, queued) } } }
-                .onSuccess { message -> took(message) }
-                .onFailure(queued.onRefused)
+            when (item) {
+                is Queued -> runCatching { session.core { traced("Buccanet queue") { queue(instance, item) } } }
+                    .onSuccess { message -> took(message) }
+                    .onFailure(item.onRefused)
+
+                is Draft -> runCatching { session.core { instance.setDraft(item.roomId, item.text) } }
+                    .onFailure { android.util.Log.w("buccanet", "the draft was not kept", it) }
+            }
         }
     }
 
@@ -123,7 +137,7 @@ class Conversations internal constructor(private val session: Session) {
         preview: LinkPreview? = null,
         onRefused: (Throwable) -> Unit,
     ) {
-        sends.trySend(Queued(roomId, text, replyTo, preview, onRefused))
+        written.trySend(Queued(roomId, text, replyTo, preview, onRefused))
     }
 
     /**
@@ -203,11 +217,9 @@ class Conversations internal constructor(private val session: Session) {
             .onFailure(session::fail)
     }
 
-    /** Keeps the draft with the room, as written; the room list shows it and the room restores it. */
-    suspend fun saveDraft(roomId: String, text: String) {
-        val instance = session.client ?: return
-        runCatching { session.core { instance.setDraft(roomId, text) } }
-            .onFailure { android.util.Log.w("buccanet", "the draft was not kept", it) }
+    /** Keeps the draft with the room, as written, behind the texts sent before it; the room list shows it. */
+    fun keepDraft(roomId: String, text: String) {
+        written.trySend(Draft(roomId, text))
     }
 
     /** Tells the room the person is writing, or stopped; the core paces the signal. */

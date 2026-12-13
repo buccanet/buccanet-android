@@ -63,6 +63,20 @@ class Composition(private val session: Session, val roomId: String, draft: Strin
     /** What the field held before an edit took it, back once the edit is done or cancelled. */
     private var keptDraft = ""
 
+    /** The draft as the room keeps it, so a write that changes nothing is skipped. */
+    private var keptWithRoom = draft.orEmpty()
+
+    /**
+     * Keeps [text] as the room's draft once the person pauses or the room closes. A text the field no longer holds is
+     * left out, as the one a send just took: the core cleared the draft in the save that queued that text.
+     */
+    fun keepDraft(text: String) {
+        val kept = text.takeIf { it.isNotBlank() }.orEmpty()
+        if (editing != null || text != input.text.toString() || kept == keptWithRoom) return
+        keptWithRoom = kept
+        session.conversations.keepDraft(roomId, text)
+    }
+
     /** True while the field holds something to send; spaces and line breaks alone send nothing. */
     val ready: Boolean get() = input.text.isNotBlank()
 
@@ -79,6 +93,7 @@ class Composition(private val session: Session, val roomId: String, draft: Strin
         val answer = replyTo?.id
         val withPreview = preview?.takeIf { text.contains(it.url) }
         input.clearText()
+        keptWithRoom = ""
         replyTo = null
         preview = null
         session.conversations.send(roomId, text, answer, withPreview) { error ->
@@ -135,16 +150,13 @@ fun rememberComposition(session: Session, roomId: String, draft: String?): Compo
         launch { texts.collect { conversations.typing(roomId, it.isNotBlank()) } }
         launch { conversations.refused.collect { refusal -> composition.takeRefusal(session, refusal) } }
         launch { texts.debounce(PREVIEW_PAUSE_MS).collectLatest { composition.followLink(context, it) } }
-        texts.debounce(DRAFT_PAUSE_MS).collect { if (composition.editing == null) conversations.saveDraft(roomId, it) }
+        texts.debounce(DRAFT_PAUSE_MS).collect { composition.keepDraft(it) }
     }
     DisposableEffect(composition) {
         onDispose {
             if (composition.editing != null) composition.cancelEdit()
-            val text = composition.input.text.toString()
-            session.launch {
-                conversations.saveDraft(roomId, text)
-                conversations.typing(roomId, false)
-            }
+            composition.keepDraft(composition.input.text.toString())
+            session.launch { conversations.typing(roomId, false) }
         }
     }
     return composition
