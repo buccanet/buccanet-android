@@ -29,19 +29,19 @@ fun disappearingWords(secs: Int): String = when {
     else -> pluralStringResource(R.plurals.duration_hours, secs / HOUR, secs / HOUR)
 }
 
+/** True in a direct chat, whose lines say chat where a group's say room. */
+val LocalDirectChat = staticCompositionLocalOf { false }
+
 /** This device's id, so the line of its own arrival reads "You joined". */
 val LocalOwnDevice = staticCompositionLocalOf<String> { error("BuccanetApp provides this device's id") }
 
 /** What happened to the room, in a sentence. */
 @Composable
 fun systemWords(event: SystemEvent): String = when (event) {
-    is SystemEvent.MemberJoined -> if (event.deviceId == LocalOwnDevice.current) {
-        stringResource(R.string.system_you_joined)
-    } else {
-        stringResource(R.string.system_joined, event.name)
-    }
+    is SystemEvent.MemberJoined -> joinedWords(event)
 
-    is SystemEvent.MemberLeft -> stringResource(R.string.system_left, event.name)
+    is SystemEvent.MemberLeft ->
+        stringResource(if (LocalDirectChat.current) R.string.system_left_chat else R.string.system_left, event.name)
 
     is SystemEvent.AdminAdded -> stringResource(R.string.system_admin_added, event.name)
 
@@ -64,6 +64,16 @@ fun systemWords(event: SystemEvent): String = when (event) {
 
     is SystemEvent.HistorySharing ->
         stringResource(if (event.on) R.string.system_history_on else R.string.system_history_off)
+}
+
+/** Who joined: "You joined" for this device, the member's name for anyone else, in a chat's words or a room's. */
+@Composable
+private fun joinedWords(event: SystemEvent.MemberJoined): String {
+    val direct = LocalDirectChat.current
+    if (event.deviceId == LocalOwnDevice.current) {
+        return stringResource(if (direct) R.string.system_you_joined_chat else R.string.system_you_joined)
+    }
+    return stringResource(if (direct) R.string.system_joined_chat else R.string.system_joined, event.name)
 }
 
 /** What happened to the room, as a quiet centred line among the messages, apart from any author. */

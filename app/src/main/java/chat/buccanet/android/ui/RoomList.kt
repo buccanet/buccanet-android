@@ -1,5 +1,7 @@
 package chat.buccanet.android.ui
 
+import chat.buccanet.android.ui.conversation.LocalDirectChat
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.foundation.background
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
@@ -167,7 +169,9 @@ private fun RowScope.RowText(state: SessionState, room: RoomInfo, name: String) 
             )
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = line) {
-            RoomPreview(room, Modifier.weight(1f))
+            CompositionLocalProvider(LocalDirectChat provides (room.peer != null)) {
+                RoomPreview(room, Modifier.weight(1f))
+            }
             RowMarks(room)
             if (room.unreadMentions > 0u) MentionBadge()
             if (unread > 0) {

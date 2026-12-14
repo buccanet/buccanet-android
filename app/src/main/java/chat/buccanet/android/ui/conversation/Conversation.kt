@@ -73,6 +73,7 @@ fun Conversation(session: Session, roomId: String, onBack: () -> Unit) {
         LocalVoicePlayer provides session.voice,
         LocalRoomLook provides look,
         LocalKnownPeople provides knownPeople(state, room),
+        LocalDirectChat provides (room.peer != null),
     ) { OpenRoom(session, state, room, onBack) }
 }
 
