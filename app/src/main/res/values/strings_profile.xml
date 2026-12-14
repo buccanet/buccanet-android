@@ -4,7 +4,7 @@
     <string name="profile_back">Back to rooms</string>
     <string name="profile_choose_photo">Choose photo</string>
     <string name="profile_remove_photo">Remove photo</string>
-    <string name="profile_photo_audience">People in your rooms and your contacts see your photo next to your name.</string>
+    <string name="profile_photo_audience">Your photo shows next to your name. Under Privacy you choose who receives it.</string>
     <string name="profile_unreadable_image">Buccanet couldn\'t use this image. Choose another one.</string>
     <string name="profile_delete_device">Delete this device</string>
     <string name="profile_delete_device_title">Delete this device?</string>
