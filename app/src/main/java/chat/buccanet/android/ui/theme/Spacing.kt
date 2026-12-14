@@ -17,4 +17,7 @@ object Spacing {
     val XL = 24.dp
     val XXL = 32.dp
     val XXXL = 48.dp
+
+    /** The least height of anything a finger taps or picks, a row of choices included. */
+    val TouchTarget = 48.dp
 }

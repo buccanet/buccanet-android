@@ -59,4 +59,6 @@
     <string name="chat_new">New chat</string>
     <string name="chat_empty_body">Write the first message below.</string>
     <string name="chat_shared">Shared in this chat</string>
+    <string name="info_photo_change">Change the room photo</string>
+    <string name="chat_waiting">Waiting for %1$s to join</string>
 </resources>

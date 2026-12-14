@@ -1,5 +1,6 @@
 package chat.buccanet.android.ui.conversation
 
+import chat.buccanet.android.ui.displayName
 import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -98,12 +99,19 @@ fun headerLine(session: Session, room: RoomInfo, live: List<LiveMember>, online:
     return HeaderLine(presetCase(text), status = true)
 }
 
-/** The names under the room title: the other members once each, then you. Terminal writes handles. */
+/**
+ * The names under the room title: the other members once each, then you, or who a direct chat waits for. Terminal
+ * writes handles.
+ */
 @Composable
 private fun memberNames(room: RoomInfo): String {
     val terminal = Buccanet.terminal
     val names = otherMembers(room).map { member ->
         if (!terminal) member.name else handle(member.name) + if (member.kind == DeviceKind.AGENT) " [ai]" else ""
+    }
+    if (names.isEmpty() && room.peer != null) {
+        val name = room.displayName() ?: stringResource(R.string.rooms_untitled)
+        return presetCase(stringResource(R.string.chat_waiting, name))
     }
     if (names.isEmpty()) return presetCase(stringResource(R.string.conversation_only_you))
     return (names + presetCase(stringResource(R.string.conversation_you))).joinToString(", ")

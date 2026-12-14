@@ -1,5 +1,6 @@
 package chat.buccanet.android.ui.report
 
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -117,7 +118,7 @@ private fun ReasonPicker(draft: ReportDraft) {
     Column(Modifier.selectableGroup().padding(horizontal = Spacing.S)) {
         ReportReasons.forEach { (reason, label) ->
             Row(
-                Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small)
+                Modifier.fillMaxWidth().heightIn(min = Spacing.TouchTarget).clip(MaterialTheme.shapes.small)
                     .selectable(selected = draft.reason == reason, role = Role.RadioButton) { draft.reason = reason }
                     .padding(horizontal = Spacing.S, vertical = Spacing.M)
                     .testTag("report-reason-${reason.name.lowercase()}"),

@@ -1,5 +1,6 @@
 package chat.buccanet.android.ui.notifications
 
+import androidx.compose.foundation.layout.heightIn
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -52,6 +53,7 @@ fun ChoiceRow(words: String, selected: Boolean, tag: String, onSelect: () -> Uni
     Row(
         Modifier
             .fillMaxWidth()
+            .heightIn(min = Spacing.TouchTarget)
             .selectable(selected = selected, role = Role.RadioButton, onClick = onSelect)
             .padding(horizontal = Spacing.L, vertical = Spacing.XS)
             .testTag(tag),

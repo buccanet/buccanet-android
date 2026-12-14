@@ -1,5 +1,6 @@
 package chat.buccanet.android.ui.conversation
 
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -46,7 +47,7 @@ fun PinDialog(onPin: (PinLength) -> Unit, onDismiss: () -> Unit) {
                 Text(stringResource(R.string.pin_body), style = MaterialTheme.typography.bodyMedium)
                 PinWords.forEach { (length, words) ->
                     Row(
-                        Modifier.fillMaxWidth()
+                        Modifier.fillMaxWidth().heightIn(min = Spacing.TouchTarget)
                             .selectable(chosen == length, role = Role.RadioButton) { chosen = length }
                             .padding(vertical = Spacing.XS).testTag("pin-${length.name.lowercase()}"),
                         verticalAlignment = Alignment.CenterVertically,

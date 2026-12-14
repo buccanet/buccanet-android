@@ -1,5 +1,7 @@
 package chat.buccanet.android.ui.roominfo
 
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import chat.buccanet.android.ui.theme.states
 import chat.buccanet.android.ui.theme.Buccanet
 import chat.buccanet.android.ui.NoticeHost
@@ -175,9 +177,10 @@ private fun InfoTop(session: Session, room: RoomInfo, title: String, onBack: () 
             session,
             room,
             title,
-            Modifier.size(96.dp).clip(CircleShape).clickable(enabled = room.admin) {
-                pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-            },
+            Modifier.size(96.dp).clip(CircleShape)
+                .clickable(enabled = room.admin, onClickLabel = stringResource(R.string.info_photo_change)) {
+                    pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                },
         )
         Text(title, style = MaterialTheme.typography.headlineSmall)
         Text(
@@ -220,7 +223,10 @@ private fun RoomPhoto(session: Session, room: RoomInfo, title: String, modifier:
             contentScale = ContentScale.Crop,
         )
     } else {
-        Box(modifier) { Avatar(Face(title, DeviceKind.HUMAN, room.roomId), 96.dp) }
+        val label = stringResource(R.string.info_photo)
+        Box(modifier.semantics { contentDescription = label }) {
+            Avatar(Face(title, DeviceKind.HUMAN, room.roomId), 96.dp)
+        }
     }
 }
 

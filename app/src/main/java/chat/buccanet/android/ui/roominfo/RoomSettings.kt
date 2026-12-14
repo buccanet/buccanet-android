@@ -1,5 +1,6 @@
 package chat.buccanet.android.ui.roominfo
 
+import androidx.compose.foundation.layout.heightIn
 import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -120,7 +121,8 @@ private fun Choice(@StringRes label: Int, selected: Boolean, enabled: Boolean, t
 @Composable
 private fun ChoiceWords(words: String, selected: Boolean, enabled: Boolean, tag: String, onPick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().selectable(selected, enabled = enabled, role = Role.RadioButton, onClick = onPick)
+        Modifier.fillMaxWidth().heightIn(min = Spacing.TouchTarget)
+            .selectable(selected, enabled = enabled, role = Role.RadioButton, onClick = onPick)
             .padding(horizontal = Spacing.L, vertical = Spacing.XS).testTag(tag),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.S),

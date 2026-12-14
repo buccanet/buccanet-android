@@ -58,4 +58,6 @@
     <string name="chat_new">Nouvelle discussion</string>
     <string name="chat_empty_body">Écrivez le premier message ci-dessous.</string>
     <string name="chat_shared">Partagé dans cette discussion</string>
+    <string name="info_photo_change">Changer la photo du salon</string>
+    <string name="chat_waiting">En attente de %1$s</string>
 </resources>

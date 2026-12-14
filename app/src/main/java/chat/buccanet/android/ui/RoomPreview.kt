@@ -81,7 +81,8 @@ private const val MARK = "mark"
  * The second line of a room row. A locked room says Locked and nothing more. A draft the person left shows first,
  * marked Draft so it never reads as sent. Then the newest message: "You: " before the person's own, the author's
  * first name before another member's in a group, the text alone in a direct chat, with the mark of what it carries;
- * what happened to the room reads in italics. A room without messages counts its members.
+ * what happened to the room reads in italics. A group without messages counts its members; a direct chat without
+ * messages waits for the other person to join, or has no message yet.
  */
 @Composable
 fun RoomPreview(room: RoomInfo, modifier: Modifier = Modifier) {
@@ -92,6 +93,7 @@ fun RoomPreview(room: RoomInfo, modifier: Modifier = Modifier) {
         room.locked -> stringResource(R.string.room_locked_preview)
         draft != null -> oneLine(draft)
         last != null -> oneLine(previewText(last))
+        room.peer != null -> emptyChat(room)
         else -> pluralStringResource(R.plurals.rooms_members, room.members.size, room.members.size)
     }
     val mark = last?.let(::previewMark)
@@ -112,6 +114,15 @@ fun RoomPreview(room: RoomInfo, modifier: Modifier = Modifier) {
         fontStyle = if (last?.system != null) FontStyle.Italic else null,
         inlineContent = inline,
     )
+}
+
+/** A direct chat with no message: the other person has not joined yet, or nobody wrote. */
+@Composable
+private fun emptyChat(room: RoomInfo): String {
+    val other = room.members.firstOrNull { !it.own }
+    if (other != null) return stringResource(R.string.conversation_empty_title)
+    val name = room.displayName() ?: stringResource(R.string.rooms_untitled)
+    return stringResource(R.string.chat_waiting, name)
 }
 
 /** What goes before the preview: Draft, You, or the author's first name in a group. */
