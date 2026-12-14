@@ -1,5 +1,6 @@
 package chat.buccanet.android.ui.conversation
 
+import kotlinx.coroutines.CancellationException
 import androidx.compose.material3.AlertDialog
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
@@ -180,7 +181,8 @@ private fun MemberActions(session: Session, member: MemberInfo, seen: Seen, onDi
     val run: (suspend () -> Unit) -> Unit = { action ->
         busy = true
         scope.launch {
-            runCatching { action() }.onFailure { session.fail(it) }
+            // A row that leaves the sheet cancels its action's coroutine, which is no failure to report.
+            runCatching { action() }.onFailure { if (it !is CancellationException) session.fail(it) }
             busy = false
         }
     }
@@ -203,9 +205,17 @@ private fun MemberActions(session: Session, member: MemberInfo, seen: Seen, onDi
     val onSilence = { silenced: Boolean ->
         run { session.push.setMemberSilenced(seen.roomId, member.deviceId, silenced) }
     }
-    val onRemove = { run { session.gatherings.removeMember(seen.roomId, member.deviceId) } }.takeIf { seen.admin }
-    MemberMenu(member, MenuActions(block, onSilence, onReport = { reporting = true }, onRemove))
+    MemberMenu(member, MenuActions(block, onSilence, onReport = { reporting = true }, session.removal(seen, member)))
     if (reporting) ReportSheet(session, member.reportTarget(seen.roomId), onDismiss = { reporting = false })
+}
+
+/**
+ * Removing a member, for an admin. It runs in the session, since the member's row leaves the sheet as soon as the
+ * member is gone and would cancel it.
+ */
+private fun Session.removal(seen: Seen, member: MemberInfo): (() -> Unit)? {
+    if (!seen.admin) return null
+    return { launch { gatherings.removeMember(seen.roomId, member.deviceId) } }
 }
 
 /** Where a member's person stands with the person using this phone. */
