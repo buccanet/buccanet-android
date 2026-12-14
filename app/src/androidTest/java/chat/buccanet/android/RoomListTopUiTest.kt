@@ -20,6 +20,7 @@ import chat.buccanet.android.ui.RoomListPosition
 import chat.buccanet.android.ui.rooms.ARCHIVE_ENTRY
 import chat.buccanet.android.ui.rooms.INVITATIONS_HEADER
 import chat.buccanet.android.ui.rooms.RoomRowsContent
+import chat.buccanet.android.ui.rooms.RowsAbove
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -47,11 +48,11 @@ class RoomListTopUiTest {
     private fun showList(position: RoomListPosition, invited: () -> Boolean) {
         compose.setContent {
             val invitations = if (invited()) listOf(invitation) else emptyList()
-            val content = RoomRowsContent(emptyList(), emptyList(), invitations, listOf(testRoom("old")), rooms)
+            val content = RoomRowsContent(RowsAbove(invitations = invitations), listOf(testRoom("old")), rooms)
             KeepTopInView(position, content.topKey)
             LazyColumn(Modifier.testTag("rooms"), state = position.list) {
-                if (content.invitations.isNotEmpty()) item(key = INVITATIONS_HEADER) { Text("Invitations") }
-                items(content.invitations, key = { it.letterId }) {
+                if (content.above.invitations.isNotEmpty()) item(key = INVITATIONS_HEADER) { Text("Invitations") }
+                items(content.above.invitations, key = { it.letterId }) {
                     Text("Eve Stone invites you", Modifier.testTag("invitation"))
                 }
                 item(key = ARCHIVE_ENTRY) { Text("Archived") }

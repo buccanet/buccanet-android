@@ -233,13 +233,14 @@ class Session(
     }
 
     /**
-     * Reads the room list as the core orders it, the most recently active first. The join requests of a room this
-     * device no longer holds, left, deleted or removed from, go with it.
+     * Reads the room list as the core orders it, the most recently active first, with the join requests this device
+     * still waits on. The join requests of a room this device no longer holds, left, deleted or removed from, go with it.
      */
     suspend fun refreshRooms() {
         val instance = client ?: return
         val held = core { instance.rooms() }
-        mutable.update { it.withRooms(held) }
+        val waiting = core { instance.waitingJoins() }
+        mutable.update { it.withRooms(held, waiting) }
     }
 
     /** A room's preview or order may have moved; the list is read again once the current burst of events passed. */
@@ -277,6 +278,7 @@ class Session(
         runCatching { core { instance.join(link) } }
             .onFailure { android.util.Log.w("buccanet", "joining from a link failed", it) }
             .getOrThrow()
+        refreshRooms()
         notify(R.string.app_join_requested)
     }
 

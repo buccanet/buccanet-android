@@ -1,5 +1,6 @@
 package chat.buccanet.android.ui.rooms
 
+import uniffi.buccanet_ffi.JoinPending
 import uniffi.buccanet_ffi.SharedKind
 import chat.buccanet.android.ui.roominfo.SharedKindWords
 import androidx.compose.ui.focus.onFocusChanged
@@ -124,28 +125,51 @@ private fun RoomRows(
     routes: RoomRoutes,
     actions: RoomActions,
 ) {
-    val content =
-        RoomRowsContent(
+    val above =
+        RowsAbove(
             waitingDevices = state.pending.filter { it.code != null },
             joins = state.joinCards(),
             invitations = state.invitations,
-            archived = if (position.filter == RoomFilter.All) state.rooms.archive() else emptyList(),
-            rooms = state.rooms.filtered(position.filter),
+            joining = state.waitingJoins,
         )
+    val archived = if (position.filter == RoomFilter.All) state.rooms.archive() else emptyList()
+    val content = RoomRowsContent(above, archived, state.rooms.filtered(position.filter))
     KeepTopInView(position, content.topKey)
     val chatsTitle = stringResource(R.string.rooms_chats)
     val invitationsTitle = stringResource(R.string.rooms_invitations)
     LazyColumn(state = position.list, contentPadding = PaddingValues(bottom = UnderFab)) {
-        items(content.waitingDevices, key = { it.requestId }) { request -> WaitingDeviceRow(request, routes.onDevices) }
+        items(above.waitingDevices, key = { it.requestId }) { request -> WaitingDeviceRow(request, routes.onDevices) }
         joinRequestItems(session, state)
-        if (content.invitations.isNotEmpty()) item(key = INVITATIONS_HEADER) { SectionTitle(invitationsTitle) }
-        invitationItems(session, content.invitations)
-        if (content.archived.isNotEmpty()) {
-            item(key = ARCHIVE_ENTRY) { ArchiveEntry(content.archived.size, routes.onArchive) }
-        }
-        if (content.sections && content.rooms.isNotEmpty()) item(key = ROOMS_HEADER) { SectionTitle(chatsTitle) }
+        if (above.invitations.isNotEmpty()) item(key = INVITATIONS_HEADER) { SectionTitle(invitationsTitle) }
+        invitationItems(session, above.invitations)
+        items(above.joining, key = ::joiningKey) { request -> JoiningRow(request) }
+        if (archived.isNotEmpty()) item(key = ARCHIVE_ENTRY) { ArchiveEntry(archived.size, routes.onArchive) }
+        if (above.any && content.rooms.isNotEmpty()) item(key = ROOMS_HEADER) { SectionTitle(chatsTitle) }
         items(content.rooms, key = { it.roomId }) { room -> RoomRow(state, room, routes.onOpen, actions) }
         if (content.rooms.isEmpty()) item(key = NO_ROOMS) { EmptyFilter(state.rooms.isEmpty()) }
+    }
+}
+
+/** A room this device asked to join, by its name, until an admin lets it in or turns the request down. */
+@Composable
+private fun JoiningRow(request: JoinPending) {
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = Spacing.L, vertical = Spacing.M).testTag("joining"),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.L),
+    ) {
+        Icon(painterResource(R.drawable.ic_schedule), null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Column {
+            Text(
+                request.title ?: stringResource(R.string.rooms_untitled),
+                style = MaterialTheme.typography.titleMedium,
+            )
+            Text(
+                stringResource(R.string.rooms_joining),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
 

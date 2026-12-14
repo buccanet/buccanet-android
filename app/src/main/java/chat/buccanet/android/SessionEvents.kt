@@ -47,7 +47,10 @@ internal suspend fun Session.apply(event: ClientEvent) {
             notify(words)
         }
 
-        is ClientEvent.JoinRejected -> notify(R.string.app_join_declined)
+        is ClientEvent.JoinRejected -> {
+            refreshRooms()
+            notify(R.string.app_join_declined)
+        }
 
         is ClientEvent.JoinClosed -> closeJoin(event.requestId)
 

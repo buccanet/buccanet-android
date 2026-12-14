@@ -45,6 +45,7 @@
 
     <!-- Room list -->
     <string name="rooms_invitations">Invitations</string>
+    <string name="rooms_joining">Waiting for an admin to let you in</string>
     <string name="rooms_chats">Rooms</string>
     <string name="rooms_empty_title">No rooms yet</string>
     <string name="rooms_empty_body">Create a room with New room, or join one with an invite link.</string>

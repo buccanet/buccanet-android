@@ -5,6 +5,7 @@ import uniffi.buccanet_ffi.ChatList
 import uniffi.buccanet_ffi.Contact
 import uniffi.buccanet_ffi.DeviceInfo
 import uniffi.buccanet_ffi.Invitation
+import uniffi.buccanet_ffi.JoinPending
 import uniffi.buccanet_ffi.PendingJoin
 import uniffi.buccanet_ffi.RoomInfo
 
@@ -27,6 +28,8 @@ data class SessionState(
     /** Presence, typing and read positions of each room's members, by room. */
     val activity: Map<String, List<Activity>> = emptyMap(),
     val pending: List<PendingJoin> = emptyList(),
+    /** The join requests this device sent that still wait for an admin, read from the core so they outlive a restart. */
+    val waitingJoins: List<JoinPending> = emptyList(),
     /** Join requests whose card the person closed; they stay hidden until the app restarts. */
     val dismissedJoins: Set<String> = emptySet(),
     val contacts: List<Contact> = emptyList(),
@@ -62,11 +65,15 @@ internal fun SessionState.resolved(): SessionState {
 }
 
 /**
- * Takes the rooms this device holds, as the core lists them. The person's devices room is no conversation, so it stays
- * out of the list while its requests stay; the join requests of a room no longer held, left, deleted or removed from,
- * go with it.
+ * Takes the rooms this device holds and the join requests it still waits on, as the core lists them. The person's
+ * devices room is no conversation, so it stays out of the list while its requests stay; the join requests of a room no
+ * longer held, left, deleted or removed from, go with it, and a request whose room arrived stops waiting.
  */
-fun SessionState.withRooms(held: List<RoomInfo>): SessionState {
+fun SessionState.withRooms(held: List<RoomInfo>, waiting: List<JoinPending>): SessionState {
     val heldIds = held.map { it.roomId }.toSet()
-    return copy(rooms = held.filterNot { it.devices }, pending = pending.filter { it.roomId in heldIds })
+    return copy(
+        rooms = held.filterNot { it.devices },
+        pending = pending.filter { it.roomId in heldIds },
+        waitingJoins = waiting.filterNot { it.roomId in heldIds },
+    )
 }

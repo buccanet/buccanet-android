@@ -44,6 +44,7 @@
 
     <!-- Room list -->
     <string name="rooms_invitations">Invitations</string>
+    <string name="rooms_joining">En attente qu\'un administrateur vous laisse entrer</string>
     <string name="rooms_chats">Salons</string>
     <string name="rooms_empty_title">Aucun salon pour l\'instant</string>
     <string name="rooms_empty_body">Créez un salon avec Nouveau salon, ou rejoignez-en un avec un lien d\'invitation.</string>
