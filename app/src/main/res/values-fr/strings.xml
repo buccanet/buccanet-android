@@ -5,7 +5,7 @@
     <string name="app_try_again">Réessayer</string>
     <string name="app_forgotten">Le relais ne connaît plus cet appareil. Ses clés sont mises de côté sur ce téléphone, et vous pouvez créer un nouvel appareil.</string>
     <string name="app_join_requested">Demande envoyée. Le salon apparaîtra quand un administrateur vous aura accepté.</string>
-    <string name="app_join_declined">Votre demande pour rejoindre le salon a été refusée.</string>
+    <string name="app_join_declined">Votre demande pour rejoindre le salon a été refusée. Demandez une nouvelle invitation à un membre si vous voulez toujours le rejoindre.</string>
     <string name="app_asked_to_join">Demande envoyée. Le salon s\'ouvrira quand %1$s vous aura accepté.</string>
     <plurals name="app_history_shared">
         <item quantity="one">%1$s a partagé %2$d message plus ancien.</item>

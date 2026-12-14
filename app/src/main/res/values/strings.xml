@@ -7,7 +7,7 @@
     <string name="app_try_again">Try again</string>
     <string name="app_forgotten">The relay no longer knows this device. Its keys are set aside on this phone, and you can create a new device.</string>
     <string name="app_join_requested">Join requested. The room appears once an admin lets you in.</string>
-    <string name="app_join_declined">Your request to join was declined.</string>
+    <string name="app_join_declined">Your request to join was turned down. Ask a member for a new invite if you still want to join.</string>
     <string name="app_asked_to_join">Asked to join. The room opens once %1$s lets you in.</string>
     <plurals name="app_history_shared">
         <item quantity="one">%1$s shared %2$d earlier message.</item>
