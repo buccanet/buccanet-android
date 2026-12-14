@@ -32,6 +32,7 @@ import chat.buccanet.android.R
 import chat.buccanet.android.Session
 import chat.buccanet.android.SessionState
 import chat.buccanet.android.failureText
+import chat.buccanet.android.ui.rooms.JOIN_REQUESTS_HEADER
 import chat.buccanet.android.ui.theme.ActionButton
 import chat.buccanet.android.ui.theme.Buccanet
 import chat.buccanet.android.ui.theme.SecondaryButton
@@ -84,7 +85,7 @@ fun SessionState.joinCards(): List<PendingJoin> = pending.filter { it.code == nu
 fun LazyListScope.joinRequestItems(session: Session, state: SessionState) {
     val joins = state.joinCards()
     if (joins.isEmpty()) return
-    item(key = "waiting-header") { SectionTitle(stringResource(R.string.join_requests_waiting_header)) }
+    item(key = JOIN_REQUESTS_HEADER) { SectionTitle(stringResource(R.string.join_requests_waiting_header)) }
     items(joins, key = { it.requestId }) { request ->
         val room = state.rooms.firstOrNull { it.roomId == request.roomId }?.displayName()
             ?: stringResource(R.string.join_requests_your_room)

@@ -124,24 +124,28 @@ private fun RoomRows(
     routes: RoomRoutes,
     actions: RoomActions,
 ) {
-    val rooms = state.rooms.filtered(position.filter)
-    val archived = state.rooms.archive()
-    val waitingDevices = state.pending.filter { it.code != null }
-    val sections = waitingDevices.isNotEmpty() || state.invitations.isNotEmpty() || state.joinCards().isNotEmpty()
-    KeepTopInView(position, rooms.firstOrNull()?.roomId)
+    val content =
+        RoomRowsContent(
+            waitingDevices = state.pending.filter { it.code != null },
+            joins = state.joinCards(),
+            invitations = state.invitations,
+            archived = if (position.filter == RoomFilter.All) state.rooms.archive() else emptyList(),
+            rooms = state.rooms.filtered(position.filter),
+        )
+    KeepTopInView(position, content.topKey)
     val chatsTitle = stringResource(R.string.rooms_chats)
     val invitationsTitle = stringResource(R.string.rooms_invitations)
     LazyColumn(state = position.list, contentPadding = PaddingValues(bottom = UnderFab)) {
-        items(waitingDevices, key = { it.requestId }) { request -> WaitingDeviceRow(request, routes.onDevices) }
+        items(content.waitingDevices, key = { it.requestId }) { request -> WaitingDeviceRow(request, routes.onDevices) }
         joinRequestItems(session, state)
-        if (state.invitations.isNotEmpty()) item(key = "invitations-header") { SectionTitle(invitationsTitle) }
-        invitationItems(session, state.invitations)
-        if (archived.isNotEmpty() && position.filter == RoomFilter.All) {
-            item(key = "archive") { ArchiveEntry(archived.size, routes.onArchive) }
+        if (content.invitations.isNotEmpty()) item(key = INVITATIONS_HEADER) { SectionTitle(invitationsTitle) }
+        invitationItems(session, content.invitations)
+        if (content.archived.isNotEmpty()) {
+            item(key = ARCHIVE_ENTRY) { ArchiveEntry(content.archived.size, routes.onArchive) }
         }
-        if (sections && rooms.isNotEmpty()) item(key = "chats-header") { SectionTitle(chatsTitle) }
-        items(rooms, key = { it.roomId }) { room -> RoomRow(state, room, routes.onOpen, actions) }
-        if (rooms.isEmpty()) item(key = "empty") { EmptyFilter(state.rooms.isEmpty()) }
+        if (content.sections && content.rooms.isNotEmpty()) item(key = ROOMS_HEADER) { SectionTitle(chatsTitle) }
+        items(content.rooms, key = { it.roomId }) { room -> RoomRow(state, room, routes.onOpen, actions) }
+        if (content.rooms.isEmpty()) item(key = NO_ROOMS) { EmptyFilter(state.rooms.isEmpty()) }
     }
 }
 

@@ -68,12 +68,12 @@ private val UnreadDotSize = 12.dp
 
 /**
  * Where the room list stands, kept by the screen that shows Home so it outlives a visit to a room. The list finds its
- * first row again by the room's id. [firstRoom] is the room that led the list when it last showed.
+ * first row again by its key. [topKey] is the key of the row that led the list when it last showed.
  */
 @Stable
 class RoomListPosition {
     val list = LazyListState()
-    var firstRoom: String? = null
+    var topKey: Any? = null
 
     /** The filter chosen under the search field. */
     var filter by mutableStateOf<RoomFilter>(RoomFilter.All)
@@ -86,14 +86,15 @@ class RoomListPosition {
 }
 
 /**
- * A list read from its top stays at its top when a room moves up into first place, as a room that just had a message
- * does, also while the person was in another room. Further down, the list keeps the rows the person looks at.
+ * A list read from its top stays at its top when a row arrives above the one that led: a room moving into first place
+ * as one that just had a message does, an invitation, a join request, also while the person was in another room.
+ * Further down, the list keeps the rows the person looks at.
  */
 @Composable
-fun KeepTopInView(position: RoomListPosition, firstRoom: String?) {
-    val previous = position.firstRoom
-    if (firstRoom == previous) return
-    position.firstRoom = firstRoom
+fun KeepTopInView(position: RoomListPosition, topKey: Any) {
+    val previous = position.topKey
+    if (topKey == previous) return
+    position.topKey = topKey
     val list = position.list
     // The side effect runs before the list lays the new order out, so it still reads where the person stood.
     SideEffect {
