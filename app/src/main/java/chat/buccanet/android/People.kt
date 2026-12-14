@@ -1,6 +1,8 @@
 package chat.buccanet.android
 
+import androidx.annotation.StringRes
 import kotlinx.coroutines.flow.update
+import uniffi.buccanet_ffi.BuccanetException
 import uniffi.buccanet_ffi.Contact
 import uniffi.buccanet_ffi.DeviceInfo
 import uniffi.buccanet_ffi.Handle
@@ -8,6 +10,14 @@ import uniffi.buccanet_ffi.Invitation
 import uniffi.buccanet_ffi.PendingJoin
 import uniffi.buccanet_ffi.Report
 import uniffi.buccanet_ffi.RoomInfo
+
+/** The codes an invitation fails with when its room is gone or its link no longer opens it. */
+private val CLOSED_INVITATION = setOf(INVITE_EXPIRED, NOT_FOUND)
+
+/** What the person reads when an invitation turned out closed: a direct chat no longer exists, a room no longer opens. */
+@StringRes
+private fun Invitation.goneWords(): Int =
+    if (direct) R.string.invitations_gone_direct else R.string.invitations_gone_room
 
 /** The person behind this device: its contacts, the invitations waiting for it, and its devices. */
 class People internal constructor(private val session: Session) {
@@ -150,9 +160,20 @@ class People internal constructor(private val session: Session) {
         return room
     }
 
+    /**
+     * Asks to join the invitation's room. An invitation whose room was given up or whose link was revoked can never
+     * open: the core clears it, and the person reads why it went from the list.
+     */
     suspend fun accept(invitation: Invitation) {
         val instance = session.client ?: return
-        session.core { instance.acceptInvitation(invitation.letterId) }
+        try {
+            session.core { instance.acceptInvitation(invitation.letterId) }
+        } catch (error: BuccanetException.Failed) {
+            if (error.code !in CLOSED_INVITATION) throw error
+            dropInvitation(invitation)
+            session.notify(invitation.goneWords(), invitation.name)
+            return
+        }
         dropInvitation(invitation)
         session.notify(R.string.app_asked_to_join, invitation.name)
     }

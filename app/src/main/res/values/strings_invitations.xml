@@ -3,4 +3,6 @@
     <string name="invitations_direct">%1$s invites you to a direct chat</string>
     <string name="invitations_room">%1$s invites you to %2$s</string>
     <string name="invitations_room_untitled">%1$s invites you to a room</string>
+    <string name="invitations_gone_direct">This chat no longer exists.</string>
+    <string name="invitations_gone_room">This invitation no longer opens the room. Ask %1$s for a new one.</string>
 </resources>
