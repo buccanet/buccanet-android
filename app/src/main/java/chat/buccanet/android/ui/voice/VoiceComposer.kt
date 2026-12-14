@@ -1,5 +1,6 @@
 package chat.buccanet.android.ui.voice
 
+import androidx.compose.runtime.collectAsState
 import chat.buccanet.android.ui.theme.SendArrow
 import chat.buccanet.android.Session
 import android.Manifest
@@ -201,9 +202,22 @@ private fun LockHint(voice: VoiceComposing, lockAt: Float) {
     }
 }
 
-/** The word on a refused microphone, or on a press too short to record, above the composer for a few seconds. */
+/**
+ * The word on a refused microphone, or on a press too short to record, above the composer for a few seconds; and while
+ * another app holds the audio, why the recording paused.
+ */
 @Composable
 fun VoiceNotice(voice: VoiceComposing, modifier: Modifier = Modifier) {
+    val interrupted by voice.recorder.interrupted.collectAsState()
+    if (interrupted) {
+        Text(
+            stringResource(R.string.voice_interrupted),
+            modifier.padding(horizontal = Spacing.L, vertical = Spacing.XS).testTag("voice-interrupted"),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        return
+    }
     if (!voice.refused && !voice.tooShort) return
     LaunchedEffect(voice.refused, voice.tooShort) {
         delay(NOTICE_MS)

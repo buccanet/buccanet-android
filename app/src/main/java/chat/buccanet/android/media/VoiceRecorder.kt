@@ -68,10 +68,14 @@ class VoiceRecorder(private val context: Context) {
     private val mutableState = MutableStateFlow(RecorderState.IDLE)
     private val mutableElapsed = MutableStateFlow(0L)
     private val mutableLevels = MutableStateFlow<List<Float>>(emptyList())
+    private val mutableInterrupted = MutableStateFlow(false)
 
     val state: StateFlow<RecorderState> = mutableState
     val elapsedMs: StateFlow<Long> = mutableElapsed
     val levels: StateFlow<List<Float>> = mutableLevels
+
+    /** True while the recording waits paused because another app took the audio, as a call does. */
+    val interrupted: StateFlow<Boolean> = mutableInterrupted
 
     private var recorder: MediaRecorder? = null
     private var file: File? = null
@@ -148,6 +152,7 @@ class VoiceRecorder(private val context: Context) {
         val active = recorder ?: return false
         if (mutableState.value != RecorderState.PAUSED) return false
         if (runCatching { active.resume() }.isFailure) return false
+        mutableInterrupted.value = false
         holdFocus()
         beginSegment()
         return true
@@ -219,7 +224,7 @@ class VoiceRecorder(private val context: Context) {
             .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build()
         val request = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_EXCLUSIVE)
             .setAudioAttributes(attributes)
-            .setOnAudioFocusChangeListener { change -> if (change < 0) scope.launch { pause() } }
+            .setOnAudioFocusChangeListener { change -> if (change < 0) scope.launch { interrupt() } }
             .build()
         audio.requestAudioFocus(request)
         focus = request
@@ -228,6 +233,17 @@ class VoiceRecorder(private val context: Context) {
     private fun dropFocus() {
         focus?.let(audio::abandonAudioFocusRequest)
         focus = null
+        mutableInterrupted.value = false
+    }
+
+    /** Another app took the audio: the recording pauses, and says why until the person records on. */
+    private fun interrupt() {
+        if (mutableState.value != RecorderState.RECORDING) return
+        pause()
+        // Recording on asks for the audio again.
+        focus?.let(audio::abandonAudioFocusRequest)
+        focus = null
+        mutableInterrupted.value = true
     }
 }
 
