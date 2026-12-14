@@ -1,5 +1,7 @@
 package chat.buccanet.android.ui
 
+import androidx.compose.ui.semantics.selected
+import androidx.compose.runtime.compositionLocalOf
 import chat.buccanet.android.ui.conversation.LocalDirectChat
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.foundation.background
@@ -119,9 +121,12 @@ private fun RoomInfo.face(name: String): Face {
     return other?.face() ?: Face(name, DeviceKind.HUMAN, roomId)
 }
 
+/** The room open beside the list when the window shows both, which its row marks as selected. */
+val LocalShownRoom = compositionLocalOf<String?> { null }
+
 /**
  * One room in the list: a tap opens it, a long press opens its menu, and a swipe pins or archives it. A pin marks a
- * pinned room, a crossed bell a quiet one, and a dot a room marked unread.
+ * pinned room, a crossed bell a quiet one, and a dot a room marked unread. The room open beside the list is selected.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -129,10 +134,12 @@ fun RoomRow(state: SessionState, room: RoomInfo, onOpen: (String) -> Unit, actio
     val name = room.displayName() ?: stringResource(R.string.rooms_untitled)
     var menu by remember { mutableStateOf(false) }
     val haptics = LocalHapticFeedback.current
+    val shown = LocalShownRoom.current == room.roomId
+    val ground = if (shown) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.background
     SwipeableRoom(room, actions) {
         Box {
             Row(
-                Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background).testTag("room")
+                Modifier.fillMaxWidth().background(ground).semantics { selected = shown }.testTag("room")
                     .combinedClickable(
                         onClick = { onOpen(room.roomId) },
                         onLongClick = {

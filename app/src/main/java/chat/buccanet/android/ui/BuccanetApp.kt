@@ -231,7 +231,9 @@ private fun Chats(session: Session) {
                 OverScreen(session, over, onOver = { over = it }, open, openAt)
             }
 
-            wide -> TwoPanes(home, room?.let { { conversation(it) } })
+            wide -> CompositionLocalProvider(LocalShownRoom provides room) {
+                TwoPanes(home, room?.let { { conversation(it) } })
+            }
 
             room != null -> conversation(room)
 
