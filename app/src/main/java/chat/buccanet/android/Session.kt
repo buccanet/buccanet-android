@@ -40,6 +40,9 @@ private const val MEDIA_DIR = "media"
 /** Only the relay's device_unknown means the device is gone; any other failure keeps it. */
 private fun Throwable.isDeviceUnknown() = failureCode() == DEVICE_UNKNOWN
 
+/** A message to bring into view, with its room, so only that room's screen takes it. */
+data class RequestedMessage(val roomId: String, val messageId: String)
+
 /** What a room this device is no longer in left unsent: its name, and the queued texts and the draft. */
 data class Unsent(val title: String?, val texts: List<String>)
 
@@ -74,7 +77,7 @@ data class SessionState(
     /** True when a notification about a waiting device asked for the Devices tab. */
     val requestedDevices: Boolean = false,
     /** A message to bring into view once its room shows, as a starred message or a search result asks. */
-    val requestedMessage: String? = null,
+    val requestedMessage: RequestedMessage? = null,
     /** The lists of rooms the person made, such as Work or Family. */
     val lists: List<ChatList> = emptyList(),
     /** Archived rooms stay in the archive when a message arrives. */
@@ -383,7 +386,7 @@ class Session(
 
     /** Opens a room at one of its messages. */
     fun show(roomId: String, messageId: String) =
-        mutable.update { it.copy(requestedRoom = roomId, requestedMessage = messageId) }
+        mutable.update { it.copy(requestedRoom = roomId, requestedMessage = RequestedMessage(roomId, messageId)) }
 
     /** The room on screen took the message it was asked to show. */
     fun messageTaken() = mutable.update { it.copy(requestedMessage = null) }

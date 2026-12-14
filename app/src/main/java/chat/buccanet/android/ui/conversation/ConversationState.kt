@@ -191,7 +191,7 @@ private fun keptDraft(text: String?, replyTo: String?) = KeptDraft(text?.takeIf 
 
 /** A message as the reply bar quotes it, as the core quotes a message an answer names. */
 private fun ChatMessage.asQuote() =
-    Quote(id = id, authorName = authorName, excerpt = text, available = true, deleted = false, own = own)
+    Quote(id = id, authorName = authorName, excerpt = text, available = true, deleted = false, own = own, origin = null)
 
 /** The pause in typing before a link's page is read for its preview. */
 private const val PREVIEW_PAUSE_MS = 700L

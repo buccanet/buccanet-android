@@ -69,6 +69,7 @@ enum class MessageAction(
     val apart: Boolean = false,
 ) {
     REPLY(R.string.message_reply, R.drawable.ic_reply),
+    REPLY_PRIVATELY(R.string.message_reply_privately, R.drawable.ic_reply),
     COPY(R.string.message_copy, R.drawable.ic_copy),
     FORWARD(R.string.message_forward, R.drawable.ic_forward),
     STAR(R.string.message_star, R.drawable.ic_star_border),
@@ -93,6 +94,7 @@ fun MessageActions?.offersForward(): Boolean = this?.forward == true || this?.fo
 fun offered(message: ChatMessage, allowed: MessageActions?): List<MessageAction> = buildList {
     val text = message.text.isNotBlank() && !message.deleted
     if (allowed?.reply == true) add(MessageAction.REPLY)
+    if (allowed?.replyPrivately == true) add(MessageAction.REPLY_PRIVATELY)
     if (text && allowed?.copy != false) add(MessageAction.COPY)
     if (allowed.offersForward()) add(MessageAction.FORWARD)
     if (!message.deleted && message.seq > 0UL) add(if (message.starred) MessageAction.UNSTAR else MessageAction.STAR)

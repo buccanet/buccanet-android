@@ -206,17 +206,9 @@ private fun MemberActions(session: Session, member: MemberInfo, seen: Seen, onDi
     val onSilence = { silenced: Boolean ->
         run { session.push.setMemberSilenced(seen.roomId, member.deviceId, silenced) }
     }
-    MemberMenu(member, MenuActions(block, onSilence, onReport = { reporting = true }, session.removal(seen, member)))
+    val admin = session.adminActions(seen.roomId, member.takeIf { seen.admin })
+    MemberMenu(member, MenuActions(block, onSilence, onReport = { reporting = true }, admin))
     if (reporting) ReportSheet(session, member.reportTarget(seen.roomId), onDismiss = { reporting = false })
-}
-
-/**
- * Removing a member, for an admin. It runs in the session, since the member's row leaves the sheet as soon as the
- * member is gone and would cancel it.
- */
-private fun Session.removal(seen: Seen, member: MemberInfo): (() -> Unit)? {
-    if (!seen.admin) return null
-    return { launch { gatherings.removeMember(seen.roomId, member.deviceId) } }
 }
 
 /** Where a member's person stands with the person using this phone. */
@@ -257,93 +249,6 @@ private fun PersonAction(
             modifier = Modifier.testTag("member-message"),
         ) { Text(commandLabel(stringResource(R.string.common_message))) }
     }
-}
-
-/** Whether a member's person is blocked, and how to change it. */
-private class BlockActions(val blocked: Boolean, val onBlock: () -> Unit, val onUnblock: () -> Unit)
-
-/**
- * What a member's more button offers: blocking when its person is known, silencing, reporting, and removing it from
- * the room when this person is an admin.
- */
-private class MenuActions(
-    val block: BlockActions?,
-    val onSilence: (Boolean) -> Unit,
-    val onReport: () -> Unit,
-    val onRemove: (() -> Unit)?,
-)
-
-/**
- * Report, Silence notifications or Hear notifications, Block, and for an admin Remove from room, behind a member's
- * more button. Block and Remove are confirmed by a dialog that says what they do; a person blocked gets Unblock.
- */
-@Composable
-private fun MemberMenu(member: MemberInfo, actions: MenuActions) {
-    var open by remember { mutableStateOf(false) }
-    var blocking by remember { mutableStateOf(false) }
-    var removing by remember { mutableStateOf(false) }
-    val close = { action: () -> Unit ->
-        {
-            open = false
-            action()
-        }
-    }
-    Box {
-        IconButton(onClick = { open = true }, modifier = Modifier.testTag("member-more")) {
-            Icon(painterResource(R.drawable.ic_more), stringResource(R.string.members_more_for, member.name))
-        }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            MenuItem(R.string.members_report, "member-report", close(actions.onReport))
-            if (member.silenced) {
-                MenuItem(R.string.members_hear_notifications, "member-unsilence", close { actions.onSilence(false) })
-            } else {
-                MenuItem(R.string.members_silence_notifications, "member-silence", close { actions.onSilence(true) })
-            }
-            actions.block?.let { block ->
-                if (block.blocked) {
-                    MenuItem(R.string.common_unblock, "member-unblock", close(block.onUnblock))
-                } else {
-                    MenuItem(R.string.common_block, "member-block", close { blocking = true })
-                }
-            }
-            if (actions.onRemove != null) MenuItem(R.string.members_remove, "member-remove", close { removing = true })
-        }
-    }
-    val remove = actions.onRemove
-    if (removing && remove != null) {
-        RemoveDialog(member.name, onDismiss = { removing = false }, onRemove = {
-            removing = false
-            remove()
-        })
-    }
-    val block = actions.block
-    if (blocking && block != null) {
-        BlockDialog(member.name, onDismiss = { blocking = false }, onBlock = {
-            blocking = false
-            block.onBlock()
-        })
-    }
-}
-
-/** Asks an admin to confirm removing a member, saying what happens to them. */
-@Composable
-private fun RemoveDialog(name: String, onDismiss: () -> Unit, onRemove: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.members_remove_title, name)) },
-        text = { Text(stringResource(R.string.members_remove_body, name)) },
-        confirmButton = {
-            TextButton(onClick = onRemove, modifier = Modifier.testTag("member-remove-confirm")) {
-                Text(stringResource(R.string.members_remove_confirm), color = MaterialTheme.colorScheme.error)
-            }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) } },
-    )
-}
-
-@Composable
-private fun MenuItem(@StringRes label: Int, tag: String, onClick: () -> Unit) {
-    DropdownMenuItem(text = { Text(stringResource(label)) }, modifier = Modifier.testTag(tag), onClick = onClick)
 }
 
 @Composable

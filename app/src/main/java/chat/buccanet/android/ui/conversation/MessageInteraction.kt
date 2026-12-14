@@ -91,6 +91,11 @@ class MessageInteraction(
 
     override fun onQuote(message: ChatMessage) {
         val quote = message.replyTo ?: return
+        // A private reply's quote leads back to its message in the room it came from.
+        quote.origin?.let { origin ->
+            session.show(origin.roomId, quote.id)
+            return
+        }
         scope.launch {
             // The jump reads the message from the phone, so it lands only on a message this device holds.
             val found = !quote.deleted && session.conversations.jumpTo(message.roomId, quote.id)
@@ -182,6 +187,12 @@ class MessageInteraction(
         val message = target.message
         when (action) {
             MessageAction.REPLY -> composition.startReply(message)
+
+            MessageAction.REPLY_PRIVATELY -> scope.launch {
+                val chat = session.changes.openPrivateReply(message) ?: return@launch
+                session.refreshRooms()
+                session.show(chat.roomId)
+            }
 
             MessageAction.COPY -> effects.copy(message.text)
 

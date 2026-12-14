@@ -52,7 +52,7 @@ private const val SEARCH_PAUSE_MS = 200L
  * whole history; closing leaves the conversation where it stands.
  */
 @Composable
-fun RoomSearchBar(session: Session, roomId: String, onClose: () -> Unit) {
+fun RoomSearchBar(session: Session, roomId: String, direct: Boolean, onClose: () -> Unit) {
     val query = rememberTextFieldState()
     var hits by remember { mutableStateOf(emptyList<SearchHit>()) }
     var at by remember { mutableIntStateOf(-1) }
@@ -81,7 +81,10 @@ fun RoomSearchBar(session: Session, roomId: String, onClose: () -> Unit) {
             TextField(
                 state = query,
                 modifier = Modifier.weight(1f).testTag("room-search-field"),
-                placeholder = { Text(stringResource(R.string.room_search_placeholder)) },
+                placeholder = {
+                    val hint = if (direct) R.string.chat_search_placeholder else R.string.room_search_placeholder
+                    Text(stringResource(hint))
+                },
                 lineLimits = TextFieldLineLimits.SingleLine,
                 colors = TextFieldDefaults.colors(
                     focusedContainerColor = Color.Transparent,

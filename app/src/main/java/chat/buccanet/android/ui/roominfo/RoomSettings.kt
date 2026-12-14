@@ -83,17 +83,7 @@ fun SettingsChoices(settings: RoomSettings, enabled: Boolean, onChange: (Setting
     Choice(R.string.info_admins_write, settings.adminsOnly, enabled, "setting-admins-only") {
         onChange(SettingsEdit(true, null, null))
     }
-    Text(
-        stringResource(R.string.info_disappearing),
-        Modifier.padding(start = Spacing.L, top = Spacing.M),
-        style = MaterialTheme.typography.titleSmall,
-    )
-    DisappearingChoices.forEach { secs ->
-        val words = if (secs == 0u) stringResource(R.string.info_disappearing_off) else disappearingWords(secs.toInt())
-        ChoiceWords(words, settings.disappearingSecs == secs, enabled, "setting-disappearing-$secs") {
-            onChange(SettingsEdit(null, secs, null))
-        }
-    }
+    DisappearingChoicesList(settings.disappearingSecs, enabled, onChange)
     Row(
         Modifier.fillMaxWidth()
             .toggleable(settings.shareHistory, enabled = enabled, role = Role.Switch) {
@@ -104,6 +94,22 @@ fun SettingsChoices(settings: RoomSettings, enabled: Boolean, onChange: (Setting
     ) {
         Text(stringResource(R.string.info_history), Modifier.weight(1f))
         Switch(settings.shareHistory, onCheckedChange = null, enabled = enabled)
+    }
+}
+
+/** How long new messages last: off, 24 hours, 7 days or 90 days, each choice an edit of that setting alone. */
+@Composable
+fun DisappearingChoicesList(current: UInt, enabled: Boolean, onChange: (SettingsEdit) -> Unit) {
+    Text(
+        stringResource(R.string.info_disappearing),
+        Modifier.padding(start = Spacing.L, top = Spacing.M),
+        style = MaterialTheme.typography.titleSmall,
+    )
+    DisappearingChoices.forEach { secs ->
+        val words = if (secs == 0u) stringResource(R.string.info_disappearing_off) else disappearingWords(secs.toInt())
+        ChoiceWords(words, current == secs, enabled, "setting-disappearing-$secs") {
+            onChange(SettingsEdit(null, secs, null))
+        }
     }
 }
 

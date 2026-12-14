@@ -78,7 +78,7 @@ fun MessageList(
     TraceShown("Buccanet text shown", timeline.outbox.lastOrNull()?.id)
     if (!timeline.loaded) return
     if (rows.isEmpty() && live.isEmpty()) {
-        EmptyConversation(modifier.padding(top = view.top))
+        EmptyConversation(view.direct, modifier.padding(top = view.top))
         return
     }
     val terminal = Buccanet.terminal
@@ -240,6 +240,8 @@ private fun OpenAtFirstUnread(list: LazyListState, loaded: Boolean, rows: List<M
 data class ConversationView(
     val top: Dp = 0.dp,
     val myName: String,
+    /** A direct chat, whose empty state has nobody to invite. */
+    val direct: Boolean,
     val handlers: MessageHandlers,
     val onOlder: suspend () -> Unit,
     val onFocusShown: () -> Unit,

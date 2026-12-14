@@ -1,5 +1,6 @@
 package chat.buccanet.android.ui.conversation
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -51,6 +52,8 @@ private val SideSlot = 96.dp
 
 /** What the header's controls open. [onAddPeople] is null in a direct chat, which stays between two people. */
 class HeaderActions(
+    /** A direct chat, which the header and its menu call a chat, with no member list and no invite. */
+    val direct: Boolean,
     val onBack: () -> Unit,
     val onMembers: () -> Unit,
     val onInvite: () -> Unit,
@@ -60,6 +63,10 @@ class HeaderActions(
     val onInfo: () -> Unit,
     val onWallpaper: () -> Unit,
 )
+
+/** What opens a room's details: Contact info for a direct chat, Room info for any other room. */
+@StringRes
+fun infoLabel(direct: Boolean): Int = if (direct) R.string.contact_info else R.string.room_info
 
 /** The line under the room name: the link to the relay while it is down, then who is typing, then the members. */
 class HeaderLine(val text: String, val status: Boolean)
@@ -122,13 +129,13 @@ fun ConversationHeader(room: RoomInfo, title: String, line: HeaderLine, actions:
                     Modifier.align(Alignment.TopCenter).padding(horizontal = SideSlot)
                         .clickable(
                             role = Role.Button,
-                            onClickLabel = stringResource(R.string.room_info),
+                            onClickLabel = stringResource(infoLabel(actions.direct)),
                             onClick = actions.onInfo,
                         )
                         .padding(horizontal = Spacing.XS, vertical = Spacing.XXS),
                 )
                 Row(Modifier.align(Alignment.TopEnd)) {
-                    MembersButton(room, terminal, actions.onMembers, actions.onInfo)
+                    MembersButton(room, !terminal || actions.direct, actions.onMembers, actions.onInfo)
                     MoreMenu(actions)
                 }
             }
@@ -192,10 +199,10 @@ private fun TitleLine(room: RoomInfo, title: String) {
 }
 
 @Composable
-private fun MembersButton(room: RoomInfo, terminal: Boolean, onMembers: () -> Unit, onInfo: () -> Unit) {
-    if (!terminal) {
+private fun MembersButton(room: RoomInfo, infoOnly: Boolean, onMembers: () -> Unit, onInfo: () -> Unit) {
+    if (infoOnly) {
         IconButton(onClick = onInfo, modifier = Modifier.testTag("room-info-open")) {
-            Icon(painterResource(R.drawable.ic_info), stringResource(R.string.room_info))
+            Icon(painterResource(R.drawable.ic_info), stringResource(infoLabel(room.peer != null)))
         }
         return
     }
@@ -218,20 +225,22 @@ private fun MoreMenu(actions: HeaderActions) {
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             DropdownMenuItem(
-                text = { Text(stringResource(R.string.room_search)) },
+                text = { Text(stringResource(if (actions.direct) R.string.chat_search else R.string.room_search)) },
                 onClick = {
                     open = false
                     actions.onSearch()
                 },
                 modifier = Modifier.testTag("room-search-open"),
             )
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.conversation_members)) },
-                onClick = {
-                    open = false
-                    actions.onMembers()
-                },
-            )
+            if (!actions.direct) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.conversation_members)) },
+                    onClick = {
+                        open = false
+                        actions.onMembers()
+                    },
+                )
+            }
             actions.onAddPeople?.let { onAddPeople ->
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.conversation_add_people)) },
@@ -242,13 +251,15 @@ private fun MoreMenu(actions: HeaderActions) {
                     modifier = Modifier.testTag("add-people"),
                 )
             }
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.conversation_invite_people)) },
-                onClick = {
-                    open = false
-                    actions.onInvite()
-                },
-            )
+            if (!actions.direct) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.conversation_invite_people)) },
+                    onClick = {
+                        open = false
+                        actions.onInvite()
+                    },
+                )
+            }
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.wallpaper_menu)) },
                 onClick = {

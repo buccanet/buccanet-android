@@ -1,5 +1,9 @@
 package chat.buccanet.android.ui.conversation
 
+import chat.buccanet.android.ui.theme.ActionButton
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -133,6 +137,34 @@ fun AdminsOnlyBar(modifier: Modifier) {
         textAlign = TextAlign.Center,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
+}
+
+/**
+ * In place of the composer when the other person deleted the direct chat: messages here no longer reach them, and
+ * New chat opens a fresh chat with them.
+ */
+@Composable
+fun PeerLeftBar(session: Session, personId: String, name: String?, modifier: Modifier) {
+    val who = name ?: stringResource(R.string.rooms_untitled)
+    Column(
+        modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer).padding(Spacing.L)
+            .testTag("peer-left"),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(Spacing.S),
+    ) {
+        Text(
+            stringResource(R.string.chat_peer_left, who),
+            textAlign = TextAlign.Center,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        ActionButton(onClick = {
+            session.launch {
+                runCatching { session.people.openDirect(personId) }
+                    .onSuccess { chat -> chat?.let { session.show(it.roomId) } }
+                    .onFailure(session::fail)
+            }
+        }, modifier = Modifier.testTag("peer-left-new-chat")) { Text(stringResource(R.string.chat_new)) }
+    }
 }
 
 /** The sheets of the room: members, people to add, appearance, the attach flow, a poll or an event, the report. */

@@ -1,5 +1,7 @@
 package chat.buccanet.android.ui.lock
 
+import uniffi.buccanet_ffi.RoomInfo
+import chat.buccanet.android.Session
 import android.app.Activity
 import android.view.WindowManager
 import androidx.biometric.BiometricManager
@@ -41,6 +43,18 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 
 /** Fingerprint or face, or the phone's PIN, pattern or password when there is no biometric. */
 private const val ALLOWED = BIOMETRIC_WEAK or DEVICE_CREDENTIAL
+
+/**
+ * Locks a room, or unlocks it. Locking needs the phone's own unlock to be set, and unlocking asks for it first.
+ */
+suspend fun Unlocker.toggleLock(session: Session, room: RoomInfo) {
+    if (!available()) {
+        session.notify(R.string.lock_needs_screen_lock)
+        return
+    }
+    if (room.locked && !confirm()) return
+    session.organizer.lock(room.roomId, !room.locked)
+}
 
 /** Asks for the phone's own unlock, through BiometricPrompt, before a locked room shows. */
 class Unlocker(private val activity: FragmentActivity) {

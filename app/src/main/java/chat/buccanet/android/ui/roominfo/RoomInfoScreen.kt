@@ -85,7 +85,11 @@ fun RoomInfoScreen(session: Session, room: RoomInfo, title: String, routes: Info
                         onMember = { member = it },
                         onLeave = { leaving = true },
                     )
-                InfoList(session, room, title, actions)
+                if (room.peer != null) {
+                    ContactInfo(session, room, title, routes)
+                } else {
+                    InfoList(session, room, title, actions)
+                }
                 Box(Modifier.align(Alignment.BottomCenter).navigationBarsPadding()) { NoticeHost(session) }
             }
         }

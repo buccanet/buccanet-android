@@ -92,6 +92,10 @@ class Gatherings internal constructor(private val session: Session) {
         session.refreshRooms()
     }
 
+    /** Makes a member admin of a room, or dismisses it as admin; the room's line says so. */
+    suspend fun setAdmin(roomId: String, deviceId: String, admin: Boolean) =
+        room { it.setAdmin(roomId, deviceId, admin) }
+
     /** Removes a member from a room, as an admin; the room's line says they left. */
     suspend fun removeMember(roomId: String, deviceId: String) {
         val instance = session.client ?: return

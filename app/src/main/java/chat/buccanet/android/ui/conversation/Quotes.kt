@@ -40,8 +40,12 @@ class QuoteLook(val author: String, val excerpt: String, val gone: Boolean)
 
 @Composable
 fun Quote.look(): QuoteLook = when {
-    deleted -> QuoteLook(author(), stringResource(R.string.message_deleted), gone = true)
-    else -> QuoteLook(author(), plain(excerpt).ifBlank { stringResource(R.string.message_attachment) }, gone = false)
+    deleted -> QuoteLook(authorAndRoom(), stringResource(R.string.message_deleted), gone = true)
+
+    else -> {
+        val words = plain(excerpt).ifBlank { stringResource(R.string.message_attachment) }
+        QuoteLook(authorAndRoom(), words, gone = false)
+    }
 }
 
 /** A quote's words without the markers of bold, italic, strike and code. */
@@ -54,12 +58,28 @@ val Quote.reachable: Boolean get() = available && !deleted
 @Composable
 fun Quote.barLook(): QuoteLook = when {
     reachable -> QuoteLook(
-        author(),
+        barAuthor(),
         plain(excerpt).ifBlank { stringResource(R.string.message_attachment) }.lines().first(),
         gone = false,
     )
 
-    else -> QuoteLook(author(), stringResource(R.string.message_reply_unavailable), gone = true)
+    else -> QuoteLook(barAuthor(), stringResource(R.string.message_reply_unavailable), gone = true)
+}
+
+/** The quote's author, and for a private reply the room its message came from. */
+@Composable
+private fun Quote.authorAndRoom(): String {
+    val origin = origin ?: return author()
+    val room = origin.roomTitle ?: stringResource(R.string.rooms_untitled)
+    return stringResource(R.string.quote_from_room, author(), room)
+}
+
+/** The reply bar's first line: the author, or "Replying to" the author and the room for a private reply. */
+@Composable
+private fun Quote.barAuthor(): String {
+    val origin = origin ?: return author()
+    val room = origin.roomTitle ?: stringResource(R.string.rooms_untitled)
+    return stringResource(R.string.quote_replying_privately, author(), room)
 }
 
 /** Who wrote the quoted message: "You" for the person's own, else the author's name. */

@@ -1,5 +1,6 @@
 package chat.buccanet.android
 
+import uniffi.buccanet_ffi.RoomInfo
 import uniffi.buccanet_ffi.ChatMessage
 import uniffi.buccanet_ffi.MessageActions
 import uniffi.buccanet_ffi.ReactionDetail
@@ -79,6 +80,16 @@ class MessageChanges internal constructor(private val session: Session) {
             }
         }.onFailure(session::fail)
         session.roomsChanged()
+    }
+
+    /**
+     * Opens the direct chat with a message's author, the message quoted in its draft, for a private reply. Null when
+     * the core refused, which the notice says.
+     */
+    suspend fun openPrivateReply(message: ChatMessage): RoomInfo? {
+        val instance = session.client ?: return null
+        return runCatching { session.core { instance.openPrivateReply(message.roomId, message.id) } }
+            .onFailure(session::fail).getOrNull()
     }
 
     /** Who reacted to a message and with what. */

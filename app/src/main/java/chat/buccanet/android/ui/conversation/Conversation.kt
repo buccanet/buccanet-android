@@ -86,7 +86,7 @@ private fun OpenRoom(session: Session, state: SessionState, room: RoomInfo, onBa
     TakeRequestedMessage(
         session,
         roomId,
-        state.requestedMessage,
+        state.requestedMessage?.takeIf { it.roomId == roomId }?.messageId,
         timeline?.takeIf { it.roomId == roomId }?.loaded == true,
     )
     LaunchedEffect(roomId, room.lastSeq) { session.markRead(roomId) }
@@ -96,7 +96,7 @@ private fun OpenRoom(session: Session, state: SessionState, room: RoomInfo, onBa
     val live = liveMembers(room, activity)
     val actions = headerActions(room, screen.invites, onBack, onOverlay = { screen.overlay = it })
     val look = HeaderLook(title, actions, live, online = peerOnline(room, activity))
-    val view = conversationView(session, roomId, state.myName, screen.interaction)
+    val view = conversationView(session, room, state.myName, screen.interaction)
     // The composer is the bottom bar, so a notice shows above it and the keyboard lifts both.
     Scaffold(
         topBar = { RoomTop(session, room, look, screen) },
@@ -127,16 +127,21 @@ private fun OpenRoom(session: Session, state: SessionState, room: RoomInfo, onBa
 @Composable
 private fun RoomTop(session: Session, room: RoomInfo, look: HeaderLook, screen: RoomScreen) {
     if (screen.overlay == Overlay.SEARCH) {
-        RoomSearchBar(session, room.roomId, onClose = { screen.overlay = null })
+        RoomSearchBar(session, room.roomId, direct = room.peer != null, onClose = { screen.overlay = null })
     } else {
         ConversationTop(session, room, look, screen.interaction)
     }
 }
 
-/** The composer, or why the person cannot write when only admins do. */
+/** The composer, or why the person cannot write: the other person left the chat, or only admins write. */
 @Composable
 private fun RoomBottom(session: Session, room: RoomInfo, screen: RoomScreen, prompt: String) {
     val insets = Modifier.windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime))
+    val peer = room.peer
+    if (room.peerLeft && peer != null) {
+        PeerLeftBar(session, peer, room.displayName(), insets)
+        return
+    }
     if (!room.mayWrite) {
         AdminsOnlyBar(insets)
         return
@@ -185,6 +190,7 @@ private fun Snackbars(session: Session, undo: SnackbarHostState) {
 /** What the header's controls open; Add people stays out of a direct chat. */
 private fun headerActions(room: RoomInfo, invites: Invites, onBack: () -> Unit, onOverlay: (Overlay) -> Unit) =
     HeaderActions(
+        direct = room.peer != null,
         onBack = onBack,
         onMembers = { onOverlay(Overlay.MEMBERS) },
         onInvite = invites::start,
@@ -228,15 +234,16 @@ private fun JoinCards(session: Session, state: SessionState, roomId: String, onM
     JoinRequestCards(session, cards, onMore = onMore)
 }
 
-private fun conversationView(session: Session, roomId: String, myName: String, interaction: MessageInteraction) =
+private fun conversationView(session: Session, room: RoomInfo, myName: String, interaction: MessageInteraction) =
     ConversationView(
         myName = myName,
+        direct = room.peer != null,
         handlers = interaction,
-        onOlder = { session.conversations.loadOlder(roomId) },
-        onFocusShown = { session.conversations.focusShown(roomId) },
-        onNewest = { session.conversations.backToNewest(roomId) },
-        onMentionReached = { session.conversations.mentionReached(roomId) },
-        onMention = { id -> session.launch { session.conversations.jumpTo(roomId, id) } },
+        onOlder = { session.conversations.loadOlder(room.roomId) },
+        onFocusShown = { session.conversations.focusShown(room.roomId) },
+        onNewest = { session.conversations.backToNewest(room.roomId) },
+        onMentionReached = { session.conversations.mentionReached(room.roomId) },
+        onMention = { id -> session.launch { session.conversations.jumpTo(room.roomId, id) } },
     )
 
 /** The pinned messages of the room under its header; a tap jumps to the one shown. */

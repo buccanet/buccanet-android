@@ -46,4 +46,11 @@
     <string name="members_remove_title">Retirer %1$s ?</string>
     <string name="members_remove_body">%1$s quitte le salon et ne reçoit plus ses messages. Un nouveau lien d\'invitation lui permet de revenir.</string>
     <string name="members_remove_confirm">Retirer</string>
+    <string name="members_make_admin">Nommer admin</string>
+    <string name="members_make_admin_title">Nommer %1$s admin ?</string>
+    <string name="members_make_admin_body">%1$s pourra alors modifier les réglages du salon, accepter des personnes et retirer des membres.</string>
+    <string name="members_dismiss_admin">Retirer le rôle d\'admin</string>
+    <string name="members_dismiss_admin_title">Retirer le rôle d\'admin de %1$s ?</string>
+    <string name="members_dismiss_admin_body">%1$s reste dans le salon comme membre et ne modifie plus ses réglages ni ses membres.</string>
+    <string name="members_dismiss">Retirer le rôle</string>
 </resources>

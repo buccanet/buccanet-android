@@ -61,9 +61,6 @@ fun safetyGroups(number: String): List<String> = number.filter(Char::isDigit).ch
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MemberSheet(session: Session, roomId: String, member: MemberInfo, onDismiss: () -> Unit) {
-    var reporting by remember { mutableStateOf(false) }
-    var blocking by remember { mutableStateOf(false) }
-    val resources = LocalResources.current
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
@@ -87,18 +84,31 @@ fun MemberSheet(session: Session, roomId: String, member: MemberInfo, onDismiss:
                         )
                     }
                 }
-                if (member.verified) {
-                    Icon(
-                        painterResource(R.drawable.ic_verified),
-                        stringResource(R.string.safety_verified),
-                        tint = Buccanet.states.success,
-                    )
-                }
+                if (member.verified) VerifiedMark()
             }
-            if (!member.own) SafetyNumber(session, member)
-            if (!member.own) Apart(member, onReport = { reporting = true }, onBlock = { blocking = true })
+            if (!member.own) PersonSafety(session, roomId, member)
         }
     }
+}
+
+/** The mark of a member whose safety number the person checked. */
+@Composable
+fun VerifiedMark() {
+    val label = stringResource(R.string.safety_verified)
+    Icon(painterResource(R.drawable.ic_verified), label, tint = Buccanet.states.success)
+}
+
+/**
+ * Another person's safety number with its QR code and Mark as verified, then Report and Block apart, each confirmed
+ * before it acts. The member sheet of a room and the contact info of a direct chat both show it.
+ */
+@Composable
+fun PersonSafety(session: Session, roomId: String, member: MemberInfo) {
+    var reporting by remember { mutableStateOf(false) }
+    var blocking by remember { mutableStateOf(false) }
+    val resources = LocalResources.current
+    SafetyNumber(session, member)
+    Apart(member, onReport = { reporting = true }, onBlock = { blocking = true })
     if (reporting) ReportSheet(session, member.reportTarget(roomId), onDismiss = { reporting = false })
     val person = member.personId
     if (blocking && person != null) {

@@ -58,6 +58,7 @@ fun testRoom(id: String) = uniffi.buccanet_ffi.RoomInfo(
     notificationsChosen = false,
     stranger = false,
     peerName = null,
+    peerLeft = false,
     lastActivityMs = 0u,
     lastMessage = null,
     draft = null,

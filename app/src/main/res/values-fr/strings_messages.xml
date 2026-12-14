@@ -136,4 +136,7 @@
     <string name="message_reply_unavailable">Ce message n\'est plus disponible.</string>
     <string name="quote_you">Vous</string>
     <string name="system_you_joined">Vous avez rejoint le salon</string>
+    <string name="message_reply_privately">Répondre en privé</string>
+    <string name="quote_from_room">%1$s · %2$s</string>
+    <string name="quote_replying_privately">En réponse à %1$s · %2$s</string>
 </resources>

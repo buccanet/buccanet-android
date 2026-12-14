@@ -72,7 +72,7 @@ fun UnreadSeparator() {
 }
 
 @Composable
-fun EmptyConversation(modifier: Modifier) {
+fun EmptyConversation(direct: Boolean, modifier: Modifier) {
     Column(
         modifier.fillMaxWidth().padding(Spacing.XXL),
         verticalArrangement = Arrangement.spacedBy(Spacing.S, Alignment.CenterVertically),
@@ -84,7 +84,7 @@ fun EmptyConversation(modifier: Modifier) {
             textAlign = TextAlign.Center,
         )
         Text(
-            stringResource(R.string.conversation_empty_body),
+            stringResource(if (direct) R.string.chat_empty_body else R.string.conversation_empty_body),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,

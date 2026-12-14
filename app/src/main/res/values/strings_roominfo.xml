@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- A room's details, its settings, and a member's safety number. -->
 <resources>
-    <string name="room_admins_only_bar">Only admins can send messages. You can still react, vote and answer events.</string>
+    <string name="room_admins_only_bar">Only admins can send messages. You can still react, vote, answer events and reply privately from a message\'s menu.</string>
     <string name="room_info">Room details</string>
     <string name="room_disappearing_mark">Messages disappear after %1$s</string>
     <string name="info_photo">Room photo</string>
@@ -46,4 +46,16 @@
     <string name="info_link_revoke_title">Revoke this link?</string>
     <string name="info_link_revoke_body">Whoever opens it afterwards reads that it no longer works. People who already joined stay in the room.</string>
     <string name="info_rename">Rename</string>
+    <string name="contact_info">Contact info</string>
+    <string name="chat_search">Search in this chat</string>
+    <string name="chat_search_placeholder">Search this chat</string>
+    <string name="chat_lock_title">Lock</string>
+    <string name="chat_lock">Lock this chat</string>
+    <string name="chat_lock_body">It opens only after your phone\'s unlock.</string>
+    <string name="chat_delete">Delete chat</string>
+    <string name="chat_delete_title">Delete your chat with %1$s?</string>
+    <string name="chat_delete_body">The chat and its messages go from this phone.</string>
+    <string name="chat_peer_left">%1$s left this chat. Messages here no longer reach them.</string>
+    <string name="chat_new">New chat</string>
+    <string name="chat_empty_body">Write the first message below.</string>
 </resources>

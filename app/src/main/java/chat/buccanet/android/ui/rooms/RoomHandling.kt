@@ -1,5 +1,6 @@
 package chat.buccanet.android.ui.rooms
 
+import chat.buccanet.android.ui.lock.toggleLock
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -60,15 +61,7 @@ class RoomHandling(private val session: Session, private val unlocker: Unlocker)
         session.markRead(room.roomId)
     }
 
-    /** Locking needs the phone's own unlock to be set; unlocking asks for it first. */
-    private suspend fun toggleLock(room: RoomInfo) {
-        if (!unlocker.available()) {
-            session.notify(R.string.lock_needs_screen_lock)
-            return
-        }
-        if (room.locked && !unlocker.confirm()) return
-        organizer.lock(room.roomId, !room.locked)
-    }
+    private suspend fun toggleLock(room: RoomInfo) = unlocker.toggleLock(session, room)
 
     fun newList() {
         dialog = RoomDialog.NewList
