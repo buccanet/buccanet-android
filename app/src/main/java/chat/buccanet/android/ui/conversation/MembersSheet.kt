@@ -81,7 +81,8 @@ fun MembersSheet(session: Session, room: RoomInfo, title: String, onDismiss: () 
         myDeviceId = state.myDeviceId,
         myPerson = room.members.firstOrNull { it.deviceId == state.myDeviceId }?.personId,
         activity = state.activity[room.roomId].orEmpty(),
-        admin = room.admin,
+        // A direct chat and a devices room have no members to remove.
+        admin = room.admin && room.peer == null && !room.devices,
     )
     ModalBottomSheet(
         onDismissRequest = onDismiss,
