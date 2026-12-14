@@ -79,8 +79,11 @@ fun RoomsPane(session: Session, position: RoomListPosition, routes: RoomRoutes) 
         position.query.clearText()
     }
     Column(Modifier.fillMaxSize()) {
-        SearchField(position.query, onFocus = { focused = it })
-        if (focused || searching) KindChips(kind) { position.kind = it }
+        // The kind chips stay while focus is anywhere in the search, so Tab from the field reaches them.
+        Column(Modifier.onFocusChanged { focused = it.hasFocus }) {
+            SearchField(position.query)
+            if (focused || searching) KindChips(kind) { position.kind = it }
+        }
         when {
             kind != null -> KindResultsList(session, state, query, kind, routes.search)
 
@@ -102,11 +105,10 @@ fun RoomsPane(session: Session, position: RoomListPosition, routes: RoomRoutes) 
 }
 
 @Composable
-private fun SearchField(query: TextFieldState, onFocus: (Boolean) -> Unit) {
+private fun SearchField(query: TextFieldState) {
     OutlinedTextField(
         state = query,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.L, vertical = Spacing.XS)
-            .onFocusChanged { onFocus(it.isFocused) }.testTag("search"),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.L, vertical = Spacing.XS).testTag("search"),
         placeholder = { Text(stringResource(R.string.search_placeholder)) },
         leadingIcon = { Icon(painterResource(R.drawable.ic_search), null) },
         lineLimits = TextFieldLineLimits.SingleLine,
