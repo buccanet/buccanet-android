@@ -101,6 +101,7 @@ fun RoomInfoScreen(session: Session, room: RoomInfo, title: String, routes: Info
     }
     if (leaving) {
         LeaveDialog(
+            room,
             title,
             onLeave = {
                 leaving = false

@@ -119,6 +119,7 @@ fun RoomHandlingDialogs(session: Session, state: SessionState, handling: RoomHan
         )
 
         is RoomDialog.Leave -> LeaveDialog(
+            dialog.room,
             dialog.room.displayName() ?: stringResource(R.string.rooms_untitled),
             onLeave = {
                 close()
