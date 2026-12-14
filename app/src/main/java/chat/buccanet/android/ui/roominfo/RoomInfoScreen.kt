@@ -72,7 +72,7 @@ class InfoRoutes(val onBack: () -> Unit, val onMessage: (String) -> Unit)
 fun RoomInfoScreen(session: Session, room: RoomInfo, title: String, routes: InfoRoutes) {
     // The member's device id, so the sheet follows the room's live state, such as a verification just made.
     var member by remember { mutableStateOf<String?>(null) }
-    var editing by remember { mutableStateOf(false) }
+    var editing by remember { mutableStateOf<RoomText?>(null) }
     var leaving by remember { mutableStateOf(false) }
     Dialog(onDismissRequest = routes.onBack, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -81,7 +81,7 @@ fun RoomInfoScreen(session: Session, room: RoomInfo, title: String, routes: Info
                 val actions =
                     InfoActions(
                         routes,
-                        onEdit = { editing = true },
+                        onEdit = { editing = it },
                         onMember = { member = it },
                         onLeave = { leaving = true },
                     )
@@ -103,18 +103,28 @@ fun RoomInfoScreen(session: Session, room: RoomInfo, title: String, routes: Info
             onDismiss = { leaving = false },
         )
     }
-    if (editing) {
-        DescriptionDialog(room.description.orEmpty(), onSave = { text ->
-            editing = false
-            session.launch { session.gatherings.describe(room.roomId, text) }
-        }, onDismiss = { editing = false })
-    }
+    editing?.let { kind -> TextEditor(session, room, title, kind, onDone = { editing = null }) }
 }
 
-/** Where the details lead, and what their buttons and rows open: the description editor, a member's sheet, Leave. */
+/** The editor of the room's name or description, which saves through the core and closes. */
+@Composable
+private fun TextEditor(session: Session, room: RoomInfo, title: String, kind: RoomText, onDone: () -> Unit) {
+    val current = if (kind == RoomText.NAME) title else room.description.orEmpty()
+    RoomTextDialog(kind, current, onSave = { text ->
+        onDone()
+        session.launch {
+            when (kind) {
+                RoomText.NAME -> if (text != title) session.gatherings.rename(room.roomId, text)
+                RoomText.DESCRIPTION -> session.gatherings.describe(room.roomId, text)
+            }
+        }
+    }, onDismiss = onDone)
+}
+
+/** Where the details lead, and what their buttons and rows open: the name and description editors, a member, Leave. */
 private class InfoActions(
     val routes: InfoRoutes,
-    val onEdit: () -> Unit,
+    val onEdit: (RoomText) -> Unit,
     val onMember: (String) -> Unit,
     val onLeave: () -> Unit,
 )
@@ -142,7 +152,7 @@ private fun InfoList(session: Session, room: RoomInfo, title: String, actions: I
 }
 
 @Composable
-private fun InfoTop(session: Session, room: RoomInfo, title: String, onBack: () -> Unit, onEdit: () -> Unit) {
+private fun InfoTop(session: Session, room: RoomInfo, title: String, onBack: () -> Unit, onEdit: (RoomText) -> Unit) {
     val resolver = LocalContext.current.contentResolver
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) session.launch { roomPhoto(resolver, uri)?.let { session.gatherings.photo(room.roomId, it) } }
@@ -174,14 +184,19 @@ private fun InfoTop(session: Session, room: RoomInfo, title: String, onBack: () 
         description?.let {
             Text(it, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.testTag("room-description"))
         }
-        if (room.admin) {
-            TextButton(onClick = onEdit, modifier = Modifier.testTag("room-description-edit")) {
-                Text(
-                    stringResource(
-                        if (description == null) R.string.info_add_description else R.string.info_edit_description,
-                    ),
-                )
-            }
+        if (room.admin) AdminEdits(hasDescription = description != null, onEdit)
+    }
+}
+
+/** An admin's ways to change the room's words: its name, and its description. */
+@Composable
+private fun AdminEdits(hasDescription: Boolean, onEdit: (RoomText) -> Unit) {
+    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+        TextButton(onClick = { onEdit(RoomText.NAME) }, modifier = Modifier.testTag("room-rename")) {
+            Text(stringResource(R.string.info_rename))
+        }
+        TextButton(onClick = { onEdit(RoomText.DESCRIPTION) }, modifier = Modifier.testTag("room-description-edit")) {
+            Text(stringResource(if (hasDescription) R.string.info_edit_description else R.string.info_add_description))
         }
     }
 }

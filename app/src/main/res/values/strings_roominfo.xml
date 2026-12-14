@@ -45,4 +45,5 @@
     <string name="info_link_revoke">Revoke</string>
     <string name="info_link_revoke_title">Revoke this link?</string>
     <string name="info_link_revoke_body">Whoever opens it afterwards reads that it no longer works. People who already joined stay in the room.</string>
+    <string name="info_rename">Rename</string>
 </resources>

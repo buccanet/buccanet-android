@@ -40,19 +40,31 @@ class QuoteLook(val author: String, val excerpt: String, val gone: Boolean)
 
 @Composable
 fun Quote.look(): QuoteLook = when {
-    deleted -> QuoteLook(authorName, stringResource(R.string.message_deleted), gone = true)
-    else -> QuoteLook(authorName, plain(excerpt).ifBlank { stringResource(R.string.message_attachment) }, gone = false)
+    deleted -> QuoteLook(author(), stringResource(R.string.message_deleted), gone = true)
+    else -> QuoteLook(author(), plain(excerpt).ifBlank { stringResource(R.string.message_attachment) }, gone = false)
 }
 
 /** A quote's words without the markers of bold, italic, strike and code. */
 private fun plain(text: String) = parseMarkup(text).visible
 
+/** A reply the room kept with its draft can still be answered: the message is on this phone and not deleted. */
+val Quote.reachable: Boolean get() = available && !deleted
+
+/** The reply bar over the composer: the message's first line, or why it can no longer be answered. */
 @Composable
-fun ChatMessage.quoteLook(): QuoteLook = QuoteLook(
-    authorName,
-    plain(text).ifBlank { stringResource(R.string.message_attachment) }.lines().first(),
-    gone = false,
-)
+fun Quote.barLook(): QuoteLook = when {
+    reachable -> QuoteLook(
+        author(),
+        plain(excerpt).ifBlank { stringResource(R.string.message_attachment) }.lines().first(),
+        gone = false,
+    )
+
+    else -> QuoteLook(author(), stringResource(R.string.message_reply_unavailable), gone = true)
+}
+
+/** Who wrote the quoted message: "You" for the person's own, else the author's name. */
+@Composable
+private fun Quote.author(): String = if (own) stringResource(R.string.quote_you) else authorName
 
 /**
  * A compact quote: a coloured bar, the author, and one or two lines of the text, cut short. [onClick] jumps to the
@@ -104,10 +116,10 @@ fun ComposerContext(composition: Composition) {
         editing != null -> EditBanner(editing, composition::cancelEdit, space.testTag("edit-banner"))
 
         reply != null -> QuoteCard(
-            reply.quoteLook(),
+            reply.barLook(),
             accent,
-            space.testTag("reply-card"),
-            onClose = { composition.replyTo = null },
+            space.testTag(if (reply.reachable) "reply-card" else "reply-card-unavailable"),
+            onClose = composition::dropReply,
         )
     }
     composition.preview?.let {

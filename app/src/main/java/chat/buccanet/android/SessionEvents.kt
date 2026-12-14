@@ -33,6 +33,9 @@ internal suspend fun Session.apply(event: ClientEvent) {
         }
 
         is ClientEvent.JoinedRoom, is ClientEvent.LeftRoom -> {
+            if (event is ClientEvent.LeftRoom && event.unsent.isNotEmpty()) {
+                leftUnsent(Unsent(event.title, event.unsent))
+            }
             refreshRooms()
             people.refreshDevices()
             photos.refreshOwn()

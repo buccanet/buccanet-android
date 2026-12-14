@@ -61,6 +61,7 @@ fun testRoom(id: String) = uniffi.buccanet_ffi.RoomInfo(
     lastActivityMs = 0u,
     lastMessage = null,
     draft = null,
+    draftReply = null,
     pinned = emptyList(),
     pinnedAtMs = null,
     archived = false,

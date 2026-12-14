@@ -93,7 +93,7 @@ class TimelineTest {
 
     @Test
     fun aQuoteFollowsTheDeletionOfItsMessage() {
-        val quote = uniffi.buccanet_ffi.Quote("a", "Ada", "hello", available = true, deleted = false)
+        val quote = uniffi.buccanet_ffi.Quote("a", "Ada", "hello", available = true, deleted = false, own = false)
         val reply = message("b", 2u, own = true).copy(replyTo = quote)
         val timeline = Timeline("r").took(message("a", 1u)).took(reply)
         val gone = timeline.changed(message("a", 1u).copy(deleted = true, text = ""))

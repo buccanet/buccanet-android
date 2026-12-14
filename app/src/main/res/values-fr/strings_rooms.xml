@@ -60,4 +60,5 @@
     <string name="room_search_date_none">Ce salon n’a aucun message à montrer pour cette date.</string>
     <string name="room_search_date_nearest">Aucun message ce jour-là. Voici le plus proche.</string>
     <string name="room_mark_mention">Vous avez été mentionné</string>
+    <string name="room_mark_mentions_only">Mentions uniquement</string>
 </resources>

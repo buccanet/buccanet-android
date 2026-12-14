@@ -127,4 +127,7 @@
         <item quantity="other">%d days</item>
     </plurals>
     <string name="link_preview_remove">Send without the preview</string>
+    <string name="message_reply_unavailable">This message is no longer available.</string>
+    <string name="quote_you">You</string>
+    <string name="system_you_joined">You joined</string>
 </resources>

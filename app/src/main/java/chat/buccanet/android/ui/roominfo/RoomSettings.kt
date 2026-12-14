@@ -178,24 +178,31 @@ fun SharedSection(session: Session, roomId: String, onMessage: (String) -> Unit)
 /** The most shared items the details list; the newest come first. */
 private const val SHARED_SHOWN = 30
 
-/** The room's description, which admins write and every member reads. */
+/** What an admin writes about a room: its name on one line, or its description on a few. */
+enum class RoomText(@param:StringRes val heading: Int, val lines: TextFieldLineLimits, val tag: String) {
+    NAME(R.string.info_rename, TextFieldLineLimits.SingleLine, "rename"),
+    DESCRIPTION(R.string.info_description, TextFieldLineLimits.MultiLine(maxHeightInLines = 6), "description"),
+}
+
+/** The room's name or description, which admins write and every member reads. */
 @Composable
-fun DescriptionDialog(current: String, onSave: (String) -> Unit, onDismiss: () -> Unit) {
+fun RoomTextDialog(kind: RoomText, current: String, onSave: (String) -> Unit, onDismiss: () -> Unit) {
     val text = rememberTextFieldState(current)
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.info_description)) },
+        title = { Text(stringResource(kind.heading)) },
         text = {
             OutlinedTextField(
                 state = text,
-                modifier = Modifier.fillMaxWidth().testTag("description-field"),
-                lineLimits = TextFieldLineLimits.MultiLine(maxHeightInLines = 6),
+                modifier = Modifier.fillMaxWidth().testTag("${kind.tag}-field"),
+                lineLimits = kind.lines,
             )
         },
         confirmButton = {
             TextButton(
                 onClick = { onSave(text.text.toString().trim()) },
-                modifier = Modifier.testTag("description-save"),
+                enabled = kind != RoomText.NAME || text.text.isNotBlank(),
+                modifier = Modifier.testTag("${kind.tag}-save"),
             ) { Text(stringResource(R.string.common_done)) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) } },

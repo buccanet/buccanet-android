@@ -126,4 +126,10 @@
     <string name="tick_word_delivered">distribué</string>
     <string name="tick_word_read">lu</string>
     <string name="tick_word_failed">échec</string>
+    <plurals name="unsent_left_room">
+        <item quantity="one">Vous n\'êtes plus dans %1$s. %2$d message n\'a pas été envoyé.</item>
+        <item quantity="many">Vous n\'êtes plus dans %1$s. %2$d messages n\'ont pas été envoyés.</item>
+        <item quantity="other">Vous n\'êtes plus dans %1$s. %2$d messages n\'ont pas été envoyés.</item>
+    </plurals>
+    <string name="unsent_copy">Copier</string>
 </resources>

@@ -1,5 +1,6 @@
 package chat.buccanet.android.ui.conversation
 
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -28,10 +29,17 @@ fun disappearingWords(secs: Int): String = when {
     else -> pluralStringResource(R.plurals.duration_hours, secs / HOUR, secs / HOUR)
 }
 
+/** This device's id, so the line of its own arrival reads "You joined". */
+val LocalOwnDevice = staticCompositionLocalOf<String> { error("BuccanetApp provides this device's id") }
+
 /** What happened to the room, in a sentence. */
 @Composable
 fun systemWords(event: SystemEvent): String = when (event) {
-    is SystemEvent.MemberJoined -> stringResource(R.string.system_joined, event.name)
+    is SystemEvent.MemberJoined -> if (event.deviceId == LocalOwnDevice.current) {
+        stringResource(R.string.system_you_joined)
+    } else {
+        stringResource(R.string.system_joined, event.name)
+    }
 
     is SystemEvent.MemberLeft -> stringResource(R.string.system_left, event.name)
 

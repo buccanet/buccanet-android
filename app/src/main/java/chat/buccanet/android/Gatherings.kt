@@ -65,6 +65,9 @@ class Gatherings internal constructor(private val session: Session) {
     /** Changes the settings only admins change; a null field keeps its setting. */
     suspend fun settings(roomId: String, edit: SettingsEdit) = room { it.setRoomSettings(roomId, edit) }
 
+    /** Renames a room; every member, this admin included, sees the line that says so. */
+    suspend fun rename(roomId: String, title: String) = room { it.renameRoom(roomId, title) }
+
     suspend fun describe(roomId: String, description: String) = room { it.setRoomDescription(roomId, description) }
 
     /** Sets the room's photo: a square JPEG under 64 KB. */
@@ -86,6 +89,13 @@ class Gatherings internal constructor(private val session: Session) {
     suspend fun leave(roomId: String) {
         val instance = session.client ?: return
         runCatching { session.core { instance.leaveRoom(roomId) } }.onFailure(session::fail)
+        session.refreshRooms()
+    }
+
+    /** Removes a member from a room, as an admin; the room's line says they left. */
+    suspend fun removeMember(roomId: String, deviceId: String) {
+        val instance = session.client ?: return
+        runCatching { session.core { instance.removeMember(roomId, deviceId) } }.onFailure(session::fail)
         session.refreshRooms()
     }
 

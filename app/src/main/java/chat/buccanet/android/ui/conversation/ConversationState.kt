@@ -1,5 +1,7 @@
 package chat.buccanet.android.ui.conversation
 
+import uniffi.buccanet_ffi.RoomInfo
+import uniffi.buccanet_ffi.Quote
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
@@ -33,16 +35,20 @@ import kotlinx.coroutines.launch
 private const val DRAFT_PAUSE_MS = 400L
 
 /**
- * What the person writes in one room. The field starts from the draft the room kept, so a draft stays with its room
- * and comes back after a restart. Sending hands the text to the outbox and empties the field at once; the field never
- * waits for the network.
+ * What the person writes in one room. The field and the reply bar start from the draft the room kept, its text and the
+ * message it answers, so both stay with the room and come back after a restart. Sending hands the text to the outbox
+ * and empties the field at once; the field never waits for the network.
  */
 @Stable
-class Composition(private val session: Session, val roomId: String, draft: String?) {
+class Composition(private val session: Session, val roomId: String, draft: String?, draftReply: Quote?) {
     val input = TextFieldState(draft.orEmpty())
 
-    /** The message the next text answers, shown as a quote over the field. */
-    var replyTo by mutableStateOf<ChatMessage?>(null)
+    /**
+     * The message the next text answers, shown as a quote over the field. One the room kept with its draft may have
+     * been deleted since, or be out of this phone's reach, and the bar says so.
+     */
+    var replyTo by mutableStateOf(draftReply)
+        private set
 
     /** The message of the person whose text the field holds for an edit. */
     var editing by mutableStateOf<ChatMessage?>(null)
@@ -60,21 +66,36 @@ class Composition(private val session: Session, val roomId: String, draft: Strin
         preview = null
     }
 
-    /** What the field held before an edit took it, back once the edit is done or cancelled. */
+    /** What the field and the reply bar held before an edit took them, back once the edit is done or cancelled. */
     private var keptDraft = ""
+    private var keptReply: Quote? = null
 
     /** The draft as the room keeps it, so a write that changes nothing is skipped. */
-    private var keptWithRoom = draft.orEmpty()
+    private var keptWithRoom = keptDraft(draft, draftReply?.id)
 
     /**
-     * Keeps [text] as the room's draft once the person pauses or the room closes. A text the field no longer holds is
-     * left out, as the one a send just took: the core cleared the draft in the save that queued that text.
+     * Keeps [text] and the reply as the room's draft once the person pauses or the room closes. A text the field no
+     * longer holds is left out, as the one a send just took: the core cleared the draft in the save that queued it.
      */
     fun keepDraft(text: String) {
-        val kept = text.takeIf { it.isNotBlank() }.orEmpty()
-        if (editing != null || text != input.text.toString() || kept == keptWithRoom) return
+        if (editing != null || text != input.text.toString()) return
+        val kept = keptDraft(text, replyTo?.id)
+        if (kept == keptWithRoom) return
         keptWithRoom = kept
-        session.conversations.keepDraft(roomId, text)
+        session.conversations.keepDraft(roomId, text, kept.replyTo)
+    }
+
+    /** The person picked a message to answer: the room keeps it with the draft at once. */
+    fun startReply(message: ChatMessage) {
+        if (editing != null) cancelEdit()
+        replyTo = message.asQuote()
+        keepDraft(input.text.toString())
+    }
+
+    /** The person took the reply off, or a voice message or photos took it: the room's draft drops it at once. */
+    fun dropReply() {
+        replyTo = null
+        keepDraft(input.text.toString())
     }
 
     /** True while the field holds something to send; spaces and line breaks alone send nothing. */
@@ -93,7 +114,7 @@ class Composition(private val session: Session, val roomId: String, draft: Strin
         val answer = replyTo?.id
         val withPreview = preview?.takeIf { text.contains(it.url) }
         input.clearText()
-        keptWithRoom = ""
+        keptWithRoom = KeptDraft(null, null)
         replyTo = null
         preview = null
         session.conversations.send(roomId, text, answer, withPreview) { error ->
@@ -102,14 +123,12 @@ class Composition(private val session: Session, val roomId: String, draft: Strin
         }
     }
 
-    fun startReply(message: ChatMessage) {
-        if (editing != null) cancelEdit()
-        replyTo = message
-    }
-
-    /** Puts a message's text in the field for an edit, keeping what the field held for after. */
+    /** Puts a message's text in the field for an edit, keeping what the field and the reply bar held for after. */
     fun startEdit(message: ChatMessage) {
-        if (editing == null) keptDraft = input.text.toString()
+        if (editing == null) {
+            keptDraft = input.text.toString()
+            keptReply = replyTo
+        }
         replyTo = null
         editing = message
         input.setTextAndPlaceCursorAtEnd(message.text)
@@ -120,7 +139,9 @@ class Composition(private val session: Session, val roomId: String, draft: Strin
     private fun finishEdit() {
         editing = null
         input.setTextAndPlaceCursorAtEnd(keptDraft)
+        replyTo = keptReply
         keptDraft = ""
+        keptReply = null
     }
 
     /** An edit the relay refused: its text comes back to the field, to send again or keep. */
@@ -141,8 +162,9 @@ class Composition(private val session: Session, val roomId: String, draft: Strin
  */
 @OptIn(FlowPreview::class)
 @Composable
-fun rememberComposition(session: Session, roomId: String, draft: String?): Composition {
-    val composition = remember(roomId) { Composition(session, roomId, draft) }
+fun rememberComposition(session: Session, room: RoomInfo): Composition {
+    val roomId = room.roomId
+    val composition = remember(roomId) { Composition(session, roomId, room.draft, room.draftReply) }
     val context = LocalContext.current.applicationContext
     val conversations = session.conversations
     LaunchedEffect(composition) {
@@ -161,6 +183,15 @@ fun rememberComposition(session: Session, roomId: String, draft: String?): Compo
     }
     return composition
 }
+
+/** A draft as the room keeps it: the text, blank counting as none, and the message it answers. */
+private data class KeptDraft(val text: String?, val replyTo: String?)
+
+private fun keptDraft(text: String?, replyTo: String?) = KeptDraft(text?.takeIf { it.isNotBlank() }, replyTo)
+
+/** A message as the reply bar quotes it, as the core quotes a message an answer names. */
+private fun ChatMessage.asQuote() =
+    Quote(id = id, authorName = authorName, excerpt = text, available = true, deleted = false, own = own)
 
 /** The pause in typing before a link's page is read for its preview. */
 private const val PREVIEW_PAUSE_MS = 700L

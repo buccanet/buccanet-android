@@ -40,6 +40,9 @@ private const val MEDIA_DIR = "media"
 /** Only the relay's device_unknown means the device is gone; any other failure keeps it. */
 private fun Throwable.isDeviceUnknown() = failureCode() == DEVICE_UNKNOWN
 
+/** What a room this device is no longer in left unsent: its name, and the queued texts and the draft. */
+data class Unsent(val title: String?, val texts: List<String>)
+
 data class SessionState(
     val status: Status = Status.LOADING,
     val myName: String = "",
@@ -64,6 +67,8 @@ data class SessionState(
     /** True while the device's stream to the relay is open. */
     val live: Boolean = false,
     val notice: String? = null,
+    /** The texts never sent in a room this device left or lost, and its draft, waiting for the person to copy them. */
+    val unsent: Unsent? = null,
     /** A room a notification asked to show, waiting for the chats screen. */
     val requestedRoom: String? = null,
     /** True when a notification about a waiting device asked for the Devices tab. */
@@ -349,6 +354,11 @@ class Session(
     }
 
     fun dismissNotice() = mutable.update { it.copy(notice = null) }
+
+    /** The person copied or closed the texts a room this device is no longer in left unsent. */
+    fun unsentTaken() = mutable.update { it.copy(unsent = null) }
+
+    internal fun leftUnsent(unsent: Unsent) = mutable.update { it.copy(unsent = unsent) }
 
     /** Hides a join request's card; the members sheet keeps listing it. */
     fun dismissJoin(requestId: String) = mutable.update { it.copy(dismissedJoins = it.dismissedJoins + requestId) }

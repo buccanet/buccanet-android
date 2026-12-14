@@ -179,18 +179,36 @@ private fun RowScope.RowText(state: SessionState, room: RoomInfo, name: String) 
     }
 }
 
-/** The small marks of a row: pinned, quiet, locked. */
+/**
+ * The small marks of a row: a crossed bell for a room that notifies nothing, a muted @ for one that notifies mentions
+ * only, apart from the accent @ of unread mentions, and a pin.
+ */
 @Composable
 private fun RowMarks(room: RoomInfo) {
     val tint = MaterialTheme.colorScheme.onSurfaceVariant
-    val quiet = room.notifications == NotificationLevel.OFF || room.notifications == NotificationLevel.MENTIONS
-    if (quiet) Mark(R.drawable.ic_muted, R.string.room_mark_muted, tint, "room-muted")
+    when (room.notifications) {
+        NotificationLevel.OFF -> Mark(R.drawable.ic_muted, R.string.room_mark_muted, tint, "room-muted")
+        NotificationLevel.MENTIONS -> MentionsOnlyMark(tint)
+        else -> Unit
+    }
     if (room.pinnedAtMs != null) Mark(R.drawable.ic_pin, R.string.room_mark_pinned, tint, "room-pinned")
 }
 
 @Composable
 private fun Mark(@DrawableRes icon: Int, @StringRes label: Int, tint: Color, tag: String) {
     Icon(painterResource(icon), stringResource(label), Modifier.size(MarkSize).testTag(tag), tint = tint)
+}
+
+/** A room that notifies mentions only: an @ in the muted colour of the bell, read as "mentions only". */
+@Composable
+private fun MentionsOnlyMark(tint: Color) {
+    val label = stringResource(R.string.room_mark_mentions_only)
+    Text(
+        "@",
+        Modifier.semantics { contentDescription = label }.testTag("room-mentions-only"),
+        style = MaterialTheme.typography.labelLarge,
+        color = tint,
+    )
 }
 
 /** Someone named the person, or everyone, or answered them, in messages not read yet. */

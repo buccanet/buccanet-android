@@ -44,4 +44,5 @@
     <string name="info_link_revoke">Révoquer</string>
     <string name="info_link_revoke_title">Révoquer ce lien ?</string>
     <string name="info_link_revoke_body">Toute personne qui l\'ouvre ensuite lit qu\'il ne fonctionne plus. Les personnes qui ont déjà rejoint restent dans le salon.</string>
+    <string name="info_rename">Renommer</string>
 </resources>

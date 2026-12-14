@@ -80,7 +80,7 @@ class RoomScreen(
 @Composable
 fun rememberRoomScreen(session: Session, room: RoomInfo): RoomScreen {
     val roomId = room.roomId
-    val composition = rememberComposition(session, roomId, room.draft)
+    val composition = rememberComposition(session, room)
     val invites = rememberInvites(session, roomId)
     val attach = rememberAttachFlow(session, roomId)
     val voice = rememberVoiceComposing(roomId, session.voiceDrafts)
@@ -117,7 +117,7 @@ fun RoomScreen.sides(session: Session, roomId: String) = ComposerSides(
     voice = voice,
     onVoice = { take: VoiceTake ->
         val reply = composition.replyTo?.id
-        composition.replyTo = null
+        composition.dropReply()
         session.launch { session.media.send(roomId, "", listOf(take.draft()), reply) }
     },
 )
@@ -220,7 +220,7 @@ private fun AttachOverlays(screen: RoomScreen) {
         onAdd = { attach.choosing = true },
         onSend = {
             attach.send(screen.composition.replyTo?.id)
-            screen.composition.replyTo = null
+            screen.composition.dropReply()
         },
         onClose = attach::close,
     )

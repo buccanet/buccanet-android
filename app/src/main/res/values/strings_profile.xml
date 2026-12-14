@@ -14,14 +14,23 @@
     <string name="privacy_typing_body">Off, you no longer see others typing either.</string>
     <string name="privacy_read">Share read receipts</string>
     <string name="privacy_read_body">Off, others no longer see when you read, and you no longer see when they do.</string>
-    <string name="privacy_presence">Show when I am online</string>
-    <string name="privacy_presence_body">Off, you no longer see others online either.</string>
     <string name="privacy_previews">Link previews</string>
     <string name="privacy_previews_body">On, this phone reads a link’s page before you send it, to show its title and picture. The site sees this phone’s address.</string>
-    <string name="privacy_open_body">Read receipts, typing, being online and link previews</string>
+    <string name="privacy_open_body">Read receipts, typing, being online, your photo and link previews</string>
     <string name="privacy_shared_title">What you share</string>
     <string name="privacy_exceptions_title">What these choices leave as they are</string>
     <string name="privacy_exception_delivery">Your phone still tells the sender when it receives a message, so delivered ticks show whatever you choose here.</string>
     <string name="privacy_exception_large">Public rooms and rooms of more than 256 members share no read receipts and no typing, whatever you choose here.</string>
     <string name="privacy_exception_voice">Voice messages carry no listened mark. A voice message counts as read once you read the room.</string>
+    <string name="privacy_presence">Who sees when I\'m online</string>
+    <string name="privacy_photo">Who sees my profile photo</string>
+    <string name="privacy_audience_everyone">Everyone</string>
+    <string name="privacy_audience_contacts">My contacts</string>
+    <string name="privacy_audience_nobody">Nobody</string>
+    <string name="privacy_presence_everyone">Every member of your rooms sees when you\'re online.</string>
+    <string name="privacy_presence_contacts">Only rooms where every member is your contact see it.</string>
+    <string name="privacy_presence_nobody">No one sees it, and you no longer see others online either.</string>
+    <string name="privacy_photo_everyone">Every member of your rooms sees your photo.</string>
+    <string name="privacy_photo_contacts">Only rooms where every member is your contact receive your photo.</string>
+    <string name="privacy_photo_nobody">Only your own devices keep your photo. Others see your initials.</string>
 </resources>

@@ -1,5 +1,6 @@
 package chat.buccanet.android.ui
 
+import chat.buccanet.android.ui.conversation.LocalOwnDevice
 import chat.buccanet.android.SessionState
 import androidx.compose.ui.unit.dp
 import androidx.compose.material3.VerticalDivider
@@ -71,6 +72,7 @@ fun BuccanetApp(session: Session, appearance: AppearanceStore, wallpapers: Wallp
         LocalAppearance provides appearance,
         LocalPhotos provides session.photos,
         LocalWallpapers provides wallpapers,
+        LocalOwnDevice provides state.myDeviceId,
     ) {
         BuccanetTheme(preset) {
             // The test tags double as resource ids, which UI Automator finds the controls by (StoreScreensTest).

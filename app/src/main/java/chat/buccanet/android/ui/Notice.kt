@@ -1,5 +1,11 @@
 package chat.buccanet.android.ui
 
+import androidx.compose.material3.TextButton
+import chat.buccanet.android.Unsent
+import androidx.compose.ui.platform.toClipEntry
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.LocalClipboard
+import android.content.ClipData
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
@@ -44,7 +50,31 @@ fun NoticeHost(session: Session) {
         val result = host.showSnackbar(notice, withDismissAction = true, duration = SnackbarDuration.Indefinite)
         if (result == SnackbarResult.Dismissed) session.dismissNotice()
     }
+    UnsentNotice(session, state.unsent, host)
     SnackbarHost(host) { data -> NoticeBar(data) }
+}
+
+/**
+ * The texts a room this device is no longer in left unsent, never dropped in silence: the notice names the room and
+ * counts them, and Copy puts them on the clipboard, one after the other.
+ */
+@Composable
+private fun UnsentNotice(session: Session, unsent: Unsent?, host: SnackbarHostState) {
+    val resources = LocalResources.current
+    val clipboard = LocalClipboard.current
+    LaunchedEffect(unsent) {
+        if (unsent == null) return@LaunchedEffect
+        val room = unsent.title ?: resources.getString(R.string.rooms_untitled)
+        val count = unsent.texts.size
+        val message = resources.getQuantityString(R.plurals.unsent_left_room, count, room, count)
+        val copy = resources.getString(R.string.unsent_copy)
+        val result = host.showSnackbar(message, copy, withDismissAction = true, duration = SnackbarDuration.Indefinite)
+        if (result == SnackbarResult.ActionPerformed) {
+            val texts = unsent.texts.joinToString("\n\n")
+            clipboard.setClipEntry(ClipData.newPlainText(room, texts).toClipEntry())
+        }
+        session.unsentTaken()
+    }
 }
 
 /** Everyday: the dark inverse bar of the phone. Terminal: a phosphor outlined box in the monospace face. */
@@ -57,6 +87,13 @@ private fun NoticeBar(data: SnackbarData) {
     val outline = if (terminal) Modifier.border(1.dp, colors.primary, shape) else Modifier
     Snackbar(
         modifier = Modifier.padding(Spacing.M).then(outline).testTag("notice"),
+        action = data.visuals.actionLabel?.let { label ->
+            {
+                TextButton(onClick = data::performAction, modifier = Modifier.testTag("notice-action")) {
+                    Text(label, color = if (terminal) colors.primary else colors.inversePrimary)
+                }
+            }
+        },
         dismissAction = {
             IconButton(onClick = data::dismiss) {
                 Icon(painterResource(R.drawable.ic_close), stringResource(R.string.notice_close))
@@ -67,6 +104,6 @@ private fun NoticeBar(data: SnackbarData) {
         contentColor = ink,
         dismissActionContentColor = if (terminal) colors.primary else ink,
     ) {
-        Text(data.visuals.message, style = MaterialTheme.typography.bodyMedium)
+        Text(data.visuals.message, Modifier.testTag("notice-text"), style = MaterialTheme.typography.bodyMedium)
     }
 }

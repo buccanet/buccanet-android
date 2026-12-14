@@ -1,5 +1,6 @@
 package chat.buccanet.android.ui.conversation
 
+import androidx.compose.material3.AlertDialog
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -79,6 +80,7 @@ fun MembersSheet(session: Session, room: RoomInfo, title: String, onDismiss: () 
         myDeviceId = state.myDeviceId,
         myPerson = room.members.firstOrNull { it.deviceId == state.myDeviceId }?.personId,
         activity = state.activity[room.roomId].orEmpty(),
+        admin = room.admin,
     )
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -109,8 +111,14 @@ fun MembersSheet(session: Session, room: RoomInfo, title: String, onDismiss: () 
     }
 }
 
-/** What the sheet knows about the person using this phone and what each member is doing. */
-private class Seen(val roomId: String, val myDeviceId: String, val myPerson: String?, val activity: List<Activity>)
+/** What the sheet knows about the person using this phone, whether it is an admin, and what each member is doing. */
+private class Seen(
+    val roomId: String,
+    val myDeviceId: String,
+    val myPerson: String?,
+    val activity: List<Activity>,
+    val admin: Boolean,
+)
 
 /** A member's line under the name: admin, and what the activity of its device says, an agent's step included. */
 @Composable
@@ -195,7 +203,8 @@ private fun MemberActions(session: Session, member: MemberInfo, seen: Seen, onDi
     val onSilence = { silenced: Boolean ->
         run { session.push.setMemberSilenced(seen.roomId, member.deviceId, silenced) }
     }
-    MemberMenu(member, MenuActions(block, onSilence, onReport = { reporting = true }))
+    val onRemove = { run { session.gatherings.removeMember(seen.roomId, member.deviceId) } }.takeIf { seen.admin }
+    MemberMenu(member, MenuActions(block, onSilence, onReport = { reporting = true }, onRemove))
     if (reporting) ReportSheet(session, member.reportTarget(seen.roomId), onDismiss = { reporting = false })
 }
 
@@ -242,17 +251,26 @@ private fun PersonAction(
 /** Whether a member's person is blocked, and how to change it. */
 private class BlockActions(val blocked: Boolean, val onBlock: () -> Unit, val onUnblock: () -> Unit)
 
-/** What a member's more button offers: blocking when its person is known, silencing, and reporting. */
-private class MenuActions(val block: BlockActions?, val onSilence: (Boolean) -> Unit, val onReport: () -> Unit)
+/**
+ * What a member's more button offers: blocking when its person is known, silencing, reporting, and removing it from
+ * the room when this person is an admin.
+ */
+private class MenuActions(
+    val block: BlockActions?,
+    val onSilence: (Boolean) -> Unit,
+    val onReport: () -> Unit,
+    val onRemove: (() -> Unit)?,
+)
 
 /**
- * Report, Silence notifications or Hear notifications, and Block behind a member's more button, Block confirmed by
- * the dialog that says what blocking does, or Unblock for a person blocked.
+ * Report, Silence notifications or Hear notifications, Block, and for an admin Remove from room, behind a member's
+ * more button. Block and Remove are confirmed by a dialog that says what they do; a person blocked gets Unblock.
  */
 @Composable
 private fun MemberMenu(member: MemberInfo, actions: MenuActions) {
     var open by remember { mutableStateOf(false) }
     var blocking by remember { mutableStateOf(false) }
+    var removing by remember { mutableStateOf(false) }
     val close = { action: () -> Unit ->
         {
             open = false
@@ -277,7 +295,15 @@ private fun MemberMenu(member: MemberInfo, actions: MenuActions) {
                     MenuItem(R.string.common_block, "member-block", close { blocking = true })
                 }
             }
+            if (actions.onRemove != null) MenuItem(R.string.members_remove, "member-remove", close { removing = true })
         }
+    }
+    val remove = actions.onRemove
+    if (removing && remove != null) {
+        RemoveDialog(member.name, onDismiss = { removing = false }, onRemove = {
+            removing = false
+            remove()
+        })
     }
     val block = actions.block
     if (blocking && block != null) {
@@ -286,6 +312,22 @@ private fun MemberMenu(member: MemberInfo, actions: MenuActions) {
             block.onBlock()
         })
     }
+}
+
+/** Asks an admin to confirm removing a member, saying what happens to them. */
+@Composable
+private fun RemoveDialog(name: String, onDismiss: () -> Unit, onRemove: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.members_remove_title, name)) },
+        text = { Text(stringResource(R.string.members_remove_body, name)) },
+        confirmButton = {
+            TextButton(onClick = onRemove, modifier = Modifier.testTag("member-remove-confirm")) {
+                Text(stringResource(R.string.members_remove_confirm), color = MaterialTheme.colorScheme.error)
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) } },
+    )
 }
 
 @Composable

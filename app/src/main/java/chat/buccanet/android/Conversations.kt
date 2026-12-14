@@ -37,8 +37,8 @@ private class Queued(
     val onRefused: (Throwable) -> Unit,
 ) : Written
 
-/** The draft a room keeps, as the person left it. */
-private class Draft(val roomId: String, val text: String) : Written
+/** The draft a room keeps, as the person left it, with the message it answers. */
+private class Draft(val roomId: String, val text: String, val replyTo: String?) : Written
 
 /** A change the relay refused: an edit brings its text back to the composer. */
 data class Refusal(val roomId: String, val messageId: String, val change: String, val text: String?, val reason: String)
@@ -77,7 +77,7 @@ class Conversations internal constructor(private val session: Session) {
                     .onSuccess { message -> took(message) }
                     .onFailure(item.onRefused)
 
-                is Draft -> runCatching { session.core { instance.setDraft(item.roomId, item.text) } }
+                is Draft -> runCatching { session.core { instance.setDraft(item.roomId, item.text, item.replyTo) } }
                     .onFailure { android.util.Log.w("buccanet", "the draft was not kept", it) }
             }
         }
@@ -217,9 +217,12 @@ class Conversations internal constructor(private val session: Session) {
             .onFailure(session::fail)
     }
 
-    /** Keeps the draft with the room, as written, behind the texts sent before it; the room list shows it. */
-    fun keepDraft(roomId: String, text: String) {
-        written.trySend(Draft(roomId, text))
+    /**
+     * Keeps the draft with the room, as written, and the message it answers, behind the texts sent before it; the
+     * room list shows it.
+     */
+    fun keepDraft(roomId: String, text: String, replyTo: String?) {
+        written.trySend(Draft(roomId, text, replyTo))
     }
 
     /** Tells the room the person is writing, or stopped; the core paces the signal. */

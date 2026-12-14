@@ -41,8 +41,8 @@ object LinkPreviews {
 }
 
 /**
- * What this person shares: typing, read positions and presence, each reciprocal and applied to what the device sends,
- * then link previews, which read the page of a link from this phone before it is sent and are off until turned on.
+ * What this person shares: typing and read positions, each reciprocal, then who sees when they are online and who
+ * receives their photo, everyone, contacts or nobody, all applied to what the device sends, then link previews, which read the page of a link from this phone before it is sent and are off until turned on.
  */
 @Composable
 fun PrivacySection(session: Session) {
@@ -66,9 +66,8 @@ fun PrivacySection(session: Session) {
         Toggle(R.string.privacy_read, R.string.privacy_read_body, current.shareRead, "privacy-read") {
             change(current.copy(shareRead = it))
         }
-        Toggle(R.string.privacy_presence, R.string.privacy_presence_body, current.sharePresence, "privacy-presence") {
-            change(current.copy(sharePresence = it))
-        }
+        AudienceChoice(PresenceWords, current.presence) { change(current.copy(presence = it)) }
+        AudienceChoice(PhotoWords, current.photo) { change(current.copy(photo = it)) }
         Toggle(R.string.privacy_previews, R.string.privacy_previews_body, previews, "privacy-previews") {
             previews = it
             LinkPreviews.allow(context, it)
