@@ -10,4 +10,5 @@
     <string name="failure_attachment_too_large">This file is over the size a message can carry.</string>
     <string name="failure_generic">That didn\'t work. Try again.</string>
     <string name="failure_invite_expired">This invite link has expired or was revoked. Ask a member of the room for a new one.</string>
+    <string name="failure_invite_unknown">This isn\'t an invite link, or the invite no longer exists. Check the link, or ask a member of the room for a new one.</string>
 </resources>

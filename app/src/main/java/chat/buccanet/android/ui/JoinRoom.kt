@@ -1,5 +1,8 @@
 package chat.buccanet.android.ui
 
+import chat.buccanet.android.INVALID_INPUT
+import chat.buccanet.android.NOT_FOUND
+import chat.buccanet.android.failureCode
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -65,7 +68,7 @@ fun JoinDialog(session: Session, initial: String, onOpen: (String) -> Unit, onDi
         val link = reading?.link ?: return@LaunchedEffect
         // The whole link goes to the core: its `#` fragment holds the room's name and the admins' request keys.
         step = runCatching { session.previewInvite(link) }
-            .fold({ JoinStep.Seen(link, it) }, { JoinStep.Refused(failureText(it)) })
+            .fold({ JoinStep.Seen(link, it) }, { JoinStep.Refused(inviteFailure(it)) })
     }
     when (val current = step) {
         JoinStep.Typing -> LinkStep(onRead = { step = JoinStep.Reading(it) }, onDismiss)
@@ -184,6 +187,16 @@ private fun PreviewFacts(room: RoomPreview, @StringRes error: Int?) {
         Text(until, style = MaterialTheme.typography.bodySmall.copy(textAlign = TextAlign.Center), color = faint)
         error?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error) }
     }
+}
+
+/**
+ * Why a link opens no room: a link that is no invite, or an invite the relay does not know, says so in the join's
+ * words; any other failure keeps the words every failure has.
+ */
+@StringRes
+private fun inviteFailure(error: Throwable): Int = when (error.failureCode()) {
+    NOT_FOUND, INVALID_INPUT -> R.string.failure_invite_unknown
+    else -> failureText(error)
 }
 
 /** The day an invite stops working, in the phone's words, from the relay's RFC 3339 time. */

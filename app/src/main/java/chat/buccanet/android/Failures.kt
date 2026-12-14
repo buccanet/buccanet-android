@@ -27,6 +27,12 @@ const val ADMIN_PENDING = "admin_pending"
 /** An attachment is over the core's size limit. */
 const val ATTACHMENT_TOO_LARGE = "attachment_too_large"
 
+/** The relay holds nothing under what was asked for, as an invite that never existed. */
+const val NOT_FOUND = "not_found"
+
+/** What was given cannot be read, as a link that is no Buccanet link. */
+const val INVALID_INPUT = "invalid_input"
+
 /** An invite link that expired or that an admin revoked. */
 const val INVITE_EXPIRED = "invite_expired"
 
