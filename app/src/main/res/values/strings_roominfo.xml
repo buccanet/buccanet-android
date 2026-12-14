@@ -58,4 +58,5 @@
     <string name="chat_peer_left">%1$s left this chat. Messages here no longer reach them.</string>
     <string name="chat_new">New chat</string>
     <string name="chat_empty_body">Write the first message below.</string>
+    <string name="chat_shared">Shared in this chat</string>
 </resources>

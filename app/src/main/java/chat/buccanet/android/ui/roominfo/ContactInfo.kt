@@ -58,7 +58,7 @@ fun ContactInfo(session: Session, room: RoomInfo, title: String, routes: InfoRou
                 }
             }
         }
-        item(key = "shared") { SharedSection(session, room.roomId, routes.onMessage) }
+        item(key = "shared") { SharedSection(session, room.roomId, direct = true, onMessage = routes.onMessage) }
         item(key = "notifications") { RoomNotifications(session, room) }
         item(key = "lock") { LockRow(session, room) }
         item(key = "disappearing") {

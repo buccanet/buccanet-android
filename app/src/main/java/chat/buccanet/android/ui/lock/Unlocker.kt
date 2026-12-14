@@ -1,5 +1,6 @@
 package chat.buccanet.android.ui.lock
 
+import androidx.activity.compose.LocalActivity
 import uniffi.buccanet_ffi.RoomInfo
 import chat.buccanet.android.Session
 import android.app.Activity
@@ -84,9 +85,10 @@ class Unlocker(private val activity: FragmentActivity) {
     }
 }
 
+/** The unlocker of the app's activity, which a dialog's own context does not reach, so it comes from LocalActivity. */
 @Composable
 fun rememberUnlocker(): Unlocker {
-    val activity = LocalContext.current as FragmentActivity
+    val activity = LocalActivity.current as FragmentActivity
     return remember(activity) { Unlocker(activity) }
 }
 

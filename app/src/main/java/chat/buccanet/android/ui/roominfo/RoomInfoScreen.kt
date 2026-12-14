@@ -140,7 +140,7 @@ private fun InfoList(session: Session, room: RoomInfo, title: String, actions: I
     LazyColumn(Modifier.fillMaxSize().testTag("room-info")) {
         item(key = "top") { InfoTop(session, room, title, routes.onBack, onEdit = actions.onEdit) }
         members(room, onMember = { actions.onMember(it.deviceId) })
-        item(key = "shared") { SharedSection(session, room.roomId, routes.onMessage) }
+        item(key = "shared") { SharedSection(session, room.roomId, direct = false, onMessage = routes.onMessage) }
         item(key = "notifications") { RoomNotifications(session, room) }
         item(key = "settings") { RoomSettingsSection(session, room) }
         if (room.admin) item(key = "invite-links") { InviteLinksSection(session, room.roomId) }

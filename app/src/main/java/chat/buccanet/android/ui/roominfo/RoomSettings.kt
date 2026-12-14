@@ -141,13 +141,13 @@ val SharedKindWords = listOf(
 
 /** What was shared in the room, by kind; a tap goes to the message it came in. */
 @Composable
-fun SharedSection(session: Session, roomId: String, onMessage: (String) -> Unit) {
+fun SharedSection(session: Session, roomId: String, direct: Boolean, onMessage: (String) -> Unit) {
     var kind by rememberSaveable { mutableStateOf(SharedKind.MEDIA) }
     val found by produceState(emptyList<uniffi.buccanet_ffi.ChatMessage>(), kind) {
         value = session.gatherings.shared(roomId, kind)
     }
     Column(Modifier.fillMaxWidth()) {
-        SectionTitle(stringResource(R.string.info_shared))
+        SectionTitle(stringResource(if (direct) R.string.chat_shared else R.string.info_shared))
         Row(
             Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = Spacing.L),
             horizontalArrangement = Arrangement.spacedBy(Spacing.S),
