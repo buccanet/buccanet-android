@@ -16,21 +16,13 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import uniffi.buccanet_ffi.Activity
 import uniffi.buccanet_ffi.BuccanetClient
 import uniffi.buccanet_ffi.BuccanetHost
-import uniffi.buccanet_ffi.ChatList
 import uniffi.buccanet_ffi.ClientEvent
-import uniffi.buccanet_ffi.Contact
-import uniffi.buccanet_ffi.DeviceInfo
 import uniffi.buccanet_ffi.DeviceKind
-import uniffi.buccanet_ffi.Invitation
 import uniffi.buccanet_ffi.PendingJoin
-import uniffi.buccanet_ffi.RoomInfo
 import chat.buccanet.android.media.VoiceDrafts
 import chat.buccanet.android.media.VoicePlayer
-
-enum class Status { LOADING, NEEDS_DEVICE, READY, FAILED }
 
 private const val DEVICE_UNKNOWN = "device_unknown"
 
@@ -39,57 +31,6 @@ private const val MEDIA_DIR = "media"
 
 /** Only the relay's device_unknown means the device is gone; any other failure keeps it. */
 private fun Throwable.isDeviceUnknown() = failureCode() == DEVICE_UNKNOWN
-
-/** A message to bring into view, with its room, so only that room's screen takes it. */
-data class RequestedMessage(val roomId: String, val messageId: String)
-
-/** What a room this device is no longer in left unsent: its name, and the queued texts and the draft. */
-data class Unsent(val title: String?, val texts: List<String>)
-
-data class SessionState(
-    val status: Status = Status.LOADING,
-    val myName: String = "",
-    val myDeviceId: String = "",
-    /** The id of this device's profile photo, if it has one. */
-    val ownPhoto: String? = null,
-    /** The rooms, most recently active first, as the core orders them. */
-    val rooms: List<RoomInfo> = emptyList(),
-    /** Presence, typing and read positions of each room's members, by room. */
-    val activity: Map<String, List<Activity>> = emptyMap(),
-    val pending: List<PendingJoin> = emptyList(),
-    /** Join requests whose card the person closed; they stay hidden until the app restarts. */
-    val dismissedJoins: Set<String> = emptySet(),
-    val contacts: List<Contact> = emptyList(),
-    /** The persons blocked, contacts before or not; `contacts` leaves them out. */
-    val blocked: List<Contact> = emptyList(),
-    val invitations: List<Invitation> = emptyList(),
-    /** This person's devices. */
-    val devices: List<DeviceInfo> = emptyList(),
-    /** A contact, device or invite link the app was opened with, waiting for the screen that takes it. */
-    val openedLink: String? = null,
-    /** True while the device's stream to the relay is open. */
-    val live: Boolean = false,
-    val notice: String? = null,
-    /** The texts never sent in a room this device left or lost, and its draft, waiting for the person to copy them. */
-    val unsent: Unsent? = null,
-    /** A room a notification asked to show, waiting for the chats screen. */
-    val requestedRoom: String? = null,
-    /** True when a notification about a waiting device asked for the Devices tab. */
-    val requestedDevices: Boolean = false,
-    /** A message to bring into view once its room shows, as a starred message or a search result asks. */
-    val requestedMessage: RequestedMessage? = null,
-    /** The lists of rooms the person made, such as Work or Family. */
-    val lists: List<ChatList> = emptyList(),
-    /** Archived rooms stay in the archive when a message arrives. */
-    val keepArchived: Boolean = false,
-)
-
-/** A notification about a device waiting in the person's devices room asks for the Devices tab. */
-private fun SessionState.resolved(): SessionState {
-    val wanted = requestedRoom ?: return this
-    val device = rooms.none { it.roomId == wanted } && pending.any { it.roomId == wanted && it.code != null }
-    return if (device) copy(requestedRoom = null, requestedDevices = true) else this
-}
 
 /**
  * One Buccanet device for the app: owns the Rust client and mirrors its state for Compose. The rooms live here, the
@@ -291,12 +232,14 @@ class Session(
         mutable.update { it.copy(activity = activity, pending = waiting).resolved() }
     }
 
-    /** Reads the room list as the core orders it, the most recently active first. */
+    /**
+     * Reads the room list as the core orders it, the most recently active first. The join requests of a room this
+     * device no longer holds, left, deleted or removed from, go with it.
+     */
     suspend fun refreshRooms() {
         val instance = client ?: return
-        // The person's devices room is no conversation, so it stays out of the list.
-        val rooms = core { instance.rooms() }.filterNot { room -> room.devices }
-        mutable.update { it.copy(rooms = rooms) }
+        val held = core { instance.rooms() }
+        mutable.update { it.withRooms(held) }
     }
 
     /** A room's preview or order may have moved; the list is read again once the current burst of events passed. */
