@@ -1,11 +1,11 @@
 // Buccanet's release on Google Play, through the Google Play Developer API version 3
 // (https://developers.google.com/android-publisher). `npm run upload` opens an edit of the app, uploads the bundle of
 // `npm run pack` unless Play already holds it, with the mapping of R8 from the same build, which Play reads the app's
-// crashes and ANRs with, puts the bundle on the internal testing track with the version's release notes, writes the
-// listing's texts and contact details from store/listing.json, replaces the icon, the feature graphic and the phone
-// screenshots with those of `npm run render`, and commits the edit. Play publishes nothing to the public from the
-// internal track. `npm run upload -- --draft` leaves the release as a draft. `npm run upload -- --dry-run` checks the
-// texts and the files and calls nothing. The service account (store/playClient.mjs) needs the permissions on the app
+// crashes and ANRs with, puts the bundle on the track store/listing.json names, the production track, as a full
+// rollout with the version's release notes, writes the listing's texts and contact details, replaces the icon, the
+// feature graphic and the phone screenshots with those of `npm run render`, and commits the edit. Google reviews the
+// release, and with managed publishing off it reaches every user once approved. `npm run upload -- --draft` leaves the
+// release as a draft. `npm run upload -- --dry-run` checks the texts and the files and calls nothing. The service account (store/playClient.mjs) needs the permissions on the app
 // that store/PLAY.md lists, in the Play Console's Users and permissions.
 
 import { createHash } from 'node:crypto';

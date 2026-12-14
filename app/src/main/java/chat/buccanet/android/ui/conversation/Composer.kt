@@ -1,5 +1,8 @@
 package chat.buccanet.android.ui.conversation
 
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
+import android.content.pm.PackageManager
 import chat.buccanet.android.ui.theme.SendArrow
 import android.view.KeyCharacterMap
 import androidx.compose.foundation.BorderStroke
@@ -110,11 +113,17 @@ private fun RowScope.FieldOrVoice(
     if (sides.voice.active) VoiceRecordingBar(sides.voice, Modifier.weight(1f)) else field()
 }
 
+/** True when the device has a microphone. Play offers the app to devices without one, which only lose voice messages. */
+@Composable
+private fun rememberMicrophone(): Boolean {
+    val context = LocalContext.current
+    return remember(context) { context.packageManager.hasSystemFeature(PackageManager.FEATURE_MICROPHONE) }
+}
+
 @Composable
 private fun SendOrMic(composition: Composition, sides: ComposerSides, send: @Composable () -> Unit) {
-    if (composition.ready &&
-        !sides.voice.active
-    ) {
+    val microphone = rememberMicrophone()
+    if (!microphone || (composition.ready && !sides.voice.active)) {
         send()
     } else {
         MicButton(sides.voice, sides.onVoice, Modifier.padding(bottom = ButtonLift))

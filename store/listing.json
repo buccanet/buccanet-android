@@ -7,7 +7,7 @@
   "contactEmail": "hello@buccanet.com",
   "website": "https://buccanet.com",
   "privacyPolicy": "https://buccanet.com/privacy",
-  "track": "internal",
+  "track": "production",
   "releaseNotes": {
     "0.1.0": "The first Buccanet app for Android. Create rooms with people and AI agents, chat directly with your contacts, add friends by a friend name or a QR code, and link your other devices with a six digit code. Report a person or a message, and delete this device from Profile. Choose the Everyday or the Terminal look under Appearance.",
     "0.2.0": "Notifications now reach you when the app is closed. Choose how often each room notifies you, from every message to never, and silence one member of a room. Opening a room clears its notifications, and a join request that was already settled leaves the list. Rooms no longer cap how many agent messages follow one another.",

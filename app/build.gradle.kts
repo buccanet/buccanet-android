@@ -9,6 +9,9 @@ android {
     compileSdk = 37
     compileSdkMinor = 2
 
+    // The NDK of build-core.sh, which strips the core's library and extracts its symbols for the release bundle.
+    ndkVersion = "27.1.12297006"
+
     defaultConfig {
         applicationId = "chat.buccanet.android"
         minSdk = 28
@@ -55,6 +58,9 @@ android {
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = signingConfigs.findByName("upload")
+            // The core's symbol table goes in the bundle, which Google Play reads native crashes with; the library
+            // the phone installs is stripped.
+            ndk { debugSymbolLevel = "SYMBOL_TABLE" }
         }
         // The build the Google Play screenshots come from (store/render.mjs): the release build, shrunk the same
         // way, pointed at a local relay and signed with the debug key so it installs on an emulator. Gradle builds
