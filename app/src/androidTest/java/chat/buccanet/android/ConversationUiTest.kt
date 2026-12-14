@@ -8,6 +8,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
@@ -31,7 +32,13 @@ class ConversationUiTest {
     @get:Rule
     val rules: RuleChain = RuleChain.outerRule(notificationsAllowed()).around(compose)
 
-    private val newRoom = InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.home_new_room)
+    private val words = InstrumentationRegistry.getInstrumentation().targetContext
+
+    private val newRoom = words.getString(R.string.home_new_room)
+
+    private val next = words.getString(R.string.newgroup_next)
+
+    private val create = words.getString(R.string.newgroup_create)
 
     private fun shows(matcher: SemanticsMatcher) =
         compose.onAllNodes(matcher, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
@@ -47,12 +54,17 @@ class ConversationUiTest {
         compose.waitUntil(20_000) { shows(hasText(newRoom)) }
     }
 
+    /** New room goes by steps: nobody picked, then the name, then Create room with the settings as they are. */
     private fun createRoom(title: String) {
         compose.onNodeWithTag("new-room").performClick()
-        compose.waitUntil(10_000) { shows(hasTestTag("room-title")) }
-        compose.onNodeWithTag("room-title").performTextReplacement(title)
-        compose.waitUntil(5_000) { shows(hasTestTag("room-title") and hasText(title)) }
-        compose.onNodeWithTag("create-room").performClick()
+        compose.waitUntil(10_000) { shows(hasText(next)) }
+        compose.onNodeWithText(next).performClick()
+        compose.waitUntil(10_000) { shows(hasTestTag("group-title")) }
+        compose.onNodeWithTag("group-title").performTextReplacement(title)
+        compose.waitUntil(5_000) { shows(hasTestTag("group-title") and hasText(title)) }
+        compose.onNodeWithText(next).performClick()
+        compose.waitUntil(10_000) { shows(hasText(create)) }
+        compose.onNodeWithText(create).performClick()
         compose.waitUntil(15_000) { shows(hasTestTag("composer")) }
     }
 
@@ -97,6 +109,32 @@ class ConversationUiTest {
         assertTrue("texts show in the order they were sent: $tops", tops == tops.sorted())
         assertEquals("", composerText())
     }
+
+    /**
+     * A notice over the conversation's foot, raised before the room opens, leaves the newest message in view: the list
+     * rises above the notice. A room holding one short line, as a direct chat the other person just left, showed blank.
+     */
+    @Test
+    fun aNoticeLeavesTheNewestMessageInView() {
+        val title = "Notice ${System.currentTimeMillis().toString().takeLast(5)}"
+        onboard()
+        createRoom(title)
+        compose.onNodeWithTag("composer").performTextReplacement("Seen above the notice")
+        compose.onNodeWithTag("send").performClick()
+        compose.waitUntil(15_000) { shows(message("Seen above the notice")) }
+        back()
+        compose.runOnUiThread { session.notify("A notice over the conversation") }
+        compose.waitUntil(10_000) { shows(hasTestTag("notice")) }
+        open(title)
+        compose.waitUntil(10_000) { shows(message("Seen above the notice")) && shows(hasTestTag("notice")) }
+        compose.waitForIdle()
+        val text = compose.onAllNodes(message("Seen above the notice"), useUnmergedTree = true).onFirst()
+            .fetchSemanticsNode().boundsInRoot
+        val notice = compose.onNodeWithTag("notice", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        assertTrue("the newest message ends above the notice: $text, notice $notice", text.bottom <= notice.top)
+    }
+
+    private val session get() = (compose.activity.application as BuccanetApplication).session
 
     private fun composerText(): String {
         val node = compose.onNodeWithTag("composer").fetchSemanticsNode()

@@ -112,7 +112,8 @@ private fun Rows(
     view: ConversationView,
 ) {
     val terminal = Buccanet.terminal
-    val padding = PaddingValues(start = Spacing.M, end = Spacing.M, top = view.top + Spacing.S, bottom = Spacing.M)
+    val padding =
+        PaddingValues(start = Spacing.M, end = Spacing.M, top = view.top + Spacing.S, bottom = view.bottom + Spacing.M)
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val cap = maxWidth * BUBBLE_SHARE
         LazyColumn(
@@ -236,9 +237,14 @@ private fun OpenAtFirstUnread(list: LazyListState, loaded: Boolean, rows: List<M
     }
 }
 
-/** What the conversation around the list gives it: the space over it, the person's name and what rows lead to. */
+/**
+ * What the conversation around the list gives it: the space over and under it, the person's name and what rows lead
+ * to.
+ */
 data class ConversationView(
     val top: Dp = 0.dp,
+    /** The space a notice takes over the list's foot, so the newest messages show above it. */
+    val bottom: Dp = 0.dp,
     val myName: String,
     /** A direct chat, whose empty state has nobody to invite. */
     val direct: Boolean,

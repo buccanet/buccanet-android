@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -79,6 +80,9 @@ class RoomScreen(
 
     /** The person or message the report sheet is about, set by a message's Report. */
     var reporting by reportingState
+
+    /** The height in pixels of the notices over the conversation's foot, which the newest messages rise above. */
+    var noticeHeight by mutableIntStateOf(0)
 }
 
 @Composable

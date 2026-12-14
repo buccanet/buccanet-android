@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -105,7 +104,7 @@ private fun OpenRoom(session: Session, state: SessionState, room: RoomInfo, onBa
             val prompt = if (Buccanet.terminal) prompt(state.myName, title) else title
             RoomBottom(session, room, screen, prompt)
         },
-        snackbarHost = { Snackbars(session, screen.undo) },
+        snackbarHost = { Snackbars(session, screen) },
         containerColor = MaterialTheme.colorScheme.background,
     ) { padding ->
         ConversationBody(
@@ -114,8 +113,9 @@ private fun OpenRoom(session: Session, state: SessionState, room: RoomInfo, onBa
             list = { top ->
                 val shown = timeline?.takeIf { it.roomId == roomId } ?: return@ConversationBody
                 val working = live.filter { it.working }
+                val notices = with(LocalDensity.current) { screen.noticeHeight.toDp() }
                 RoomBackground(LocalRoomLook.current, Modifier.fillMaxSize()) {
-                    MessageList(shown, room, working, view.copy(top = top), Modifier.fillMaxSize())
+                    MessageList(shown, room, working, view.copy(top = top, bottom = notices), Modifier.fillMaxSize())
                 }
             },
         )
@@ -181,9 +181,9 @@ private fun ConversationTop(session: Session, room: RoomInfo, look: HeaderLook, 
 
 /** Undo after a deletion, above the session's notices. */
 @Composable
-private fun Snackbars(session: Session, undo: SnackbarHostState) {
-    Column {
-        SnackbarHost(undo)
+private fun Snackbars(session: Session, screen: RoomScreen) {
+    Column(Modifier.onSizeChanged { screen.noticeHeight = it.height }) {
+        SnackbarHost(screen.undo)
         NoticeHost(session)
     }
 }
