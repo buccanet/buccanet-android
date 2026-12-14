@@ -100,8 +100,8 @@ fun headerLine(session: Session, room: RoomInfo, live: List<LiveMember>, online:
 }
 
 /**
- * The names under the room title: the other members once each, then you, or who a direct chat waits for. Terminal
- * writes handles.
+ * The names under the room title: the other members once each, then you, or who a direct chat waits for or lost.
+ * Terminal writes handles.
  */
 @Composable
 private fun memberNames(room: RoomInfo): String {
@@ -111,7 +111,8 @@ private fun memberNames(room: RoomInfo): String {
     }
     if (names.isEmpty() && room.peer != null) {
         val name = room.displayName() ?: stringResource(R.string.rooms_untitled)
-        return presetCase(stringResource(R.string.chat_waiting, name))
+        val words = if (room.peerLeft) R.string.system_left_chat else R.string.chat_waiting
+        return presetCase(stringResource(words, name))
     }
     if (names.isEmpty()) return presetCase(stringResource(R.string.conversation_only_you))
     return (names + presetCase(stringResource(R.string.conversation_you))).joinToString(", ")
