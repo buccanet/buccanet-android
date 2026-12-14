@@ -65,9 +65,7 @@ class ZoomState {
     suspend fun toggle(tap: Offset, size: Size) = coroutineScope {
         val target = if (zoomed) 1f else DOUBLE_TAP_SCALE
         val centroid = tap - Offset(size.width / 2f, size.height / 2f)
-        val moved = if (target ==
-            1f
-        ) {
+        val moved = if (target == 1f) {
             Offset.Zero
         } else {
             clampedOffset(zoomedOffset(offset, centroid, target / scale), target, size)
@@ -104,7 +102,8 @@ fun Modifier.zoomGestures(state: ZoomState, scope: CoroutineScope): Modifier = p
         do {
             val event = awaitPointerEvent()
             val fingers = event.changes.count { it.pressed }
-            if (fingers >= 2 || state.zoomed) {
+            // The event that lifts the last finger has no centroid, which would put NaN in the offset.
+            if (fingers >= 2 || (fingers == 1 && state.zoomed)) {
                 val frame = size.toSizeF()
                 val centroid = event.calculateCentroid() - Offset(frame.width / 2f, frame.height / 2f)
                 val zoom = event.calculateZoom()
