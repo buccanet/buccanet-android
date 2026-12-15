@@ -26,6 +26,7 @@
     <string name="message_reply_cancel">Ne pas répondre</string>
     <string name="message_editing">Modification du message</string>
     <string name="message_edit_cancel">Annuler la modification</string>
+    <string name="message_read_more">Lire la suite</string>
     <string name="message_forwarded">Transféré</string>
     <string name="message_unsupported">Mettez Buccanet à jour pour voir ce message</string>
     <string name="message_edited">Modifié</string>

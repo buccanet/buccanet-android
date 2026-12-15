@@ -9,6 +9,15 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -71,9 +80,49 @@ fun ColumnScope.BubbleBody(message: ChatMessage, time: String, tick: Tick?, ink:
         Row(Modifier.align(Alignment.End)) { foot() }
         return
     }
-    val text = rememberMessageText(message.text, message.unreadable, ink.look, message.mentionsAll)
-    TextWithMeta(text, ink.text, message.unreadable, style = emojiStyle(message.largeEmoji.toInt()), meta = foot)
+    LongText(message, ink, foot)
     if (message.unsupported) UnsupportedNote(ink.meta)
+}
+
+/** Lines a long text shows before Read more. */
+private const val FOLDED_LINES = 30
+
+/**
+ * The characters a folded text lays out: more than [FOLDED_LINES] lines take on a phone, and far fewer than the
+ * 16,000 a message may carry, whose whole layout is what a fold saves.
+ */
+private const val FOLDED_CHARS = 6_000
+
+/** The text of a message: past [FOLDED_LINES] lines it folds, and Read more opens it in place. */
+@Composable
+private fun LongText(message: ChatMessage, ink: BubbleInk, foot: @Composable () -> Unit) {
+    val text = rememberMessageText(message.text, message.unreadable, ink.look, message.mentionsAll)
+    var open by rememberSaveable(message.id) { mutableStateOf(false) }
+    var cut by remember(message.id) { mutableStateOf(false) }
+    val long = text.length > FOLDED_CHARS
+    val shown = if (open || !long) text else remember(text) { text.foldedStart() }
+    val fold = if (open) Fold.Open else remember(message.id) { Fold(FOLDED_LINES) { cut = it } }
+    val style = emojiStyle(message.largeEmoji.toInt())
+    TextWithMeta(shown, ink.text, message.unreadable, style = style, fold = fold, meta = foot)
+    if (!open && (cut || long)) ReadMore(ink.look.linkColor) { open = true }
+}
+
+/** The first [FOLDED_CHARS] of a text, without splitting a character made of two UTF-16 units. */
+private fun AnnotatedString.foldedStart(): AnnotatedString {
+    val end = if (Character.isHighSurrogate(this[FOLDED_CHARS - 1])) FOLDED_CHARS - 1 else FOLDED_CHARS
+    return subSequence(0, end)
+}
+
+/** Opens a folded text where it stands. */
+@Composable
+private fun ReadMore(color: Color, onOpen: () -> Unit) {
+    Text(
+        stringResource(R.string.message_read_more),
+        Modifier.heightIn(min = Spacing.TouchTarget).clickable(role = Role.Button, onClick = onOpen)
+            .wrapContentHeight().testTag("read-more"),
+        style = MaterialTheme.typography.labelLarge,
+        color = color,
+    )
 }
 
 /**

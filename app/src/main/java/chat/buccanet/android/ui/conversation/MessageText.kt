@@ -20,6 +20,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import chat.buccanet.android.ui.theme.Spacing
 
@@ -106,6 +107,17 @@ fun rememberMessageText(
 }
 
 /**
+ * How many lines of a text show: all of them, or the first [maxLines] of a long text, which ends in an ellipsis and
+ * tells [onCut] whether lines were left out. The cut layout stops at its last line, so a text of thousands of lines
+ * costs no more than its first ones.
+ */
+class Fold(val maxLines: Int, val onCut: (Boolean) -> Unit) {
+    companion object {
+        val Open = Fold(Int.MAX_VALUE) {}
+    }
+}
+
+/**
  * A bubble's text with its time and ticks. The foot shares the last line when the text leaves room for it, as for
  * "OK", and takes a line of its own under longer text. The decision rests on the width of the last line as laid
  * out, emoji included.
@@ -117,6 +129,7 @@ fun TextWithMeta(
     unreadable: Boolean,
     modifier: Modifier = Modifier,
     style: TextStyle = MaterialTheme.typography.bodyLarge,
+    fold: Fold = Fold.Open,
     meta: @Composable () -> Unit,
 ) {
     val lastLayout = remember { arrayOfNulls<TextLayoutResult>(1) }
@@ -126,7 +139,12 @@ fun TextWithMeta(
             style = style,
             color = if (unreadable) MaterialTheme.colorScheme.onSurfaceVariant else color,
             fontStyle = if (unreadable) FontStyle.Italic else FontStyle.Normal,
-            onTextLayout = { lastLayout[0] = it },
+            maxLines = fold.maxLines,
+            overflow = if (fold.maxLines == Int.MAX_VALUE) TextOverflow.Clip else TextOverflow.Ellipsis,
+            onTextLayout = { layout ->
+                lastLayout[0] = layout
+                fold.onCut(layout.hasVisualOverflow)
+            },
         )
         meta()
     }
