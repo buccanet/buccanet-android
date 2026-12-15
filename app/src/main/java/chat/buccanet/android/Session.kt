@@ -338,6 +338,11 @@ class Session(
 
     fun requestTaken() = mutable.update { it.copy(requestedRoom = null, requestedDevices = false) }
 
+    /** Opens the person's own profile, as a tap on their own face in a room asks. */
+    fun showProfile() = mutable.update { it.copy(requestedProfile = true) }
+
+    fun profileTaken() = mutable.update { it.copy(requestedProfile = false) }
+
     /** SDK callbacks arrive on Rust threads; state changes go back to the main dispatcher. */
     private inner class Host : BuccanetHost {
         @Volatile

@@ -9,8 +9,8 @@
     <string name="info_edit_description">Edit the description</string>
     <string name="info_description">Description</string>
     <string name="info_members">Members</string>
-    <string name="info_settings">Settings</string>
-    <string name="info_settings_admins">Only admins change these settings.</string>
+    <string name="info_settings">Room settings</string>
+    <string name="info_settings_admins">Only admins can change this.</string>
     <string name="info_everyone_writes">Every member sends messages</string>
     <string name="info_admins_write">Only admins send messages</string>
     <string name="info_disappearing">New messages disappear</string>
@@ -62,4 +62,7 @@
     <string name="chat_shared">Shared in this chat</string>
     <string name="info_photo_change">Change the room photo</string>
     <string name="chat_waiting">Waiting for %1$s to join</string>
+    <string name="info_approval">Approve new members</string>
+    <string name="info_approval_on">An admin lets in each person who opens an invite link. Chosen when the room was made.</string>
+    <string name="info_approval_off">Anyone with an invite link joins at once. Chosen when the room was made.</string>
 </resources>

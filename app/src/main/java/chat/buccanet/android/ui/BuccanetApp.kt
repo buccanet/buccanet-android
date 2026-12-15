@@ -203,6 +203,7 @@ private fun Chats(session: Session) {
     var tab by rememberSaveable { mutableStateOf(HomeTab.CHATS) }
     val rooms = remember { RoomListPosition() }
     TakeRequestedRoom(session, state) { selected = it }
+    TakeRequestedProfile(session, state) { over = Over.PROFILE }
     val room = selected
     DisposableEffect(room) {
         session.onScreen = room
@@ -279,6 +280,16 @@ private fun TakeRequestedRoom(session: Session, state: SessionState, onRoom: (St
             onRoom(wanted)
             session.requestTaken()
         }
+    }
+}
+
+/** Opens the person's own profile once a tap on their face in a room asked for it. */
+@Composable
+private fun TakeRequestedProfile(session: Session, state: SessionState, onProfile: () -> Unit) {
+    LaunchedEffect(state.requestedProfile) {
+        if (!state.requestedProfile) return@LaunchedEffect
+        onProfile()
+        session.profileTaken()
     }
 }
 

@@ -85,10 +85,16 @@ class Gatherings internal constructor(private val session: Session) {
         return runCatching { session.core { instance.sharedInRoom(roomId, kind) } }.getOrDefault(emptyList())
     }
 
-    /** Leaves a room: its messages stop and its keys are deleted; the history on this phone goes with them. */
-    suspend fun leave(roomId: String) {
+    /**
+     * Leaves a room: its messages stop and its keys are deleted; the history on this phone goes with them. The only
+     * admin of a group names a [successor] first, who takes the role before this device leaves.
+     */
+    suspend fun leave(roomId: String, successor: String? = null) {
         val instance = session.client ?: return
-        runCatching { session.core { instance.leaveRoom(roomId) } }.onFailure(session::fail)
+        runCatching {
+            if (successor != null) session.core { instance.setAdmin(roomId, successor, true) }
+            session.core { instance.leaveRoom(roomId) }
+        }.onFailure(session::fail)
         session.refreshRooms()
     }
 

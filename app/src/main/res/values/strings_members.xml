@@ -7,7 +7,7 @@
     <string name="members_status_working">Working on it</string>
     <string name="members_status_online">Online</string>
     <string name="members_status_away">Away</string>
-    <string name="members_status_admin">Admin</string>
+    <string name="members_status_admin">Room admin</string>
     <string name="members_name_you">%1$s (you)</string>
     <string name="members_blocked">Blocked</string>
     <string name="members_add_contact">Add contact</string>
@@ -43,11 +43,21 @@
     <string name="members_remove_title">Remove %1$s?</string>
     <string name="members_remove_body">%1$s leaves the room and stops receiving its messages. They can come back through a new invite.</string>
     <string name="members_remove_confirm">Remove</string>
-    <string name="members_make_admin">Make admin</string>
+    <string name="members_make_admin">Make room admin</string>
     <string name="members_make_admin_title">Make %1$s an admin?</string>
     <string name="members_make_admin_body">%1$s can then change the room\'s settings, let people in and remove members.</string>
     <string name="members_dismiss_admin">Dismiss as admin</string>
     <string name="members_dismiss_admin_title">Dismiss %1$s as admin?</string>
     <string name="members_dismiss_admin_body">%1$s stays in the room as a member and no longer changes its settings or its members.</string>
     <string name="members_dismiss">Dismiss</string>
+    <string name="members_open_profile">Open the profile of %1$s</string>
+    <string name="profile_in_contacts">In your contacts</string>
+    <string name="profile_remove_contact">Remove contact</string>
+    <plurals name="profile_common_rooms">
+        <item quantity="one">%1$d room in common</item>
+        <item quantity="other">%1$d rooms in common</item>
+    </plurals>
+    <string name="leave_successor_title">Choose a new admin</string>
+    <string name="leave_successor_body">You are the only admin of %1$s. Choose who takes the role before you leave.</string>
+    <string name="leave_successor_confirm">Make admin and leave</string>
 </resources>

@@ -103,9 +103,9 @@ fun RoomInfoScreen(session: Session, room: RoomInfo, title: String, routes: Info
         LeaveDialog(
             room,
             title,
-            onLeave = {
+            onLeave = { successor ->
                 leaving = false
-                session.launch { session.gatherings.leave(room.roomId) }
+                session.launch { session.gatherings.leave(room.roomId, successor) }
             },
             onDismiss = { leaving = false },
         )

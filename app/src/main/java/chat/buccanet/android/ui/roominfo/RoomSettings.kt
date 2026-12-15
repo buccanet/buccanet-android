@@ -66,6 +66,20 @@ fun RoomSettingsSection(session: Session, room: RoomInfo) {
         SettingsChoices(settings, enabled = room.admin) { edit ->
             session.launch { session.gatherings.settings(room.roomId, edit) }
         }
+        ApprovalLine(room.policy.approval)
+    }
+}
+
+/** Whether an admin lets each newcomer in, which the room's creator chose and the core keeps as it was made. */
+@Composable
+private fun ApprovalLine(approval: Boolean) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.L, vertical = Spacing.M).testTag("setting-approval")) {
+        Text(stringResource(R.string.info_approval))
+        Text(
+            stringResource(if (approval) R.string.info_approval_on else R.string.info_approval_off),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 

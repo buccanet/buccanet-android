@@ -3,6 +3,7 @@ package chat.buccanet.android.ui.conversation
 import kotlinx.coroutines.CancellationException
 import androidx.compose.material3.AlertDialog
 import androidx.annotation.StringRes
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -66,14 +67,19 @@ private val MemberAvatar = 40.dp
 /** The spinner that stands in for a member's actions while one runs. */
 private val ActionSpinner = 20.dp
 
+/** Where the members sheet leads: closed, or to one member's profile, which a tap on the member's row opens. */
+class MemberRoutes(val onDismiss: () -> Unit, val onMember: (String) -> Unit)
+
 /**
  * The room's members with what each is doing, the people waiting to join, and a word on privacy.
  * The sheet opens fully and keeps its content above the navigation bar, so the last row clears the
  * gesture handle.
  */
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MembersSheet(session: Session, room: RoomInfo, title: String, onDismiss: () -> Unit) {
+fun MembersSheet(session: Session, room: RoomInfo, title: String, routes: MemberRoutes) {
+    val onDismiss = routes.onDismiss
     val state by session.state.collectAsState()
     val pending = state.pending.filter { it.roomId == room.roomId }
     val seen = Seen(
@@ -105,7 +111,7 @@ fun MembersSheet(session: Session, room: RoomInfo, title: String, onDismiss: () 
                 SectionTitle(pluralStringResource(R.plurals.members_count, count, count))
             }
             items(room.members, key = { it.deviceId }) { member ->
-                MemberRow(session, member, seen, onDismiss)
+                MemberRow(session, member, seen, routes)
             }
             if (!room.devices) item { RoomNotifications(session, room) }
             item { PrivacyNote() }
@@ -137,10 +143,12 @@ private fun MemberInfo.status(activity: List<Activity>): String? {
 }
 
 @Composable
-private fun MemberRow(session: Session, member: MemberInfo, seen: Seen, onDismiss: () -> Unit) {
+private fun MemberRow(session: Session, member: MemberInfo, seen: Seen, routes: MemberRoutes) {
     val own = member.deviceId == seen.myDeviceId
+    val label = stringResource(R.string.members_open_profile, member.name)
     Row(
         Modifier.fillMaxWidth()
+            .clickable(onClickLabel = label) { routes.onMember(member.deviceId) }
             .padding(start = Spacing.L, end = Spacing.XS, top = Spacing.S, bottom = Spacing.S)
             .testTag("member"),
         verticalAlignment = Alignment.CenterVertically,
@@ -161,7 +169,7 @@ private fun MemberRow(session: Session, member: MemberInfo, seen: Seen, onDismis
                 Text(it, style = MaterialTheme.typography.bodyMedium, color = muted)
             }
         }
-        MemberActions(session, member, seen, onDismiss)
+        MemberActions(session, member, seen, routes.onDismiss)
     }
 }
 

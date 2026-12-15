@@ -171,12 +171,18 @@ fun PeerLeftBar(session: Session, personId: String, name: String?, modifier: Mod
     }
 }
 
+/** The members sheet's ways out: closed, or to a member's profile in its place. */
+private fun RoomScreen.memberRoutes() = MemberRoutes(onDismiss = { overlay = null }, onMember = { deviceId ->
+    overlay = null
+    member = deviceId
+})
+
 /** The sheets of the room: members, people to add, appearance, the attach flow, a poll or an event, the report. */
 @Composable
 fun RoomOverlays(session: Session, room: RoomInfo, title: String, screen: RoomScreen) {
     val close = { screen.overlay = null }
     when (screen.overlay) {
-        Overlay.MEMBERS -> MembersSheet(session, room, title, close)
+        Overlay.MEMBERS -> MembersSheet(session, room, title, screen.memberRoutes())
 
         Overlay.ADD_PEOPLE -> AddPeopleSheet(session, room, title, close)
 

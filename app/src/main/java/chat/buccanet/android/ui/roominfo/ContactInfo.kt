@@ -54,6 +54,8 @@ fun ContactInfo(session: Session, room: RoomInfo, title: String, routes: InfoRou
         if (other != null) {
             item(key = "safety") {
                 Column(Modifier.padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
+                    PersonActions(session, other, message = false, onDone = routes.onBack)
+                    other.personId?.let { CommonRooms(session, it, onDone = routes.onBack) }
                     PersonSafety(session, room.roomId, other)
                 }
             }

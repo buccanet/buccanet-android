@@ -58,10 +58,21 @@ private enum class Confirm(
     @param:StringRes val title: Int,
     @param:StringRes val body: Int,
     @param:StringRes val yes: Int,
+    val tag: String,
 ) {
-    MAKE_ADMIN(R.string.members_make_admin_title, R.string.members_make_admin_body, R.string.members_make_admin),
-    DISMISS_ADMIN(R.string.members_dismiss_admin_title, R.string.members_dismiss_admin_body, R.string.members_dismiss),
-    REMOVE(R.string.members_remove_title, R.string.members_remove_body, R.string.members_remove_confirm),
+    MAKE_ADMIN(
+        R.string.members_make_admin_title,
+        R.string.members_make_admin_body,
+        R.string.members_make_admin,
+        "make-admin",
+    ),
+    DISMISS_ADMIN(
+        R.string.members_dismiss_admin_title,
+        R.string.members_dismiss_admin_body,
+        R.string.members_dismiss,
+        "dismiss-admin",
+    ),
+    REMOVE(R.string.members_remove_title, R.string.members_remove_body, R.string.members_remove_confirm, "remove"),
 }
 
 /**
@@ -131,6 +142,31 @@ private fun MemberDialogs(member: MemberInfo, actions: MenuActions, asking: Aski
     val admin = actions.admin ?: return
     ConfirmDialog(confirm, member.name, onDismiss = onDone) {
         onDone()
+        when (confirm) {
+            Confirm.MAKE_ADMIN -> admin.onRole(true)
+            Confirm.DISMISS_ADMIN -> admin.onRole(false)
+            Confirm.REMOVE -> admin.onRemove()
+        }
+    }
+}
+
+/**
+ * An admin's buttons on a member's profile: Make room admin or Dismiss as admin, then Remove from room, each asking
+ * first and saying what it does, as the member's menu does.
+ */
+@Composable
+fun AdminButtons(member: MemberInfo, admin: AdminActions) {
+    var asking by remember { mutableStateOf<Confirm?>(null) }
+    val role = if (member.admin) Confirm.DISMISS_ADMIN else Confirm.MAKE_ADMIN
+    TextButton(onClick = { asking = role }, modifier = Modifier.testTag("profile-${role.tag}")) {
+        Text(stringResource(if (member.admin) R.string.members_dismiss_admin else R.string.members_make_admin))
+    }
+    TextButton(onClick = { asking = Confirm.REMOVE }, modifier = Modifier.testTag("profile-remove")) {
+        Text(stringResource(R.string.members_remove), color = MaterialTheme.colorScheme.error)
+    }
+    val confirm = asking ?: return
+    ConfirmDialog(confirm, member.name, onDismiss = { asking = null }) {
+        asking = null
         when (confirm) {
             Confirm.MAKE_ADMIN -> admin.onRole(true)
             Confirm.DISMISS_ADMIN -> admin.onRole(false)

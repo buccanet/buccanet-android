@@ -20,6 +20,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import chat.buccanet.android.ui.conversation.adminActions
+import chat.buccanet.android.ui.conversation.AdminButtons
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -55,12 +59,24 @@ import uniffi.buccanet_ffi.MemberInfo
 fun safetyGroups(number: String): List<String> = number.filter(Char::isDigit).chunked(5)
 
 /**
- * One member of the room: who it is, its safety number in 12 groups with a QR code the other side scans, Mark as
- * verified, then Block and Report apart, each saying what it does before it does it.
+ * One member's profile, as a tap on the member in a list or on their face or name in the room opens it: who it is
+ * and its role, Message and Add contact, an admin's buttons on the member, the rooms shared with them, then the
+ * safety number with Mark as verified, and Report and Block apart. A tap on the person's own face opens their own
+ * profile instead.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MemberSheet(session: Session, roomId: String, member: MemberInfo, onDismiss: () -> Unit) {
+    if (member.own) {
+        LaunchedEffect(member.deviceId) {
+            onDismiss()
+            session.showProfile()
+        }
+        return
+    }
+    val state by session.state.collectAsState()
+    val room = state.rooms.firstOrNull { it.roomId == roomId }
+    val admin = session.adminActions(roomId, member.takeIf { room?.admin == true && room.peer == null })
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
@@ -70,24 +86,27 @@ fun MemberSheet(session: Session, roomId: String, member: MemberInfo, onDismiss:
             Modifier.verticalScroll(rememberScrollState()).padding(Spacing.L).testTag("member-sheet"),
             verticalArrangement = Arrangement.spacedBy(Spacing.M),
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Spacing.M),
-            ) {
-                Avatar(member.face(), 56.dp)
-                Column(Modifier.weight(1f)) {
-                    Text(member.name, style = MaterialTheme.typography.titleLarge)
-                    if (member.admin) {
-                        Text(
-                            stringResource(R.string.members_status_admin),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-                if (member.verified) VerifiedMark()
-            }
-            if (!member.own) PersonSafety(session, roomId, member)
+            ProfileTop(member)
+            PersonActions(session, member, message = true, onDone = onDismiss)
+            if (admin != null) AdminButtons(member, admin)
+            member.personId?.let { CommonRooms(session, it, onDone = onDismiss) }
+            PersonSafety(session, roomId, member)
         }
+    }
+}
+
+/** The member's face, name, room admin role and verified mark. */
+@Composable
+private fun ProfileTop(member: MemberInfo) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
+        Avatar(member.face(), 72.dp)
+        Column(Modifier.weight(1f)) {
+            Text(member.name, style = MaterialTheme.typography.titleLarge)
+            if (member.admin) {
+                Text(stringResource(R.string.members_status_admin), color = MaterialTheme.colorScheme.primary)
+            }
+        }
+        if (member.verified) VerifiedMark()
     }
 }
 
@@ -128,8 +147,6 @@ private fun SafetyNumber(session: Session, member: MemberInfo) {
         value = session.gatherings.safetyNumber(member.deviceId)
     }
     val digits = number ?: return
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
     var scanned by remember { mutableStateOf<Boolean?>(null) }
     Text(stringResource(R.string.safety_title), style = MaterialTheme.typography.titleMedium)
     Text(
@@ -152,17 +169,29 @@ private fun SafetyNumber(session: Session, member: MemberInfo) {
             Modifier.size(200.dp).testTag("safety-qr"),
         )
     }
-    scanned?.let { same ->
-        Text(
-            stringResource(if (same) R.string.safety_match else R.string.safety_mismatch),
-            color = if (same) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
-        )
-    }
+    scanned?.let { ScanResult(it) }
+    SafetyButtons(session, member, digits) { scanned = it }
+}
+
+/** Whether the code the person scanned matches these digits. */
+@Composable
+private fun ScanResult(same: Boolean) {
+    Text(
+        stringResource(if (same) R.string.safety_match else R.string.safety_mismatch),
+        color = if (same) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+    )
+}
+
+/** Scan the other side's code, and Mark as verified or its undoing. */
+@Composable
+private fun SafetyButtons(session: Session, member: MemberInfo, digits: String, onScanned: (Boolean?) -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
         OutlinedButton(
             onClick = {
                 scope.launch {
-                    scanned = scanCode(context)?.filter(Char::isDigit)?.let { it == digits.filter(Char::isDigit) }
+                    onScanned(scanCode(context)?.filter(Char::isDigit)?.let { it == digits.filter(Char::isDigit) })
                 }
             },
             modifier = Modifier.testTag("safety-scan"),

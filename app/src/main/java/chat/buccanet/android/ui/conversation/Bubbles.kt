@@ -22,6 +22,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -73,11 +76,16 @@ fun EverydayMessage(row: MessageRow, author: Face, time: String, cap: Dp, view: 
         return
     }
     val agent = message.authorKind == DeviceKind.AGENT
+    val profile = authorProfile(message, view.handlers)
     Row(Modifier.fillMaxWidth().padding(top = gapAbove(row.firstInRun))) {
-        if (row.firstInRun) Avatar(author, AvatarSize) else Spacer(Modifier.width(AvatarSize))
+        if (row.firstInRun) {
+            Box(profile.testTag("author-avatar")) { Avatar(author, AvatarSize) }
+        } else {
+            Spacer(Modifier.width(AvatarSize))
+        }
         Spacer(Modifier.width(AvatarGap))
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-            if (row.firstInRun) AuthorLine(message.authorName, agent, message.senderDeviceId)
+            if (row.firstInRun) AuthorLine(message.authorName, agent, message.senderDeviceId, profile)
             val accents = Buccanet.accents
             val colors = MaterialTheme.colorScheme
             val ink = BubbleInk(colors.onSurface, colors.onSurfaceVariant, colors.primary, view.theirs)
@@ -129,10 +137,21 @@ private fun Bubble(color: Color, shape: RoundedCornerShape, cap: Dp, content: @C
     ) { content() }
 }
 
+/** A tap on an author's avatar or name opens that member's profile, as in a group on WhatsApp. */
 @Composable
-private fun AuthorLine(name: String, agent: Boolean, deviceId: String) {
+fun authorProfile(message: ChatMessage, handlers: MessageHandlers): Modifier {
+    val label = stringResource(R.string.members_open_profile, message.authorName)
+    return Modifier.clickable(onClickLabel = label, role = Role.Button) { handlers.onMention(message.senderDeviceId) }
+}
+
+@Composable
+private fun AuthorLine(name: String, agent: Boolean, deviceId: String, profile: Modifier) {
     val color = if (agent) Buccanet.accents.agentInk else tintFor(deviceId).ink
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+    Row(
+        profile.testTag("author-name"),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.S),
+    ) {
         Text(name, style = MaterialTheme.typography.titleSmall, color = color, maxLines = 1)
         if (agent) AiLabel()
     }

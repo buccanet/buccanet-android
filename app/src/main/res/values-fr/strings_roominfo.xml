@@ -8,8 +8,8 @@
     <string name="info_edit_description">Modifier la description</string>
     <string name="info_description">Description</string>
     <string name="info_members">Membres</string>
-    <string name="info_settings">Réglages</string>
-    <string name="info_settings_admins">Seuls les administrateurs modifient ces réglages.</string>
+    <string name="info_settings">Réglages du salon</string>
+    <string name="info_settings_admins">Seuls les admins peuvent modifier ceci.</string>
     <string name="info_everyone_writes">Tous les membres envoient des messages</string>
     <string name="info_admins_write">Seuls les administrateurs envoient des messages</string>
     <string name="info_disappearing">Les nouveaux messages disparaissent</string>
@@ -61,4 +61,7 @@
     <string name="chat_shared">Partagé dans cette discussion</string>
     <string name="info_photo_change">Changer la photo du salon</string>
     <string name="chat_waiting">En attente de %1$s</string>
+    <string name="info_approval">Approuver les nouveaux membres</string>
+    <string name="info_approval_on">Un admin fait entrer chaque personne qui ouvre un lien d\'invitation. Choisi à la création du salon.</string>
+    <string name="info_approval_off">Toute personne qui a un lien d\'invitation entre aussitôt. Choisi à la création du salon.</string>
 </resources>

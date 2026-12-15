@@ -8,7 +8,7 @@
     <string name="members_status_working">En train de travailler</string>
     <string name="members_status_online">En ligne</string>
     <string name="members_status_away">Absent</string>
-    <string name="members_status_admin">Administrateur</string>
+    <string name="members_status_admin">Admin du salon</string>
     <string name="members_name_you">%1$s (vous)</string>
     <string name="members_blocked">Bloqué</string>
     <string name="members_add_contact">Ajouter aux contacts</string>
@@ -46,11 +46,22 @@
     <string name="members_remove_title">Retirer %1$s ?</string>
     <string name="members_remove_body">%1$s quitte le salon et ne reçoit plus ses messages. Un nouveau lien d\'invitation lui permet de revenir.</string>
     <string name="members_remove_confirm">Retirer</string>
-    <string name="members_make_admin">Nommer admin</string>
+    <string name="members_make_admin">Nommer admin du salon</string>
     <string name="members_make_admin_title">Nommer %1$s admin ?</string>
     <string name="members_make_admin_body">%1$s pourra alors modifier les réglages du salon, accepter des personnes et retirer des membres.</string>
     <string name="members_dismiss_admin">Retirer le rôle d\'admin</string>
     <string name="members_dismiss_admin_title">Retirer le rôle d\'admin de %1$s ?</string>
     <string name="members_dismiss_admin_body">%1$s reste dans le salon comme membre et ne modifie plus ses réglages ni ses membres.</string>
     <string name="members_dismiss">Retirer le rôle</string>
+    <string name="members_open_profile">Ouvrir le profil de %1$s</string>
+    <string name="profile_in_contacts">Dans vos contacts</string>
+    <string name="profile_remove_contact">Retirer des contacts</string>
+    <plurals name="profile_common_rooms">
+        <item quantity="one">%1$d salon en commun</item>
+        <item quantity="many">%1$d salons en commun</item>
+        <item quantity="other">%1$d salons en commun</item>
+    </plurals>
+    <string name="leave_successor_title">Choisissez un nouvel admin</string>
+    <string name="leave_successor_body">Vous êtes le seul admin de %1$s. Choisissez qui prend le rôle avant de partir.</string>
+    <string name="leave_successor_confirm">Nommer admin et partir</string>
 </resources>

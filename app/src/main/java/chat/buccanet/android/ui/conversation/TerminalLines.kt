@@ -52,7 +52,8 @@ fun TerminalMessage(row: MessageRow, time: String, myName: String, view: BubbleV
     TimedLine(shown, Modifier.padding(top = if (row.firstInRun) Spacing.M else Spacing.XS)) {
         if (row.firstInRun || tick == Tick.FAILED) {
             val status = tick?.let { stringResource(it.word) }
-            HandleLine(if (message.own) myName else message.authorName, message.authorKind, ink, status)
+            val profile = if (message.own) Modifier else authorProfile(message, handlers)
+            HandleLine(if (message.own) myName else message.authorName, message.authorKind, ink, status, profile)
         }
         val muted = MaterialTheme.colorScheme.onSurfaceVariant
         val look = BubbleInk(ink, muted, Buccanet.accents.agentInk, if (message.own) view.own else view.theirs)
@@ -104,7 +105,7 @@ private fun TimedLine(time: String, modifier: Modifier, content: @Composable () 
 }
 
 @Composable
-private fun HandleLine(name: String, kind: DeviceKind, ink: Color, status: String?) {
+private fun HandleLine(name: String, kind: DeviceKind, ink: Color, status: String?, modifier: Modifier = Modifier) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     Text(
         buildAnnotatedString {
@@ -112,6 +113,7 @@ private fun HandleLine(name: String, kind: DeviceKind, ink: Color, status: Strin
             if (kind == DeviceKind.AGENT) append(" [ai]")
             if (status != null) withStyle(SpanStyle(color = muted)) { append("  $status") }
         },
+        modifier,
         style = MaterialTheme.typography.bodyLarge,
         color = ink,
     )

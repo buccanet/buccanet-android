@@ -49,6 +49,8 @@ data class SessionState(
     val requestedRoom: String? = null,
     /** True when a notification about a waiting device asked for the Devices tab. */
     val requestedDevices: Boolean = false,
+    /** True when the person tapped their own face in a room, which opens their profile. */
+    val requestedProfile: Boolean = false,
     /** A message to bring into view once its room shows, as a starred message or a search result asks. */
     val requestedMessage: RequestedMessage? = null,
     /** The lists of rooms the person made, such as Work or Family. */

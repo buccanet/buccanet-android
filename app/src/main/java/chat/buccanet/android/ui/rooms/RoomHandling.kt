@@ -121,9 +121,9 @@ fun RoomHandlingDialogs(session: Session, state: SessionState, handling: RoomHan
         is RoomDialog.Leave -> LeaveDialog(
             dialog.room,
             dialog.room.displayName() ?: stringResource(R.string.rooms_untitled),
-            onLeave = {
+            onLeave = { successor ->
                 close()
-                session.launch { session.gatherings.leave(dialog.room.roomId) }
+                session.launch { session.gatherings.leave(dialog.room.roomId, successor) }
             },
             onDismiss = close,
         )
