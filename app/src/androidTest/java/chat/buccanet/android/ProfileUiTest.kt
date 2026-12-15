@@ -104,7 +104,9 @@ class ProfileUiTest {
         )
         val left = mutableListOf<String?>()
         compose.setContent {
-            BuccanetTheme(Preset.EVERYDAY) { LeaveDialog(room, "Crew", onLeave = { left += it }, onDismiss = {}) }
+            BuccanetTheme(Preset.EVERYDAY) {
+                LeaveDialog(room, "Crew", onLeave = { left += it?.deviceId }, onDismiss = {})
+            }
         }
         compose.onAllNodesWithTag("leave-successor").onFirst().performClick()
         compose.onNodeWithTag("leave-successor-confirm").performClick()

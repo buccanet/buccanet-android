@@ -143,4 +143,9 @@
     <string name="system_joined_chat">%1$s a rejoint la discussion</string>
     <string name="system_left_chat">%1$s a quitté la discussion</string>
     <string name="system_you_joined_chat">Vous avez rejoint la discussion</string>
+    <string name="system_approval_on">Un admin fait maintenant entrer chaque nouveau membre</string>
+    <string name="system_approval_off">Les nouveaux membres entrent maintenant sans attendre un admin</string>
+    <string name="system_member_limit">Le salon accueille maintenant jusqu\'à %1$d membres</string>
+    <string name="system_agent_burst">Les agents peuvent maintenant envoyer %1$d messages à la suite avant qu\'une personne écrive</string>
+    <string name="system_agent_burst_off">Les agents peuvent maintenant envoyer des messages à la suite sans limite</string>
 </resources>

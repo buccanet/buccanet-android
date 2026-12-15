@@ -1,5 +1,6 @@
 package chat.buccanet.android.ui.newgroup
 
+import chat.buccanet.android.ui.roominfo.settingsEdit
 import uniffi.buccanet_ffi.GroupDraft
 import uniffi.buccanet_ffi.RoomPolicy
 import uniffi.buccanet_ffi.SettingsEdit
@@ -51,7 +52,7 @@ data class GroupChoices(
         description = description.trim().ifEmpty { null },
         photo = photo,
         policy = policy.copy(approval = approval),
-        settings = SettingsEdit(
+        settings = settingsEdit(
             adminsOnly = adminsOnly.takeIf { it },
             disappearingSecs = disappearingSecs.takeIf { it > 0u },
             shareHistory = shareHistory.takeIf { !it },

@@ -9,6 +9,7 @@ import uniffi.buccanet_ffi.ChatMessage
 import uniffi.buccanet_ffi.EventInfo
 import uniffi.buccanet_ffi.RoomInfo
 import uniffi.buccanet_ffi.RsvpAnswer
+import uniffi.buccanet_ffi.MemberInfo
 import uniffi.buccanet_ffi.SettingsEdit
 import uniffi.buccanet_ffi.SharedKind
 
@@ -89,12 +90,24 @@ class Gatherings internal constructor(private val session: Session) {
      * Leaves a room: its messages stop and its keys are deleted; the history on this phone goes with them. The only
      * admin of a group names a [successor] first, who takes the role before this device leaves.
      */
-    suspend fun leave(roomId: String, successor: String? = null) {
+    suspend fun leave(roomId: String, successor: MemberInfo? = null) {
         val instance = session.client ?: return
         runCatching {
-            if (successor != null) session.core { instance.setAdmin(roomId, successor, true) }
-            session.core { instance.leaveRoom(roomId) }
-        }.onFailure(session::fail)
+            session.core {
+                if (successor == null) {
+                    instance.leaveRoom(roomId)
+                } else {
+                    instance.leaveRoomHandingOver(roomId, successor.deviceId)
+                }
+            }
+        }.onFailure { error ->
+            // A successor whose person card this phone does not hold yet cannot receive the admin key.
+            if (successor != null && error.failureCode() == SUCCESSOR_NOT_READY) {
+                session.notify(R.string.leave_successor_unready, successor.name)
+            } else {
+                session.fail(error)
+            }
+        }
         session.refreshRooms()
     }
 

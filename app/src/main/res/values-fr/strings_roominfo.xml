@@ -62,6 +62,6 @@
     <string name="info_photo_change">Changer la photo du salon</string>
     <string name="chat_waiting">En attente de %1$s</string>
     <string name="info_approval">Approuver les nouveaux membres</string>
-    <string name="info_approval_on">Un admin fait entrer chaque personne qui ouvre un lien d\'invitation. Choisi à la création du salon.</string>
-    <string name="info_approval_off">Toute personne qui a un lien d\'invitation entre aussitôt. Choisi à la création du salon.</string>
+    <string name="info_approval_on">Un admin fait entrer chaque personne qui ouvre un lien d\'invitation.</string>
+    <string name="info_approval_off">Toute personne qui a un lien d\'invitation entre aussitôt. Désactiver l\'approbation fait entrer tous ceux qui attendent.</string>
 </resources>

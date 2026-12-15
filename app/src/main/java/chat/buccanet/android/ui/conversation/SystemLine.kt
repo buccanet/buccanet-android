@@ -64,6 +64,17 @@ fun systemWords(event: SystemEvent): String = when (event) {
 
     is SystemEvent.HistorySharing ->
         stringResource(if (event.on) R.string.system_history_on else R.string.system_history_off)
+
+    is SystemEvent.Approval ->
+        stringResource(if (event.on) R.string.system_approval_on else R.string.system_approval_off)
+
+    is SystemEvent.MemberLimit -> stringResource(R.string.system_member_limit, event.max.toInt())
+
+    is SystemEvent.AgentBurst -> if (event.burst == 0u) {
+        stringResource(R.string.system_agent_burst_off)
+    } else {
+        stringResource(R.string.system_agent_burst, event.burst.toInt())
+    }
 }
 
 /** Who joined: "You joined" for this device, the member's name for anyone else, in a chat's words or a room's. */

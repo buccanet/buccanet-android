@@ -137,4 +137,9 @@
     <string name="system_joined_chat">%1$s joined</string>
     <string name="system_left_chat">%1$s left</string>
     <string name="system_you_joined_chat">You joined</string>
+    <string name="system_approval_on">An admin now lets each new member in</string>
+    <string name="system_approval_off">New members now join without waiting for an admin</string>
+    <string name="system_member_limit">The room now takes up to %1$d members</string>
+    <string name="system_agent_burst">Agents can now send %1$d messages in a row before a person writes</string>
+    <string name="system_agent_burst_off">Agents can now send messages in a row without a limit</string>
 </resources>

@@ -45,10 +45,10 @@ fun RoomInfo.successors(): List<MemberInfo> {
 /**
  * What leaving a room does, said before it happens: no more messages, and its history goes from this phone. A group
  * the person is alone in is deleted, and the dialog says so. The only admin of a group others stay in first names
- * who takes the role, and [onLeave] receives that member's device.
+ * who takes the role, and [onLeave] receives that member.
  */
 @Composable
-fun LeaveDialog(room: RoomInfo, name: String, onLeave: (String?) -> Unit, onDismiss: () -> Unit) {
+fun LeaveDialog(room: RoomInfo, name: String, onLeave: (MemberInfo?) -> Unit, onDismiss: () -> Unit) {
     val successors = room.successors()
     if (successors.isNotEmpty()) {
         SuccessorDialog(name, successors, onLeave = { onLeave(it) }, onDismiss = onDismiss)
@@ -70,7 +70,12 @@ fun LeaveDialog(room: RoomInfo, name: String, onLeave: (String?) -> Unit, onDism
 
 /** Asks the only admin to choose who takes the role, then makes them admin and leaves. */
 @Composable
-private fun SuccessorDialog(name: String, members: List<MemberInfo>, onLeave: (String) -> Unit, onDismiss: () -> Unit) {
+private fun SuccessorDialog(
+    name: String,
+    members: List<MemberInfo>,
+    onLeave: (MemberInfo) -> Unit,
+    onDismiss: () -> Unit,
+) {
     var chosen by remember { mutableStateOf<String?>(null) }
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -85,7 +90,7 @@ private fun SuccessorDialog(name: String, members: List<MemberInfo>, onLeave: (S
         },
         confirmButton = {
             TextButton(
-                onClick = { chosen?.let(onLeave) },
+                onClick = { members.firstOrNull { it.deviceId == chosen }?.let(onLeave) },
                 enabled = chosen != null,
                 modifier = Modifier.testTag("leave-successor-confirm"),
             ) { Text(stringResource(R.string.leave_successor_confirm), color = MaterialTheme.colorScheme.error) }

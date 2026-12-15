@@ -33,6 +33,9 @@ const val NOT_FOUND = "not_found"
 /** What was given cannot be read, as a link that is no Buccanet link. */
 const val INVALID_INPUT = "invalid_input"
 
+/** The member the only admin names to take the role, whose person card this device does not hold yet. */
+const val SUCCESSOR_NOT_READY = "successor_not_ready"
+
 /** An invite link that expired or that an admin revoked. */
 const val INVITE_EXPIRED = "invite_expired"
 

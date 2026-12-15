@@ -66,22 +66,44 @@ fun RoomSettingsSection(session: Session, room: RoomInfo) {
         SettingsChoices(settings, enabled = room.admin) { edit ->
             session.launch { session.gatherings.settings(room.roomId, edit) }
         }
-        ApprovalLine(room.policy.approval)
+        ApprovalSwitch(room.policy.approval, enabled = room.admin) { edit ->
+            session.launch { session.gatherings.settings(room.roomId, edit) }
+        }
     }
 }
 
-/** Whether an admin lets each newcomer in, which the room's creator chose and the core keeps as it was made. */
+/**
+ * Whether an admin lets each newcomer in. An admin turns it on or off; turning it off lets in everyone who waits.
+ * Every other member reads it as it stands.
+ */
 @Composable
-private fun ApprovalLine(approval: Boolean) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.L, vertical = Spacing.M).testTag("setting-approval")) {
-        Text(stringResource(R.string.info_approval))
-        Text(
-            stringResource(if (approval) R.string.info_approval_on else R.string.info_approval_off),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+private fun ApprovalSwitch(approval: Boolean, enabled: Boolean, onChange: (SettingsEdit) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth()
+            .toggleable(approval, enabled = enabled, role = Role.Switch) { onChange(settingsEdit(approval = it)) }
+            .padding(horizontal = Spacing.L, vertical = Spacing.M).testTag("setting-approval"),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.M),
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(R.string.info_approval))
+            Text(
+                stringResource(if (approval) R.string.info_approval_on else R.string.info_approval_off),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Switch(approval, onCheckedChange = null, enabled = enabled)
     }
 }
+
+/** An edit of a room's settings that carries only what it changes; the core keeps every other setting. */
+fun settingsEdit(
+    adminsOnly: Boolean? = null,
+    disappearingSecs: UInt? = null,
+    shareHistory: Boolean? = null,
+    approval: Boolean? = null,
+) = SettingsEdit(adminsOnly, disappearingSecs, shareHistory, approval, maxMembers = null, agentBurst = null)
 
 /** Who writes in a room, how long its new messages last and whether new members receive its history. */
 data class RoomSettings(val adminsOnly: Boolean, val disappearingSecs: UInt, val shareHistory: Boolean)
@@ -93,16 +115,16 @@ data class RoomSettings(val adminsOnly: Boolean, val disappearingSecs: UInt, val
 @Composable
 fun SettingsChoices(settings: RoomSettings, enabled: Boolean, onChange: (SettingsEdit) -> Unit) {
     Choice(R.string.info_everyone_writes, !settings.adminsOnly, enabled, "setting-everyone") {
-        onChange(SettingsEdit(false, null, null))
+        onChange(settingsEdit(adminsOnly = false))
     }
     Choice(R.string.info_admins_write, settings.adminsOnly, enabled, "setting-admins-only") {
-        onChange(SettingsEdit(true, null, null))
+        onChange(settingsEdit(adminsOnly = true))
     }
     DisappearingChoicesList(settings.disappearingSecs, enabled, onChange)
     Row(
         Modifier.fillMaxWidth()
             .toggleable(settings.shareHistory, enabled = enabled, role = Role.Switch) {
-                onChange(SettingsEdit(null, null, it))
+                onChange(settingsEdit(shareHistory = it))
             }
             .padding(horizontal = Spacing.L, vertical = Spacing.M).testTag("setting-history"),
         verticalAlignment = Alignment.CenterVertically,
@@ -123,7 +145,7 @@ fun DisappearingChoicesList(current: UInt, enabled: Boolean, onChange: (Settings
     DisappearingChoices.forEach { secs ->
         val words = if (secs == 0u) stringResource(R.string.info_disappearing_off) else disappearingWords(secs.toInt())
         ChoiceWords(words, current == secs, enabled, "setting-disappearing-$secs") {
-            onChange(SettingsEdit(null, secs, null))
+            onChange(settingsEdit(disappearingSecs = secs))
         }
     }
 }

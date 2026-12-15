@@ -63,6 +63,6 @@
     <string name="info_photo_change">Change the room photo</string>
     <string name="chat_waiting">Waiting for %1$s to join</string>
     <string name="info_approval">Approve new members</string>
-    <string name="info_approval_on">An admin lets in each person who opens an invite link. Chosen when the room was made.</string>
-    <string name="info_approval_off">Anyone with an invite link joins at once. Chosen when the room was made.</string>
+    <string name="info_approval_on">An admin lets in each person who opens an invite link.</string>
+    <string name="info_approval_off">Anyone with an invite link joins at once. Turning approval off lets in everyone who is waiting.</string>
 </resources>

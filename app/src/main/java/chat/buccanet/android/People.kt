@@ -162,14 +162,18 @@ class People internal constructor(private val session: Session) {
 
     /**
      * Asks to join the invitation's room. An invitation whose room was given up or whose link was revoked can never
-     * open: the core clears it, and the person reads why it went from the list.
+     * open: the core clears it, and the person reads why it went from the list. Any other failure, as with no
+     * network, leaves it in the core and in the list, to accept again.
      */
     suspend fun accept(invitation: Invitation) {
         val instance = session.client ?: return
         try {
             session.core { instance.acceptInvitation(invitation.letterId) }
         } catch (error: BuccanetException.Failed) {
-            if (error.code !in CLOSED_INVITATION) throw error
+            if (error.code !in CLOSED_INVITATION) {
+                refreshInvitations()
+                throw error
+            }
             dropInvitation(invitation)
             session.notify(invitation.goneWords(), invitation.name)
             return

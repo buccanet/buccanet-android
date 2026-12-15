@@ -60,4 +60,5 @@
     <string name="leave_successor_title">Choose a new admin</string>
     <string name="leave_successor_body">You are the only admin of %1$s. Choose who takes the role before you leave.</string>
     <string name="leave_successor_confirm">Make admin and leave</string>
+    <string name="leave_successor_unready">%1$s can\'t take the admin role yet. Choose another member.</string>
 </resources>
