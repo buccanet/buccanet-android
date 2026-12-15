@@ -1,6 +1,7 @@
 package chat.buccanet.android.ui
 
 import androidx.annotation.DrawableRes
+import java.text.BreakIterator
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.foundation.text.appendInlineContent
@@ -32,8 +33,27 @@ import uniffi.buccanet_ffi.ChatMessage
 import chat.buccanet.android.ui.theme.presetCase
 import uniffi.buccanet_ffi.RoomInfo
 
-/** A preview on one line: the line breaks of a message or a draft read as spaces. */
-private fun oneLine(text: String) = text.replace(Regex("\\s+"), " ").trim()
+/** The characters a preview keeps, about a row's width on a wide phone. */
+const val PREVIEW_CHARS = 100
+
+/**
+ * A preview of a message or a draft: its first line that holds words, spaces folded, and at most [max] characters,
+ * cut between two characters as a person sees them, never inside an emoji. An ellipsis says more follows. The row
+ * and what a screen reader says carry this alone, never a whole text of thousands of characters.
+ */
+fun shortPreview(text: String, max: Int = PREVIEW_CHARS): String {
+    val lines = text.trim().lines()
+    val first = lines.first().replace(Regex("\\s+"), " ").trim()
+    val characters = BreakIterator.getCharacterInstance().apply { setText(first) }
+    var end = 0
+    repeat(max) {
+        val next = characters.following(end)
+        if (next == BreakIterator.DONE) return@repeat
+        end = next
+    }
+    val cut = end < first.length || lines.drop(1).any { it.isNotBlank() }
+    return if (cut) first.substring(0, end).trimEnd() + "…" else first
+}
 
 /** What a message reads as in a preview: what happened, a deletion, or its text without its markers. */
 @Composable
@@ -91,8 +111,8 @@ fun RoomPreview(room: RoomInfo, modifier: Modifier = Modifier) {
     val last = room.lastMessage.takeIf { !room.locked && draft == null }
     val body = when {
         room.locked -> stringResource(R.string.room_locked_preview)
-        draft != null -> oneLine(draft)
-        last != null -> oneLine(previewText(last))
+        draft != null -> shortPreview(draft)
+        last != null -> shortPreview(previewText(last))
         room.peer != null -> emptyChat(room)
         else -> pluralStringResource(R.plurals.rooms_members, room.members.size, room.members.size)
     }
