@@ -1,5 +1,6 @@
 package chat.buccanet.android
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -79,14 +80,19 @@ class ProfileUiTest {
         val roles = mutableListOf<Boolean>()
         compose.setContent {
             BuccanetTheme(Preset.EVERYDAY) {
-                AdminButtons(
-                    member("bob", own = false, admin = false),
-                    AdminActions(onRole = { roles += it }, onRemove = {}),
-                )
+                // The profile lays the buttons in a column; a bare root would stack them on each other.
+                Column {
+                    AdminButtons(
+                        member("bob", own = false, admin = false),
+                        AdminActions(onRole = { roles += it }, onRemove = {}),
+                    )
+                }
             }
         }
         compose.onNodeWithTag("profile-make-admin").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("member-confirm").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("member-confirm").performClick()
+        compose.waitForIdle()
         compose.runOnIdle { assertEquals(listOf(true), roles) }
     }
 
