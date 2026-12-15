@@ -45,6 +45,7 @@ fun PromptField(composition: Composition, prompt: String, modifier: Modifier = M
     BasicTextField(
         state = composition.input,
         modifier = modifier.sendsOnEnter(composition).testTag("composer"),
+        inputTransformation = composition.limit,
         textStyle = style.copy(color = colors.onSurface),
         keyboardOptions = Keyboard,
         lineLimits = ComposerLines,

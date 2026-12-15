@@ -133,4 +133,5 @@
         <item quantity="other">Vous n\'êtes plus dans %1$s. %2$d messages n\'ont pas été envoyés.</item>
     </plurals>
     <string name="unsent_copy">Copier</string>
+    <string name="composer_text_cut">Texte coupé à %1$s caractères</string>
 </resources>

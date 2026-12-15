@@ -129,4 +129,5 @@
         <item quantity="other">You\'re no longer in %1$s. %2$d messages weren\'t sent.</item>
     </plurals>
     <string name="unsent_copy">Copy</string>
+    <string name="composer_text_cut">Text cut at %1$s characters</string>
 </resources>

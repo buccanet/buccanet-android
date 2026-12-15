@@ -2,6 +2,8 @@ package chat.buccanet.android.ui.conversation
 
 import uniffi.buccanet_ffi.RoomInfo
 import uniffi.buccanet_ffi.Quote
+import uniffi.buccanet_ffi.textMaxChars
+import java.text.NumberFormat
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
@@ -42,6 +44,11 @@ private const val DRAFT_PAUSE_MS = 400L
 @Stable
 class Composition(private val session: Session, val roomId: String, draft: String?, draftReply: Quote?) {
     val input = TextFieldState(draft.orEmpty())
+
+    /** The core's limit on a text, which the field stops at; a paste cut there says so. */
+    val limit = TextLimit(textMaxChars().toInt()) {
+        session.notify(R.string.composer_text_cut, NumberFormat.getIntegerInstance().format(textMaxChars().toLong()))
+    }
 
     /**
      * The message the next text answers, shown as a quote over the field. One the room kept with its draft may have

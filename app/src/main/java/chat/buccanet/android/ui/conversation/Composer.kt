@@ -124,6 +124,7 @@ private fun rememberMicrophone(): Boolean {
 private fun SendOrMic(composition: Composition, sides: ComposerSides, send: @Composable () -> Unit) {
     val microphone = rememberMicrophone()
     if (!microphone || (composition.ready && !sides.voice.active)) {
+        LimitCounter(composition, ButtonSize, ButtonLift)
         send()
     } else {
         MicButton(sides.voice, sides.onVoice, Modifier.padding(bottom = ButtonLift))
@@ -177,6 +178,7 @@ private fun EverydayField(composition: Composition, roomName: String, modifier: 
     TextField(
         state = composition.input,
         modifier = modifier.sendsOnEnter(composition).testTag("composer"),
+        inputTransformation = composition.limit,
         placeholder = {
             Text(
                 stringResource(R.string.conversation_placeholder, roomName),
