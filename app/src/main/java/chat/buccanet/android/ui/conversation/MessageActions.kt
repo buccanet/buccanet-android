@@ -4,7 +4,8 @@ import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import chat.buccanet.android.ui.theme.states
 import chat.buccanet.android.ui.theme.Buccanet
-import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.Orientation
@@ -26,8 +27,10 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -51,7 +54,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import chat.buccanet.android.R
-import kotlinx.coroutines.launch
 import uniffi.buccanet_ffi.AttachmentView
 import uniffi.buccanet_ffi.ChatMessage
 import uniffi.buccanet_ffi.RsvpAnswer
@@ -63,6 +65,9 @@ private val ReplyReach = 88.dp
 
 /** Beyond the threshold the bubble follows the finger at this share of its move. */
 private const val RESISTANCE = 0.3f
+
+/** The stiffness of the spring that brings a swiped bubble back: at rest in about 250 ms. */
+private const val RETURN_STIFFNESS = 800f
 
 /** What the gestures on a message lead to; the conversation's [MessageInteraction] implements them. */
 interface MessageHandlers {
@@ -145,8 +150,12 @@ fun MessageGestures(
 
 /**
  * The bubble follows a finger moving right, a reply arrow fading in behind it; past the threshold it resists, one tick
- * marks the crossing, and letting go there answers the message. The bubble springs back either way. A vertical move
- * stays a scroll, since the drag takes the gesture only once it is mostly horizontal.
+ * marks the crossing, and letting go there answers the message. The bubble springs back to its place as the finger
+ * lifts, either way, and also when the gesture is cancelled or the swipe stops being allowed. A vertical move stays a
+ * scroll, since the drag takes the gesture only once it is mostly horizontal.
+ *
+ * Each move sets the offset at once, in the drag's own call: a move applied later, in a coroutine of its own, could
+ * land after the release and stop the spring back, which left the bubble where the finger lifted.
  */
 @Composable
 private fun SwipeToReply(
@@ -159,38 +168,64 @@ private fun SwipeToReply(
     val threshold = with(density) { ReplyThreshold.toPx() }
     val reach = with(density) { ReplyReach.toPx() }
     val haptics = LocalHapticFeedback.current
-    val scope = rememberCoroutineScope()
-    val offset = remember { Animatable(0f) }
-    var crossed by remember { mutableStateOf(false) }
+    val swipe = remember(message.id) { Swipe() }
     val state = rememberDraggableState { delta ->
-        val raw = offset.value + if (offset.value > threshold) delta * RESISTANCE else delta
+        val raw = swipe.offset + if (swipe.offset > threshold) delta * RESISTANCE else delta
         val next = raw.coerceIn(0f, reach)
-        scope.launch { offset.snapTo(next) }
-        if (next >= threshold && !crossed) haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
-        crossed = next >= threshold
+        val crossing = next >= threshold
+        if (crossing && !swipe.crossed) haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
+        swipe.crossed = crossing
+        swipe.offset = next
     }
+    val enabled = message.seq > 0UL && !message.deleted
+    LaunchedEffect(swipe, enabled) { if (!enabled) swipe.springBack() }
     Box(
         modifier.draggable(
             state,
             Orientation.Horizontal,
-            enabled = message.seq > 0UL && !message.deleted,
+            enabled = enabled,
+            onDragStarted = { swipe.dragging = true },
             onDragStopped = {
-                if (crossed) handlers.onSwipeReply(message)
-                crossed = false
-                offset.animateTo(0f, spring())
+                swipe.dragging = false
+                if (swipe.crossed) handlers.onSwipeReply(message)
+                swipe.crossed = false
+                swipe.springBack()
             },
         ),
     ) {
-        val shown = (offset.value / threshold).coerceIn(0f, 1f)
+        val shown = (swipe.offset / threshold).coerceIn(0f, 1f)
         Icon(
             painterResource(R.drawable.ic_reply),
             null,
             Modifier.align(Alignment.CenterStart).padding(start = 8.dp).size(24.dp).graphicsLayer { alpha = shown },
             tint = MaterialTheme.colorScheme.primary,
         )
-        Box(Modifier.offset { IntOffset(offset.value.roundToInt(), 0) }) { content() }
+        Box(Modifier.offset { IntOffset(swipe.offset.roundToInt(), 0) }.testTag("swipe-content")) { content() }
     }
 }
+
+/** Where a swiped bubble stands, and whether the finger is on it and past the threshold. */
+@Stable
+private class Swipe {
+    var offset by mutableFloatStateOf(0f)
+    var crossed = false
+    var dragging = false
+
+    /**
+     * Brings the bubble back to rest in about 250 ms without passing it. A spring stopped before its end, by a
+     * cancelled gesture or a coroutine that ends, puts the bubble at rest unless a new drag holds it.
+     */
+    suspend fun springBack() {
+        try {
+            animate(offset, 0f, animationSpec = ReturnSpring) { value, _ -> offset = value }
+        } finally {
+            if (!dragging) offset = 0f
+        }
+    }
+}
+
+/** A spring without bounce that settles in about 250 ms, as the bubble comes back. */
+private val ReturnSpring = spring<Float>(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = RETURN_STIFFNESS)
 
 /**
  * Opens the menu on a long press before the text under the finger sees the press, so holding a link opens the menu

@@ -1,8 +1,10 @@
 package chat.buccanet.android
 
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.doubleClick
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithTag
@@ -19,6 +21,7 @@ import chat.buccanet.android.ui.conversation.TextLook
 import chat.buccanet.android.ui.theme.BuccanetTheme
 import chat.buccanet.android.ui.theme.Preset
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -37,9 +40,15 @@ class MessageGesturesUiTest {
     private val seen = mutableListOf<String>()
 
     private val handlers = object : RecordingHandlers() {
-        override fun onPress(message: ChatMessage, bounds: Rect) { seen += "press" }
-        override fun onDoubleTap(message: ChatMessage) { seen += "double" }
-        override fun onSwipeReply(message: ChatMessage) { seen += "reply" }
+        override fun onPress(message: ChatMessage, bounds: Rect) {
+            seen += "press"
+        }
+        override fun onDoubleTap(message: ChatMessage) {
+            seen += "double"
+        }
+        override fun onSwipeReply(message: ChatMessage) {
+            seen += "reply"
+        }
     }
 
     private fun show() {
@@ -49,7 +58,13 @@ class MessageGesturesUiTest {
                 val look = TextLook(Color.Blue)
                 MessageGestures(message, handlers, highlighted = false) {
                     val row = MessageRow(message, firstInRun = true, lastInRun = true, day = null)
-                    EverydayMessage(row, Face("Ada", DeviceKind.HUMAN, "ada"), "10:00", 300.dp, BubbleView(handlers, look, look))
+                    EverydayMessage(
+                        row,
+                        Face("Ada", DeviceKind.HUMAN, "ada"),
+                        "10:00",
+                        300.dp,
+                        BubbleView(handlers, look, look),
+                    )
                 }
             }
         }
@@ -80,5 +95,54 @@ class MessageGesturesUiTest {
         compose.onNodeWithTag("message").performTouchInput { swipeRight(startX = left + 10f, endX = left + 400f) }
         compose.waitForIdle()
         assertEquals(listOf("reply"), seen)
+    }
+
+    /** How far the bubble stands right of its place, in pixels. */
+    private fun bubbleOffset(): Float {
+        val place = compose.onNodeWithTag("message").getBoundsInRoot().left
+        return (compose.onNodeWithTag("swipe-content", useUnmergedTree = true).getBoundsInRoot().left - place).value
+    }
+
+    @Test
+    fun theBubbleComesBackAfterASwipeShortOfTheThreshold() {
+        show()
+        compose.onNodeWithTag("message").performTouchInput {
+            down(Offset(left + 10f, centerY))
+            moveBy(Offset(30f, 0f))
+            moveBy(Offset(30f, 0f))
+        }
+        compose.waitForIdle()
+        assertTrue("the bubble follows the finger", bubbleOffset() > 0f)
+        compose.onNodeWithTag("message").performTouchInput { up() }
+        compose.waitForIdle()
+        assertEquals(0f, bubbleOffset(), 0.5f)
+        assertEquals(emptyList<String>(), seen)
+    }
+
+    @Test
+    fun theBubbleComesBackAfterASwipePastTheThreshold() {
+        show()
+        compose.onNodeWithTag("message").performTouchInput {
+            down(Offset(left + 10f, centerY))
+            repeat(8) { moveBy(Offset(60f, 0f)) }
+        }
+        compose.waitForIdle()
+        assertTrue("the bubble follows the finger", bubbleOffset() > 0f)
+        compose.onNodeWithTag("message").performTouchInput { up() }
+        compose.waitForIdle()
+        assertEquals(0f, bubbleOffset(), 0.5f)
+        assertEquals(listOf("reply"), seen)
+    }
+
+    @Test
+    fun theBubbleComesBackWhenTheGestureIsCancelled() {
+        show()
+        compose.onNodeWithTag("message").performTouchInput {
+            down(Offset(left + 10f, centerY))
+            repeat(4) { moveBy(Offset(40f, 0f)) }
+            cancel()
+        }
+        compose.waitForIdle()
+        assertEquals(0f, bubbleOffset(), 0.5f)
     }
 }
